@@ -50,3 +50,18 @@ playlists, a Spotify-grade UI, and an extension API**. That combination is Spoti
 - The name **Spoticraft** is kept as a community name.
 - The visual identity (logo, colors, UI) is **original** — inspired by streaming apps in spirit, never
   copying Spotify's trademarks, color scheme, layout or iconography.
+
+## 2. Target audience
+
+- Players who love Minecraft's soundtrack (single-player and multiplayer).
+- Modpack players who want control over the music their pack adds.
+- Content creators who want predictable, curated music while recording.
+- Server owners — later, once a server component exists (see §6).
+
+## 3. Scope and runtime
+
+- **Client-side only** for the first releases. Works on any server, including vanilla servers.
+- A server component will be added **when a feature requires it** — this is a sequencing decision, not
+  a limitation of the design.
+- Supports **Minecraft 26.3** on **Fabric and NeoForge**. Backports are evaluated once the mod is
+  mature.
