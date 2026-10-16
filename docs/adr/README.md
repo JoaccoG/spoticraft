@@ -15,3 +15,18 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
   set the old one's status to `Superseded by ADR-XXXX`.
 - Every ADR states why the decision was needed, why the chosen option won, which alternatives were
   discarded and why, and when to revisit it.
+
+## Index
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-target-latest-minecraft-on-fabric-and-neoforge.md) | Target the latest Minecraft release on Fabric and NeoForge, written in Java | Accepted |
+
+## Open follow-ups
+
+Smaller decisions that the ADRs above leave pending. Each one becomes an ADR, or an amendment, once it
+is decided.
+
+| Follow-up | From |
+|---|---|
+| Kotlin formatter for tooling | 0001 |
