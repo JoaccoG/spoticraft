@@ -65,3 +65,103 @@ playlists, a Spotify-grade UI, and an extension API**. That combination is Spoti
   a limitation of the design.
 - Supports **Minecraft 26.3** on **Fabric and NeoForge**. Backports are evaluated once the mod is
   mature.
+
+## 4. Features
+
+Legend for the **Release** column: **v1** = first stable release, **v1.x** = following minor
+releases, **Later** = roadmap, not yet scheduled.
+
+### 4.1 Music system takeover
+
+| Feature | Release |
+|---|---|
+| Spoticraft replaces the vanilla situational music system | v1 |
+| Configurable silence between tracks per playlist/context: none (continuous), short, vanilla-like, custom range | v1 |
+| Volume normalization so imported and vanilla tracks play at a consistent loudness | v1 |
+| Equalizer with presets and adjustable bands | v1.x |
+| Crossfade | Not planned |
+
+### 4.2 Library (catalog)
+
+| Feature | Release |
+|---|---|
+| Full vanilla soundtrack + all music discs | v1 |
+| Menu, credits, End, underwater and other special music | v1 |
+| Music registered by other installed mods, auto-detected | v1 |
+| Music added or replaced by active resource packs | v1 |
+| Curated metadata dataset shipped with the mod: composer, album, year, game version added, Spoticraft tags | v1 |
+| User-defined tags and local metadata overrides | v1 |
+| Browse by composer, album, year, tag, source | v1 |
+| Search (fuzzy) with filters | v1 |
+| Original cover art for vanilla albums/collections (no official album art) | v1 (minimum set) |
+
+### 4.3 Import
+
+| Feature | Release |
+|---|---|
+| Formats: OGG, MP3, FLAC, WAV | v1 |
+| Watched folders — read in place, never duplicated | v1 |
+| Single-file import — copied into the Spoticraft library | v1 |
+| Read embedded tags (ID3, Vorbis comments) and embedded cover art | v1 |
+| Direct URL import (link to an audio file) | Open question (Q2) |
+| Optional integration with a **user-installed** yt-dlp (never bundled or downloaded by the mod) | Later |
+| Noteblock versions: play `.mid` / `.nbs` with noteblock sounds | Later |
+| Experimental audio → noteblock conversion | Later |
+
+### 4.4 Playback
+
+| Feature | Release |
+|---|---|
+| Play/pause, next/previous, seek, shuffle, repeat (off/one/all) | v1 |
+| Queue and "Up next", reorderable | v1 |
+| Respects Minecraft's volume sliders and subtitles | v1 |
+
+### 4.5 Contexts (situational playlists)
+
+| Feature | Release |
+|---|---|
+| Presets ("Nether", "Night", "Combat", "Underwater", "Boss fight"…) assignable to a playlist in one click | v1 |
+| Presets are data (JSON rules), not code | v1 |
+| Advanced rule editor: combinable conditions (AND/OR), priorities | v1.x |
+| Conditions: biome, dimension, time of day, weather, combat, underwater, altitude, boss nearby, … | v1 (preset set) / v1.x (full editor) |
+
+### 4.6 Personal library
+
+| Feature | Release |
+|---|---|
+| Playlists (create, edit, reorder) | v1 |
+| "Liked" tracks | v1 |
+| "Never play" — blocked everywhere, in every context and playlist | v1 |
+| History and recently played | v1 |
+| Basic listening statistics | v1 |
+| Playlist folders | v1.x |
+| "Wrapped"-style yearly summary, shareable | Later |
+| Share playlists as a file or a paste-able code; missing imported tracks shown as "unavailable" | Open question (Q3) |
+| Library stored globally (shared across launcher instances), with optional per-instance library | v1 |
+
+### 4.7 User interface
+
+| Feature | Release |
+|---|---|
+| Full-screen player: sidebar, library, search, queue, now playing | v1 |
+| Opened via configurable keybind, pause-menu button and main-menu button | v1 |
+| Optional HUD mini-player with configurable position | v1 |
+| "Now playing" toast on track change | v1 |
+| Settings inside the Spoticraft UI (also reachable from Mod Menu / NeoForge mod list) | v1 |
+| Configurable keybinds (play/pause, next, previous, volume, like…) | v1 |
+| OS media keys and media overlay (Windows SMTC, Linux MPRIS) | Open question (Q4) |
+| Aesthetic: "modern vanilla" | v1 |
+
+### 4.8 Integrations
+
+| Feature | Release |
+|---|---|
+| Discord Rich Presence (opt-in) | Later |
+| Explicit Sound Physics Remastered compatibility | Later |
+| Public, versioned API for other mods (sources, metadata, context conditions, events) | Once the core is stable |
+| Until then: integration through resource packs / data files | v1 |
+
+### 4.9 Localization
+
+- English and Spanish from day one.
+- Community translations through a translation platform (Crowdin or Weblate — see Q5).
