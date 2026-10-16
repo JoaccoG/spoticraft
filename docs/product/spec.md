@@ -165,3 +165,31 @@ releases, **Later** = roadmap, not yet scheduled.
 
 - English and Spanish from day one.
 - Community translations through a translation platform (Crowdin or Weblate — see Q5).
+
+## 5. Non-goals
+
+- Adding items, blocks, entities or any world content.
+- Streaming from Spotify or any commercial streaming service.
+- Bundling or auto-downloading tools that download from YouTube or similar platforms.
+- Telemetry or analytics of any kind.
+- Supporting Minecraft versions other than the latest stable one before v1.
+
+## 6. Future: server component (Later)
+
+Candidate features once a server side exists:
+
+- **Server-defined music**: playlists or zones (lobby, arena, spawn) that Spoticraft honors when the
+  player allows it.
+- **Listen together**: a shared, synchronized session (straightforward for vanilla tracks; imported
+  tracks require the server to distribute audio — bandwidth, moderation and copyright to be designed).
+- **See what others are playing** (opt-in), in the player list or name tag.
+
+## 7. Constraints
+
+- **Legal**: no redistribution of copyrighted audio or official album art. Vanilla audio is referenced
+  from the game's own assets. YouTube downloading violates YouTube's Terms of Service; responsibility
+  for any yt-dlp usage stays with the user, and the mod never bundles it.
+- **Platform**: Minecraft 26.3 requires Java 25 and ships unobfuscated.
+- **Performance**: decoding and DSP run off the main and render threads; the UI must stay smooth with
+  libraries of ~10,000 tracks.
+- **Privacy**: no network calls except those the user explicitly enables (e.g. URL import, Discord RP).
