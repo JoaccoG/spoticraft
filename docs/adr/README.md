@@ -21,6 +21,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-target-latest-minecraft-on-fabric-and-neoforge.md) | Target the latest Minecraft release on Fabric and NeoForge, written in Java | Accepted |
+| [0002](0002-keep-domain-logic-in-a-minecraft-free-core.md) | Keep all domain logic in a Minecraft-free core | Accepted |
 
 ## Open follow-ups
 
