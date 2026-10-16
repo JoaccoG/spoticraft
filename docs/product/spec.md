@@ -193,3 +193,21 @@ Candidate features once a server side exists:
 - **Performance**: decoding and DSP run off the main and render threads; the UI must stay smooth with
   libraries of ~10,000 tracks.
 - **Privacy**: no network calls except those the user explicitly enables (e.g. URL import, Discord RP).
+
+## 8. Project
+
+- Maintainer-led (single maintainer), open to contributors from day one.
+- Free and open source. Optional donation links (Ko-fi / GitHub Sponsors) and Modrinth rewards.
+- Published on Modrinth, CurseForge and GitHub Releases.
+
+## 9. Open questions
+
+| # | Question | Notes |
+|---|---|---|
+| Q1 | How exactly do we detect "music" registered by other mods? | Candidates: sound events with `stream: true` in `sounds.json`, IDs under `music.*`, sounds played in the `MUSIC` source. Needs a spike. |
+| Q2 | Does direct URL import ship in v1 or later? | Network access, caching and error UX. |
+| Q3 | Does playlist sharing (file / code) ship in v1 or v1.x? | |
+| Q4 | Do OS media keys (SMTC / MPRIS) ship in v1 or v1.x? | Requires native interop per OS. |
+| Q5 | Crowdin or Weblate? | Both offer free plans for open source. |
+| Q6 | Which presets make the v1 set? | Proposal to be drafted. |
+| Q7 | Who produces the original cover art? | Community contribution, CC-BY-4.0. |
