@@ -3,8 +3,9 @@
 | | |
 |---|---|
 | **Status** | Draft — approved decisions, open questions listed at the end |
-| **Last updated** | 2026-10-15 |
+| **Last updated** | 2026-10-17 |
 | **Target** | Minecraft Java Edition 26.3 · Fabric + NeoForge |
+| **Related** | [Architecture Decision Records](../adr/README.md) |
 
 > Spoticraft is not affiliated with, endorsed by, or connected to Spotify AB or Mojang Studios.
 
