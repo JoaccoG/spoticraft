@@ -1,0 +1,11 @@
+# Normalize line endings: LF everywhere, CRLF only where Windows needs it.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.jar binary
+*.png binary
+*.ogg binary
+*.mp3 binary
+*.flac binary
+*.wav binary
