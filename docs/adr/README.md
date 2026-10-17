@@ -22,6 +22,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 |---|---|---|
 | [0001](0001-target-latest-minecraft-on-fabric-and-neoforge.md) | Target the latest Minecraft release on Fabric and NeoForge, written in Java | Accepted |
 | [0002](0002-keep-domain-logic-in-a-minecraft-free-core.md) | Keep all domain logic in a Minecraft-free core | Accepted |
+| [0003](0003-wire-dependencies-at-compile-time-with-dagger.md) | Wire dependencies at compile time with Dagger | Accepted |
 
 ## Open follow-ups
 
