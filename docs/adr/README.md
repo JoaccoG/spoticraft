@@ -24,6 +24,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 | [0002](0002-keep-domain-logic-in-a-minecraft-free-core.md) | Keep all domain logic in a Minecraft-free core | Accepted |
 | [0003](0003-wire-dependencies-at-compile-time-with-dagger.md) | Wire dependencies at compile time with Dagger | Accepted |
 | [0004](0004-decouple-contexts-through-a-typed-event-bus.md) | Decouple contexts through a typed event bus | Accepted |
+| [0005](0005-render-the-ui-from-immutable-state.md) | Render the UI from immutable state, using our own components | Accepted |
 
 ## Open follow-ups
 
