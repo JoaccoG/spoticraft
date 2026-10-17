@@ -28,6 +28,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 | [0006](0006-route-every-track-through-one-audio-pipeline.md) | Route every track through one audio pipeline that feeds Minecraft's sound engine | Accepted |
 | [0007](0007-store-user-data-in-json-and-queryable-data-in-sqlite.md) | Store user-facing data in JSON, queryable data in SQLite, and ship curated metadata as data | Accepted |
 | [0008](0008-enforce-quality-gates-in-the-build.md) | Enforce null safety, formatting and tests in the build | Accepted |
+| [0009](0009-release-from-trunk-with-merge-commits-and-automated-publishing.md) | Release from trunk with merge commits and automated publishing | Accepted |
 
 ## Open follow-ups
 
@@ -42,3 +43,4 @@ is decided.
 | Global data directory per OS; per-instance override | 0007 |
 | Dataset schema and track identifier scheme | 0007 |
 | Manual release checklist for `common` | 0008 |
+| Renovate automerge policy; commit scopes | 0009 |
