@@ -25,6 +25,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 | [0003](0003-wire-dependencies-at-compile-time-with-dagger.md) | Wire dependencies at compile time with Dagger | Accepted |
 | [0004](0004-decouple-contexts-through-a-typed-event-bus.md) | Decouple contexts through a typed event bus | Accepted |
 | [0005](0005-render-the-ui-from-immutable-state.md) | Render the UI from immutable state, using our own components | Accepted |
+| [0006](0006-route-every-track-through-one-audio-pipeline.md) | Route every track through one audio pipeline that feeds Minecraft's sound engine | Accepted |
 
 ## Open follow-ups
 
@@ -34,3 +35,5 @@ is decided.
 | Follow-up | From |
 |---|---|
 | Kotlin formatter for tooling | 0001 |
+| Spike: stream hook on 26.3 for both loaders | 0006 |
+| Decoder libraries | 0006 |
