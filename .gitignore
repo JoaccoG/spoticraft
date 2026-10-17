@@ -1,0 +1,20 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+
+# IntelliJ IDEA: only the settings that help onboarding are shared
+.idea/*
+!.idea/codeStyles/
+!.idea/externalDependencies.xml
+!.idea/palantir-java-format.xml
+*.iml
+out/
+
+# Minecraft development runs
+run/
+runs/
+
+# OS
+.DS_Store
+Thumbs.db
