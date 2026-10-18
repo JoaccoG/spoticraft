@@ -1,2 +1,8 @@
 [versions]
 java = "25"
+
+# Code quality
+jspecify = "1.0.1"
+
+[libraries]
+jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
