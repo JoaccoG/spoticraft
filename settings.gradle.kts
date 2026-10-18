@@ -13,4 +13,4 @@ plugins {
 
 rootProject.name = "spoticraft"
 
-include("api")
+include("api", "core")
