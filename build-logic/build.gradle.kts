@@ -5,4 +5,5 @@ plugins {
 dependencies {
     implementation(libs.gradle.fabric.loom)
     implementation(libs.gradle.moddevgradle)
+    implementation(libs.gradle.spotless)
 }
