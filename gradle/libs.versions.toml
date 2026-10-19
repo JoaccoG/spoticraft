@@ -1,8 +1,16 @@
 [versions]
 java = "25"
 
+# Minecraft and loaders
+neoform = "26.3-1"
+
 # Code quality
 jspecify = "1.0.1"
 
+# Gradle plugins used by build-logic
+gradle-moddevgradle = "2.0.149"
+
 [libraries]
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+
+gradle-moddevgradle = { module = "net.neoforged:moddev-gradle", version.ref = "gradle-moddevgradle" }
