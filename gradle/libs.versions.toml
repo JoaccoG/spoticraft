@@ -2,15 +2,24 @@
 java = "25"
 
 # Minecraft and loaders
+minecraft = "26.3"
 neoform = "26.3-1"
+fabric-loader = "0.20.1"
+fabric-api = "0.167.0+26.3"
 
 # Code quality
 jspecify = "1.0.1"
 
 # Gradle plugins used by build-logic
+gradle-fabric-loom = "1.19.6"
 gradle-moddevgradle = "2.0.149"
 
 [libraries]
+minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 
+gradle-fabric-loom = { module = "net.fabricmc:fabric-loom", version.ref = "gradle-fabric-loom" }
 gradle-moddevgradle = { module = "net.neoforged:moddev-gradle", version.ref = "gradle-moddevgradle" }
