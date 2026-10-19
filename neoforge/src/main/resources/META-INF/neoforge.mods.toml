@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "LGPL-3.0-or-later"
+
+[[mods]]
+modId = "spoticraft"
+version = "${version}"
+displayName = "Spoticraft"
+description = '''A music player for Minecraft, built around the game's own soundtrack.'''
+
+[[dependencies.spoticraft]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.3.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.spoticraft]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.3,26.4)"
+ordering = "NONE"
+side = "CLIENT"
