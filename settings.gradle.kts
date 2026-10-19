@@ -13,4 +13,4 @@ plugins {
 
 rootProject.name = "spoticraft"
 
-include("api", "core", "infra", "common", "fabric")
+include("api", "core", "infra", "common", "fabric", "neoforge")
