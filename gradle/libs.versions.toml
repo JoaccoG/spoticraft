@@ -10,9 +10,12 @@ fabric-api = "0.167.0+26.3"
 
 # Code quality
 jspecify = "1.0.1"
+errorprone = "2.53.0"
+nullaway = "0.14.4"
 palantir-java-format = "2.103.0"
 
 # Gradle plugins used by build-logic
+gradle-errorprone = "5.2.0"
 gradle-fabric-loom = "1.19.6"
 gradle-moddevgradle = "2.0.149"
 gradle-spotless = "8.12.0"
@@ -23,7 +26,10 @@ fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-l
 fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
 
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
 
+gradle-errorprone = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version.ref = "gradle-errorprone" }
 gradle-fabric-loom = { module = "net.fabricmc:fabric-loom", version.ref = "gradle-fabric-loom" }
 gradle-moddevgradle = { module = "net.neoforged:moddev-gradle", version.ref = "gradle-moddevgradle" }
 gradle-spotless = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "gradle-spotless" }
