@@ -9,4 +9,13 @@ plugins {
 
 dependencies {
     compileOnlyApi(catalog.library("jspecify"))
+
+    testImplementation(platform(catalog.library("junit-bom")))
+    testImplementation(catalog.library("junit-jupiter"))
+    testImplementation(catalog.library("assertj-core"))
+    testRuntimeOnly(catalog.library("junit-platform-launcher"))
+}
+
+tasks.test {
+    useJUnitPlatform()
 }

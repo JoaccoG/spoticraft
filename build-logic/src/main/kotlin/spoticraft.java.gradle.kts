@@ -1,9 +1,10 @@
 import io.github.joaccog.spoticraft.gradle.catalog
 import io.github.joaccog.spoticraft.gradle.version
 
-// Baseline for every Java module: toolchain, encoding and repositories.
+// Baseline for every Java module: toolchain, encoding, repositories and quality gates.
 plugins {
     java
+    id("spoticraft.quality")
 }
 
 repositories {
