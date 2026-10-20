@@ -112,3 +112,26 @@ To sign off the commits already on your branch, run `git rebase --signoff main`.
 
 You keep the copyright of your contributions. Each one is licensed under the license of the folder it lives
 in: LGPL-3.0-or-later for code, CC0-1.0 for `dataset/` and CC-BY-4.0 for `art/`.
+
+## Code conventions
+
+- **Formatting:** Palantir Java Format with 120 columns, enforced by Spotless. `./gradlew spotlessApply`
+  fixes any violation.
+- **Null safety:** every package has a `package-info.java` annotated with JSpecify's `@NullMarked`. NullAway
+  fails the build on nullness errors. Mark values that can be null with `@Nullable`. In `common`, add
+  `@Nullable` wherever Minecraft can return null, such as the player before a world loads.
+- **Tests:** unit tests with JUnit and AssertJ for `core`. Integration tests for `infra` run against real
+  SQLite databases and audio files.
+- **Boundaries:** `api`, `core` and `infra` never import Minecraft or a loader. `core` only uses
+  `jakarta.inject` for dependency injection. ArchUnit enforces both rules.
+
+## Project conventions
+
+- **Mod ID:** `spoticraft`.
+- **Base package:** `io.github.joaccog.spoticraft`, with one subpackage per module and per bounded context.
+  For example: `io.github.joaccog.spoticraft.core.playback`.
+- **Documentation** lives in three places:
+  - the repository files, such as this guide and the README;
+  - the architecture decision records in [`docs/adr/`](docs/adr/README.md);
+  - a documentation site built from `docs/` with MkDocs Material, for the user guide and the developer
+    guide (planned).
