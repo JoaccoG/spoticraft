@@ -57,3 +57,58 @@ Gradle runs through the wrapper (`./gradlew`), so there is nothing else to insta
 
 The [architecture decision records](docs/adr/README.md) explain why the project is built this way. Read
 [ADR-0002](docs/adr/0002-keep-domain-logic-in-a-minecraft-free-core.md) before your first code change.
+
+## Making a change
+
+1. **Open an issue first** for anything larger than a small fix. Agreeing on the approach early saves you
+   from rewriting the code later.
+2. **Fork the repository and branch from `main`.** Name the branch after the kind of change and the change
+   itself, for example `feature/playlist-folders`, `bugfix/queue-skip` or `docs/import-guide`.
+3. **Keep commits atomic.** Each commit holds one idea and builds on its own.
+4. **Run `./gradlew check`** before you push.
+5. **Open a pull request against `main`.** It needs green CI and a maintainer's approval.
+
+Pull requests are merged with a merge commit. Every commit you write stays in the history under your name.
+
+## Commit messages
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). CI checks every commit in a pull
+request, and the release notes are generated from them.
+
+```text
+<type>(<scope>): <summary>
+```
+
+**Types:** `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style`. A breaking
+change adds `!` after the scope, as in `feat(api)!: rename the track source interface`.
+
+**Scopes:**
+
+| Change | Scope |
+|---|---|
+| Domain logic in `core` | The bounded context: `catalog`, `sources`, `playback`, `context`, `collections`, `insights` |
+| Another module | `api`, `infra`, `common`, `fabric`, `neoforge`, `architecture` |
+| Anything else | `spec`, `adr`, `dataset`, `art`, `deps`, `ci`, `release`, `idea`, `vscode` |
+
+Leave the scope out when a change spans several areas.
+
+```text
+feat(playback): add repeat-one mode
+fix(fabric): restore the volume after leaving a world
+docs(adr): add ADR-0011 on playlist sharing
+```
+
+## Sign-off (DCO)
+
+Every commit needs a `Signed-off-by` trailer. With it you certify the
+[Developer Certificate of Origin](https://developercertificate.org/): you wrote the change, or you have the
+right to submit it under the project's licenses. Git adds the trailer with `-s`:
+
+```sh
+git commit -s -m "fix(catalog): sort composers by surname"
+```
+
+To sign off the commits already on your branch, run `git rebase --signoff main`.
+
+You keep the copyright of your contributions. Each one is licensed under the license of the folder it lives
+in: LGPL-3.0-or-later for code, CC0-1.0 for `dataset/` and CC-BY-4.0 for `art/`.
