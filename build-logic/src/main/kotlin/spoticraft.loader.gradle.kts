@@ -1,4 +1,5 @@
-// Shared setup for the loader modules: compile the common sources and resources into the loader's jar.
+// Shared setup for the loader modules: compile the common sources and resources into the loader's jar,
+// and ship the licenses with it.
 plugins {
     id("spoticraft.java")
 }
@@ -25,4 +26,8 @@ tasks.named<JavaCompile>("compileJava") {
 
 tasks.named<ProcessResources>("processResources") {
     from(commonResources)
+}
+
+tasks.named<Jar>("jar") {
+    from(layout.settingsDirectory.file("LICENSE"), layout.settingsDirectory.file("LICENSE.GPL"))
 }
