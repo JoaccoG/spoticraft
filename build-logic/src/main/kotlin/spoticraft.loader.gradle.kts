@@ -1,4 +1,6 @@
-// Shared setup for the loader modules: compile the common sources and resources into the loader's jar.
+// Shared setup for the loader modules: compile the common sources and resources into the loader's jar,
+// package the dataset and the art under assets/spoticraft so resource packs can override them, and ship the
+// licenses with it.
 plugins {
     id("spoticraft.java")
 }
@@ -25,4 +27,16 @@ tasks.named<JavaCompile>("compileJava") {
 
 tasks.named<ProcessResources>("processResources") {
     from(commonResources)
+    from(layout.settingsDirectory.dir("dataset")) {
+        exclude("README.md")
+        into("assets/spoticraft/dataset")
+    }
+    from(layout.settingsDirectory.dir("art")) {
+        exclude("README.md")
+        into("assets/spoticraft/textures")
+    }
+}
+
+tasks.named<Jar>("jar") {
+    from(layout.settingsDirectory.file("LICENSE"), layout.settingsDirectory.file("LICENSE.GPL"))
 }
