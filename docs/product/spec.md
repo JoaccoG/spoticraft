@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft — approved decisions, open questions listed at the end |
-| **Last updated** | 2026-10-17 |
+| **Last updated** | 2026-10-20 |
 | **Target** | Minecraft Java Edition 26.3 · Fabric + NeoForge |
 | **Related** | [Architecture Decision Records](../adr/README.md) |
 
@@ -212,17 +212,4 @@ Candidate features once a server side exists:
 | Q5 | Crowdin or Weblate? | Both offer free plans for open source. |
 | Q6 | Which presets make the v1 set? | Proposal to be drafted. |
 | Q7 | Who produces the original cover art? | Community contribution, CC-BY-4.0. |
-
-## 10. Conventions to document
-
-Agreed conventions that belong in `CONTRIBUTING.md` and the developer guide. They are parked here until
-those documents exist.
-
-| Convention | Target document |
-|---|---|
-| Everything in the repository is in English: code, comments, commits, issues, PRs, docs. Other languages exist only in the mod's translations. | `CONTRIBUTING.md` |
-| Documentation lives in three places: repository files (`README.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue/PR templates), a **MkDocs Material** site on **GitHub Pages** built from `docs/` (user guide, developer guide, architecture, later the API reference), and the ADRs. | Developer guide |
-| Mod ID: `spoticraft`. | Developer guide — conventions |
-| Base Java package: `io.github.joaccog.spoticraft`, with subpackages mirroring modules and bounded contexts (e.g. `io.github.joaccog.spoticraft.core.playback`). Moving to a GitHub organization later implies a package rename, so decide before publishing the API. | Developer guide — conventions |
-| Development environment: JDK 25 (Eclipse Temurin), IntelliJ IDEA with the Minecraft Development plugin. Gradle runs through the wrapper; no global install needed. | `CONTRIBUTING.md` — getting started |
-| Commit format (Conventional Commits, scopes per bounded context), DCO sign-off (`git commit -s`). | `CONTRIBUTING.md` |
+| Q8 | Does the base package move to a GitHub organization before the API is published? | Moving later means renaming `io.github.joaccog.spoticraft` in every API consumer. |

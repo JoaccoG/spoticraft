@@ -44,4 +44,4 @@ is decided.
 | Global data directory per OS; per-instance override | 0007 |
 | Dataset schema and track identifier scheme | 0007 |
 | Manual release checklist for `common` | 0008 |
-| Renovate automerge policy; commit scopes | 0009 |
+| Renovate automerge policy | 0009 |
