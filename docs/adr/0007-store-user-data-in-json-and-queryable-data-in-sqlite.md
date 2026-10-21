@@ -5,18 +5,18 @@
 - **Related:** [ADR-0002](0002-keep-domain-logic-in-a-minecraft-free-core.md),
   [ADR-0010](0010-license-under-lgpl-and-never-bundle-downloaders.md)
 
-## Context — why a decision was needed
+## Why a decision was needed
 
 Spoticraft handles three kinds of data with very different needs:
 
 1. **User-facing data**: configuration, playlists, user tags and context rules. It is small, and
    people want to read, back up and share it.
-2. **Queryable data**: a library index of up to ~10,000 tracks, plus listening history and statistics.
+2. **Queryable data**: a library index of up to about 10,000 tracks, plus listening history and statistics.
    It is large, append-heavy and queried by many criteria.
 3. **Curated track metadata**: composer, album, year, game version and tags. Minecraft only exposes
-   sound event IDs and file paths, but browsing and search depend on this metadata.
+   sound event IDs and file paths. Browsing and search depend on this metadata.
 
-The library is global across launcher instances, with an optional per-instance library.
+The library is global across launcher instances. A per-instance library is optional.
 
 ## Decision
 
@@ -25,40 +25,41 @@ The library is global across launcher instances, with an optional per-instance l
 - **SQLite** for the library index, history and statistics, with versioned schema migrations.
 - A **curated metadata dataset** versioned in the repository as JSON. It is validated in CI against a
   **JSON Schema** (unique IDs, valid references) and extended by the community through data-only PRs.
-  Players' own tags and overrides are stored in their library, never in the shipped dataset.
+  Players' own tags and overrides are stored in their library. The shipped dataset stays untouched.
 - All persistence lives in `infra`, behind repository ports defined in `core`.
 
 ## Why this option
 
-- Each kind of data gets the right tool: **readability** where people touch the data, **query power**
-  where the volume is large.
+- Each kind of data gets the right tool. JSON gives **readability** where people touch the data. SQLite
+  gives **query power** where the volume is large.
 - SQLite's file format is famously stable across versions.
-- A dataset that is just data lowers the barrier to contribute: no Java needed to add a composer or a
-  tag.
+- A dataset that is just data lowers the barrier to contribute. Adding a composer or a tag needs no Java.
 
 ## Alternatives considered
 
-- **JSON only** — light and simple. Discarded because history and statistics would scale poorly with
+- **JSON only.** Light and simple. Discarded because history and statistics would scale poorly with
   large libraries.
-- **JSON + H2** — an embedded database in pure Java, with no native binaries. Discarded because H2 has
-  broken on-disk compatibility between major versions in the past, which is risky for long-lived user
-  data.
-- **Shipped dataset without user overrides** — discarded because players couldn't personalize tags.
-- **No curated dataset (game data only)** — discarded because browsing by composer, album or year would
-  be impossible.
+- **JSON + H2.** An embedded database written in pure Java. Discarded because H2 has broken on-disk
+  compatibility between major versions in the past, which is risky for long-lived user data.
+- **A shipped dataset that users cannot override.** Discarded because players couldn't personalize tags.
+- **Game data only, with no curated dataset.** Discarded because browsing by composer, album or year
+  would be impossible.
 
 ## Consequences
 
-- **Positive:** fast queries at scale; portable user data; low-barrier data contributions; a dataset that
-  others can reuse (CC0, [ADR-0010](0010-license-under-lgpl-and-never-bundle-downloaders.md)).
+- **Positive:**
+  - fast queries at scale;
+  - portable user data;
+  - data contributions are easy to make;
+  - others can reuse the dataset (CC0, [ADR-0010](0010-license-under-lgpl-and-never-bundle-downloaders.md)).
 - **Negative / costs we accept:**
-  - the SQLite JDBC driver ships native binaries, adding a few MB to the jar;
+  - the SQLite JDBC driver ships native binaries that add a few MB to the jar;
   - two persistence mechanisms, each with its own migrations;
   - the dataset needs curation on every Minecraft release that adds music.
 
 ## Revisit when
 
-- Jar size becomes a real complaint (reconsider a pure-Java store).
+- Jar size becomes a real complaint. Reconsider a pure-Java store.
 - Users need to sync libraries across machines.
 
 ## Open follow-ups
