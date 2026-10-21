@@ -8,7 +8,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 
 ## Process
 
-- Copy [`template.md`](template.md) to `NNNN-decision-in-imperative-form.md`, using the next unused
+- Copy [`template.md`](template.md) to `NNNN-decision-in-imperative-form.md`. `NNNN` is the next unused
   number. Numbers are never reused.
 - Propose it through a pull request, like any other change.
 - Accepted ADRs are immutable. To change a decision, write a new ADR that supersedes the old one, and
