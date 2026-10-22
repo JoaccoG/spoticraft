@@ -29,7 +29,7 @@ The [product specification](docs/product/spec.md) has the full scope and the roa
 |---|---|---|
 | 26.3 | Fabric (with Fabric API) and NeoForge | 25 |
 
-Spoticraft runs on the client only. It works on any server, including vanilla servers.
+Spoticraft runs on the client only. It works on vanilla servers and on any modded server.
 
 ## Building from source
 
