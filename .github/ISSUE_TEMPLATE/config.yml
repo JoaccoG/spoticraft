@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/JoaccoG/spoticraft/discussions/categories/q-a
+    about: Questions about installing or using Spoticraft go to Discussions.
+  - name: Share an idea
+    url: https://github.com/JoaccoG/spoticraft/discussions/categories/ideas
+    about: Ideas that are still taking shape are discussed here before they become feature requests.
+  - name: Report a security vulnerability
+    url: https://github.com/JoaccoG/spoticraft/security/advisories/new
+    about: Report vulnerabilities privately. Please keep them out of public issues.
