@@ -1,0 +1,98 @@
+name: Bug report
+description: Something in Spoticraft does not work as it should.
+labels: ["type: bug", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search the
+        [existing issues](https://github.com/JoaccoG/spoticraft/issues?q=is%3Aissue) first.
+        Questions are answered faster in [Discussions](https://github.com/JoaccoG/spoticraft/discussions/categories/q-a).
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: Describe the problem in a few sentences.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest list of steps that triggers the bug.
+      placeholder: |
+        1. Open the player with the keybind
+        2. Start a playlist
+        3. Skip to the next track
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: input
+    id: spoticraft-version
+    attributes:
+      label: Spoticraft version
+      placeholder: 1.0.0+mc26.3
+    validations:
+      required: true
+
+  - type: input
+    id: minecraft-version
+    attributes:
+      label: Minecraft version
+      placeholder: "26.3"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Loader
+      options:
+        - Fabric
+        - NeoForge
+    validations:
+      required: true
+
+  - type: input
+    id: loader-version
+    attributes:
+      label: Loader version
+      description: Include the Fabric API version when you use Fabric.
+      placeholder: Fabric Loader 0.20.1 with Fabric API 0.167.0+26.3
+    validations:
+      required: true
+
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: |
+        The other mods and resource packs you have installed. If the bug also happens with Spoticraft alone,
+        say so here.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Paste `logs/latest.log` or a crash report, or upload it to https://mclo.gs and paste the link.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and this bug is not reported yet.
+          required: true
+        - label: I am using the latest Spoticraft release.
+          required: true
