@@ -1,0 +1,62 @@
+name: Feature request
+description: Suggest a new feature or an improvement to an existing one.
+labels: ["type: feature", "status: triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [product specification](https://github.com/JoaccoG/spoticraft/blob/main/docs/product/spec.md)
+        and the [open issues](https://github.com/JoaccoG/spoticraft/issues) first. The feature may already be
+        planned. Open-ended ideas fit better in
+        [Discussions](https://github.com/JoaccoG/spoticraft/discussions/categories/ideas).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what gets in the way today?
+      placeholder: When I play in the Nether I want calmer music, but I have to skip tracks by hand.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your proposal
+      description: How should Spoticraft solve it? Mockups and screenshots are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways to solve it, including other mods that already do something similar.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Library and metadata
+        - Importing music
+        - Playback
+        - Context playlists
+        - Playlists, likes and the never-play list
+        - History and statistics
+        - User interface
+        - Integrations with other mods
+        - Something else
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Checks
+      description: Spoticraft follows the principles in the specification.
+      options:
+        - label: The feature adds nothing to the world (items, blocks, entities or gameplay).
+          required: true
+        - label: I searched the existing issues and this feature is not requested yet.
+          required: true
