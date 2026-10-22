@@ -4,7 +4,7 @@
 - **Date:** YYYY-MM-DD
 - **Related:** links to related ADRs or docs
 
-## Context — why a decision was needed
+## Why a decision was needed
 
 The problem, the forces at play and the constraints. Someone reading this in two years should
 understand why this mattered.
@@ -19,8 +19,8 @@ The reasons that tipped the balance toward this option.
 
 ## Alternatives considered
 
-- **Option A** — what it is, and why it was discarded.
-- **Option B** — what it is, and why it was discarded.
+- **Option A.** What it is and why it was discarded.
+- **Option B.** What it is and why it was discarded.
 
 ## Consequences
 

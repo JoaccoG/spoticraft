@@ -8,7 +8,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 
 ## Process
 
-- Copy [`template.md`](template.md) to `NNNN-decision-in-imperative-form.md`, using the next unused
+- Copy [`template.md`](template.md) to `NNNN-decision-in-imperative-form.md`. `NNNN` is the next unused
   number. Numbers are never reused.
 - Propose it through a pull request, like any other change.
 - Accepted ADRs are immutable. To change a decision, write a new ADR that supersedes the old one, and
@@ -20,11 +20,11 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 
 | ADR | Decision | Status |
 |---|---|---|
-| [0001](0001-target-latest-minecraft-on-fabric-and-neoforge.md) | Target the latest Minecraft release on Fabric and NeoForge, written in Java | Accepted |
+| [0001](0001-target-latest-minecraft-on-fabric-and-neoforge.md) | Target the latest Minecraft release on Fabric and NeoForge in Java | Accepted |
 | [0002](0002-keep-domain-logic-in-a-minecraft-free-core.md) | Keep all domain logic in a Minecraft-free core | Accepted |
 | [0003](0003-wire-dependencies-at-compile-time-with-dagger.md) | Wire dependencies at compile time with Dagger | Accepted |
 | [0004](0004-decouple-contexts-through-a-typed-event-bus.md) | Decouple contexts through a typed event bus | Accepted |
-| [0005](0005-render-the-ui-from-immutable-state.md) | Render the UI from immutable state, using our own components | Accepted |
+| [0005](0005-render-the-ui-from-immutable-state.md) | Render the UI from immutable state with our own components | Accepted |
 | [0006](0006-route-every-track-through-one-audio-pipeline.md) | Route every track through one audio pipeline that feeds Minecraft's sound engine | Accepted |
 | [0007](0007-store-user-data-in-json-and-queryable-data-in-sqlite.md) | Store user-facing data in JSON, queryable data in SQLite, and ship curated metadata as data | Accepted |
 | [0008](0008-enforce-quality-gates-in-the-build.md) | Enforce null safety, formatting and tests in the build | Accepted |
