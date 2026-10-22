@@ -1,9 +1,9 @@
-# Spoticraft — Product Specification
+# Spoticraft product specification
 
 | | |
 |---|---|
-| **Status** | Draft — approved decisions, open questions listed at the end |
-| **Last updated** | 2026-10-20 |
+| **Status** | Draft. Decisions are approved. Open questions are listed in §9. |
+| **Last updated** | 2026-10-21 |
 | **Target** | Minecraft Java Edition 26.3 · Fabric + NeoForge |
 | **Related** | [Architecture Decision Records](../adr/README.md) |
 
@@ -13,9 +13,9 @@
 
 ## 1. Vision
 
-Minecraft's music is one of the most loved parts of the game, yet the game only lets players choose its
+Minecraft's music is one of the most loved parts of the game. Yet the game only lets players choose its
 volume and, indirectly, how often it plays. **Spoticraft turns Minecraft into a music player that
-feels like a modern streaming app — built first and foremost around Minecraft's own music.**
+feels like a modern streaming app. It is built first and foremost around Minecraft's own music.**
 
 Players can browse, search and organize every track by composer, album, year and tags; build
 playlists; decide what plays in which situation (the Nether, night, combat, underwater…); block the
@@ -27,10 +27,10 @@ Existing mods each cover a slice of this space:
 
 | Area | Existing mods | Gap Spoticraft fills |
 |---|---|---|
-| Vanilla soundtrack as a player | Soundtrack Player | No rich metadata, no context rules |
-| Import own songs | Overtune, CustomMusic+, Music Interface | Not centered on Minecraft's music; limited library features |
-| Control vanilla music | Music Track Skip, Simple Music Control, Playlist | No library, search or context playlists |
-| Custom discs in the world | Etched, AudioPlayer | World-content focus; Spoticraft never adds world content |
+| Vanilla soundtrack as a player | Soundtrack Player | Lacks rich metadata and context rules |
+| Import own songs | Overtune, CustomMusic+, Music Interface | Centered on imported music, with limited library features |
+| Control vanilla music | Music Track Skip, Simple Music Control, Playlist | Lacks a library, search and context playlists |
+| Custom discs in the world | Etched, AudioPlayer | Focused on world content, which Spoticraft never adds |
 
 No mod combines **a full library (vanilla + other mods + resource packs + imported), contextual
 playlists, a Spotify-grade UI, and an extension API**. That combination is Spoticraft's identity.
@@ -39,38 +39,43 @@ playlists, a Spotify-grade UI, and an extension API**. That combination is Spoti
 
 1. **Minecraft's music first.** Every feature must make listening to the game's own music better
    before it serves imported music.
-2. **Comfortable to navigate and use.** UX quality is a feature, not polish.
-3. **Feels like part of the game.** "Modern vanilla" aesthetic: Minecraft's font and textures, modern
-   layout.
-4. **Never touches the world.** No items, blocks, entities or gameplay changes — ever.
-5. **Respects the player.** Zero telemetry, everything local, opt-in integrations.
-6. **Built for the community.** Open source, documented, contributor-friendly, extensible.
+2. **Comfortable to navigate and use.** UX quality is a feature in its own right.
+3. **Feels like part of the game.** A "modern vanilla" aesthetic that pairs Minecraft's font and textures
+   with a modern layout.
+4. **Never touches the world.** Spoticraft never adds items, blocks or entities and never changes
+   gameplay.
+5. **Respects the player.** Zero telemetry. Everything stays local. Integrations are opt-in.
+6. **Built for the community.** Open source, documented, extensible and friendly to contributors.
 
 ### 1.3 Brand
 
 - The name **Spoticraft** is kept as a community name.
-- The visual identity (logo, colors, UI) is **original** — inspired by streaming apps in spirit, never
-  copying Spotify's trademarks, color scheme, layout or iconography.
+- The visual identity (logo, colors, UI) is **original**. Streaming apps inspire its spirit. It never
+  copies Spotify's trademarks, color scheme, layout or iconography.
 
 ## 2. Target audience
 
 - Players who love Minecraft's soundtrack (single-player and multiplayer).
 - Modpack players who want control over the music their pack adds.
 - Content creators who want predictable, curated music while recording.
-- Server owners — later, once a server component exists (see §6).
+- Server owners. They become an audience when the server component arrives (see §6).
 
 ## 3. Scope and runtime
 
-- **Client-side only** for the first releases. Works on any server, including vanilla servers.
-- A server component will be added **when a feature requires it** — this is a sequencing decision, not
-  a limitation of the design.
+- **Client-side only** for the first releases. Spoticraft works on vanilla servers and on any modded
+  server.
+- A server component will be added **when a feature requires it**. This is a question of sequencing. The
+  design already allows it.
 - Supports **Minecraft 26.3** on **Fabric and NeoForge**. Backports are evaluated once the mod is
   mature.
 
 ## 4. Features
 
-Legend for the **Release** column: **v1** = first stable release, **v1.x** = following minor
-releases, **Later** = roadmap, not yet scheduled.
+Legend for the **Release** column:
+
+- **v1**: the first stable release.
+- **v1.x**: the minor releases after it.
+- **Later**: planned for a future release that has no date yet.
 
 ### 4.1 Music system takeover
 
@@ -94,18 +99,18 @@ releases, **Later** = roadmap, not yet scheduled.
 | User-defined tags and local metadata overrides | v1 |
 | Browse by composer, album, year, tag, source | v1 |
 | Search (fuzzy) with filters | v1 |
-| Original cover art for vanilla albums/collections (no official album art) | v1 (minimum set) |
+| Original cover art for vanilla albums and collections. Official album art is never used. | v1 (minimum set) |
 
 ### 4.3 Import
 
 | Feature | Release |
 |---|---|
 | Formats: OGG, MP3, FLAC, WAV | v1 |
-| Watched folders — read in place, never duplicated | v1 |
-| Single-file import — copied into the Spoticraft library | v1 |
+| Watched folders that are read in place and never copied | v1 |
+| Single files imported by copying them into the Spoticraft library | v1 |
 | Read embedded tags (ID3, Vorbis comments) and embedded cover art | v1 |
 | Direct URL import (link to an audio file) | Open question (Q2) |
-| Optional integration with a **user-installed** yt-dlp (never bundled or downloaded by the mod) | Later |
+| Optional integration with a yt-dlp that the **user installs**. The mod never bundles or downloads it. | Later |
 | Noteblock versions: play `.mid` / `.nbs` with noteblock sounds | Later |
 | Experimental audio → noteblock conversion | Later |
 
@@ -122,7 +127,7 @@ releases, **Later** = roadmap, not yet scheduled.
 | Feature | Release |
 |---|---|
 | Presets ("Nether", "Night", "Combat", "Underwater", "Boss fight"…) assignable to a playlist in one click | v1 |
-| Presets are data (JSON rules), not code | v1 |
+| Presets are stored as data (JSON rules) | v1 |
 | Advanced rule editor: combinable conditions (AND/OR), priorities | v1.x |
 | Conditions: biome, dimension, time of day, weather, combat, underwater, altitude, boss nearby, … | v1 (preset set) / v1.x (full editor) |
 
@@ -132,13 +137,13 @@ releases, **Later** = roadmap, not yet scheduled.
 |---|---|
 | Playlists (create, edit, reorder) | v1 |
 | "Liked" tracks | v1 |
-| "Never play" — blocked everywhere, in every context and playlist | v1 |
+| A "never play" list that blocks tracks in every context and playlist | v1 |
 | History and recently played | v1 |
 | Basic listening statistics | v1 |
 | Playlist folders | v1.x |
 | "Wrapped"-style yearly summary, shareable | Later |
-| Share playlists as a file or a paste-able code; missing imported tracks shown as "unavailable" | Open question (Q3) |
-| Library stored globally (shared across launcher instances), with optional per-instance library | v1 |
+| Share playlists as a file or a paste-able code. Imported tracks the receiver lacks show as "unavailable". | Open question (Q3) |
+| Library stored globally and shared across launcher instances. A per-instance library is optional. | v1 |
 
 ### 4.7 User interface
 
@@ -165,7 +170,7 @@ releases, **Later** = roadmap, not yet scheduled.
 ### 4.9 Localization
 
 - English and Spanish from day one.
-- Community translations through a translation platform (Crowdin or Weblate — see Q5).
+- Community translations through Crowdin or Weblate (Q5).
 
 ## 5. Non-goals
 
@@ -181,23 +186,25 @@ Candidate features once a server side exists:
 
 - **Server-defined music**: playlists or zones (lobby, arena, spawn) that Spoticraft honors when the
   player allows it.
-- **Listen together**: a shared, synchronized session (straightforward for vanilla tracks; imported
-  tracks require the server to distribute audio — bandwidth, moderation and copyright to be designed).
-- **See what others are playing** (opt-in), in the player list or name tag.
+- **Listen together**: a shared, synchronized session. It is straightforward for vanilla tracks. Imported
+  tracks require the server to distribute audio, and bandwidth, moderation and copyright still need a
+  design.
+- **See what others are playing**: an opt-in display in the player list or name tag.
 
 ## 7. Constraints
 
-- **Legal**: no redistribution of copyrighted audio or official album art. Vanilla audio is referenced
-  from the game's own assets. YouTube downloading violates YouTube's Terms of Service; responsibility
-  for any yt-dlp usage stays with the user, and the mod never bundles it.
+- **Legal**: Spoticraft never redistributes copyrighted audio or official album art. Vanilla audio is read
+  from the game's own assets. Downloading from YouTube violates YouTube's Terms of Service. Any yt-dlp
+  usage is the user's responsibility, and the mod never bundles it.
 - **Platform**: Minecraft 26.3 requires Java 25 and ships unobfuscated.
-- **Performance**: decoding and DSP run off the main and render threads; the UI must stay smooth with
-  libraries of ~10,000 tracks.
-- **Privacy**: no network calls except those the user explicitly enables (e.g. URL import, Discord RP).
+- **Performance**: decoding and DSP run off the main and render threads. The UI must stay smooth with
+  libraries of about 10,000 tracks.
+- **Privacy**: Spoticraft makes network calls only for features the user enables, such as URL import or
+  Discord Rich Presence.
 
 ## 8. Project
 
-- Maintainer-led (single maintainer), open to contributors from day one.
+- Led by a single maintainer. Contributors are welcome from day one.
 - Free and open source. Optional donation links (Ko-fi / GitHub Sponsors) and Modrinth rewards.
 - Published on Modrinth, CurseForge and GitHub Releases.
 
@@ -211,5 +218,5 @@ Candidate features once a server side exists:
 | Q4 | Do OS media keys (SMTC / MPRIS) ship in v1 or v1.x? | Requires native interop per OS. |
 | Q5 | Crowdin or Weblate? | Both offer free plans for open source. |
 | Q6 | Which presets make the v1 set? | Proposal to be drafted. |
-| Q7 | Who produces the original cover art? | Community contribution, CC-BY-4.0. |
+| Q7 | Who produces the original cover art? | Community contributions under CC-BY-4.0. |
 | Q8 | Does the base package move to a GitHub organization before the API is published? | Moving later means renaming `io.github.joaccog.spoticraft` in every API consumer. |
