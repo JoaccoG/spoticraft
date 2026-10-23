@@ -6,6 +6,9 @@ conventions every change follows.
 Everything in the repository is written in English: code, comments, commits, issues, pull requests and
 documentation. Other languages only appear in the mod's translations.
 
+Questions go to [Discussions](https://github.com/JoaccoG/spoticraft/discussions). The [support page](.github/SUPPORT.md) lists where
+each kind of request goes.
+
 ## Getting started
 
 ### Requirements
@@ -60,13 +63,18 @@ The [architecture decision records](docs/adr/README.md) explain why the project 
 
 ## Making a change
 
-1. **Open an issue first** for anything larger than a small fix. Agreeing on the approach early saves you
-   from rewriting the code later.
+1. **Start from an issue.** Issues labeled
+   [`good first issue`](https://github.com/JoaccoG/spoticraft/labels/good%20first%20issue) and
+   [`help wanted`](https://github.com/JoaccoG/spoticraft/labels/help%20wanted) are ready to pick up. For anything larger than a
+   small fix, open an issue with one of the [issue forms](https://github.com/JoaccoG/spoticraft/issues/new/choose) first. Comment on
+   the issue before you start so nobody else works on the same thing. Agreeing on the approach early
+   saves you from rewriting the code later.
 2. **Fork the repository and branch from `main`.** Name the branch after the kind of change and the change
    itself, for example `feature/playlist-folders`, `bugfix/queue-skip` or `docs/import-guide`.
 3. **Keep commits atomic.** Each commit holds one idea and builds on its own.
 4. **Run `./gradlew check`** before you push.
-5. **Open a pull request against `main`.** It needs green CI and a maintainer's approval.
+5. **Open a pull request against `main`** and fill in the template. It needs green CI and a maintainer's
+   approval.
 
 Pull requests are merged with a merge commit. Every commit you write stays in the history under your name.
 
@@ -88,7 +96,7 @@ change adds `!` after the scope, as in `feat(api)!: rename the track source inte
 |---|---|
 | Domain logic in `core` | The bounded context: `catalog`, `sources`, `playback`, `context`, `collections`, `insights` |
 | Another module | `api`, `infra`, `common`, `fabric`, `neoforge`, `architecture` |
-| Anything else | `spec`, `adr`, `dataset`, `art`, `deps`, `ci`, `release`, `idea`, `vscode` |
+| Anything else | `spec`, `adr`, `dataset`, `art`, `deps`, `ci`, `github`, `release`, `idea`, `vscode` |
 
 Leave the scope out when a change spans several areas.
 

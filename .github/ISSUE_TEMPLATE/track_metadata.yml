@@ -1,0 +1,56 @@
+name: Track metadata correction
+description: A track has a wrong or missing composer, album, year, game version or tag.
+labels: ["type: dataset", "area: dataset"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The track metadata lives in [`dataset/`](https://github.com/JoaccoG/spoticraft/tree/main/dataset) and is
+        released under CC0-1.0. You can also fix it yourself with a pull request.
+
+  - type: input
+    id: track
+    attributes:
+      label: Track
+      description: The title shown in Spoticraft, or the sound event ID.
+      placeholder: Sweden (minecraft:music.game)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: field
+    attributes:
+      label: Field
+      multiple: true
+      options:
+        - Title
+        - Composer
+        - Album
+        - Year
+        - Game version that added the track
+        - Tags
+        - Something else
+    validations:
+      required: true
+
+  - type: input
+    id: current
+    attributes:
+      label: Current value
+      placeholder: "2010"
+
+  - type: input
+    id: correct
+    attributes:
+      label: Correct value
+      placeholder: "2011"
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: A link that confirms the correct value, such as the album's release page or the Minecraft Wiki.
+    validations:
+      required: true

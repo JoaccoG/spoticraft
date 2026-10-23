@@ -1,5 +1,10 @@
 # Spoticraft
 
+[![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-62B47A)](#platforms)
+[![Fabric and NeoForge](https://img.shields.io/badge/loaders-Fabric%20%7C%20NeoForge-DBD0B4)](#platforms)
+[![Java 25](https://img.shields.io/badge/Java-25-E76F00)](#building-from-source)
+[![License: LGPL-3.0-or-later](https://img.shields.io/badge/license-LGPL--3.0--or--later-blue)](LICENSE)
+
 A music player for Minecraft built around the game's own soundtrack.
 
 > **Work in progress.** There is no release yet.
@@ -21,7 +26,8 @@ the game.
 - A full-screen player, an optional mini-player and now-playing toasts
 - Listening history and basic statistics
 
-The [product specification](docs/product/spec.md) has the full scope and the roadmap.
+The [product specification](docs/product/spec.md) has the full scope. The
+[milestones](https://github.com/JoaccoG/spoticraft/milestones) track the work toward each release.
 
 ## Platforms
 
@@ -46,6 +52,13 @@ The jars end up in `fabric/build/libs/` and `neoforge/build/libs/`.
 - [Product specification](docs/product/spec.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Contributing guide](CONTRIBUTING.md)
+
+## Community
+
+- Questions and ideas go to [Discussions](https://github.com/JoaccoG/spoticraft/discussions).
+- Bugs, feature requests and metadata corrections go to the [issue tracker](https://github.com/JoaccoG/spoticraft/issues/new/choose).
+- Vulnerabilities are reported privately, as the [security policy](SECURITY.md) explains.
+- The [contributing guide](CONTRIBUTING.md) explains how to send code, metadata, art and translations.
 
 ## License
 
