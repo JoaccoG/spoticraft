@@ -33,6 +33,10 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          # Builds on main record the resolved dependencies for the dependency-graph job.
+          dependency-graph: ${{ github.event_name == 'push' && 'generate-and-upload' || 'disabled' }}
+          artifact-retention-days: 1
 
       - name: Build
         run: ./gradlew build
@@ -87,3 +91,19 @@ jobs:
         # Runs after a failed message check too, so one run reports every problem.
         if: ${{ !cancelled() }}
         run: .github/scripts/check-sign-offs.sh "$BASE" "$HEAD"
+
+  dependency-graph:
+    name: Dependency graph
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # download the graph that the build job saved
+      contents: write # submit the graph to GitHub
+    steps:
+      - name: Submit the dependency graph
+        uses: gradle/actions/dependency-submission@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          dependency-graph: download-and-submit
+          cache-disabled: true
