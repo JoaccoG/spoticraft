@@ -95,7 +95,7 @@ change adds `!` after the scope, as in `feat(api)!: rename the track source inte
 | Change | Scope |
 |---|---|
 | Domain logic in `core` | The bounded context: `catalog`, `sources`, `playback`, `context`, `collections`, `insights` |
-| Another module | `api`, `infra`, `common`, `fabric`, `neoforge`, `architecture` |
+| Another module, or `core` as a whole | `api`, `core`, `infra`, `common`, `fabric`, `neoforge`, `architecture` |
 | Anything else | `spec`, `adr`, `dataset`, `art`, `deps`, `ci`, `github`, `release`, `idea`, `vscode` |
 
 Leave the scope out when a change spans several areas.
