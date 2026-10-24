@@ -81,7 +81,7 @@ Pull requests are merged with a merge commit. Every commit you write stays in th
 ## Commit messages
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/). CI checks every commit in a pull
-request, and the release notes are generated from them.
+request against [`.commitlintrc.yml`](.commitlintrc.yml), and the release notes are generated from them.
 
 ```text
 <type>(<scope>): <summary>
@@ -100,6 +100,14 @@ change adds `!` after the scope, as in `feat(api)!: rename the track source inte
 
 Leave the scope out when a change spans several areas.
 
+To check the commits of your branch before you push, install the commit tools once with Node.js and run
+commitlint:
+
+```sh
+npm ci
+npx commitlint --from main
+```
+
 ```text
 feat(playback): add repeat-one mode
 fix(fabric): restore the volume after leaving a world
@@ -116,7 +124,8 @@ right to submit it under the project's licenses. Git adds the trailer with `-s`:
 git commit -s -m "fix(catalog): sort composers by surname"
 ```
 
-To sign off the commits already on your branch, run `git rebase --signoff main`.
+CI checks that every commit carries a sign-off with its author's email. To sign off the commits already on
+your branch, run `git rebase --signoff main`.
 
 You keep the copyright of your contributions. Each one is licensed under the license of the folder it lives
 in: LGPL-3.0-or-later for code, CC0-1.0 for `dataset/` and CC-BY-4.0 for `art/`.
