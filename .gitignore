@@ -17,6 +17,9 @@ out/
 !.vscode/extensions.json
 !.vscode/settings.json
 
+# Node.js tools for the commit checks
+node_modules/
+
 # Minecraft development runs
 run/
 runs/

@@ -1,9 +1,16 @@
+import io.github.joaccog.spoticraft.gradle.catalog
+import io.github.joaccog.spoticraft.gradle.version
+
 // Shared setup for the loader modules: compile the common sources and resources into the loader's jar,
 // package the dataset and the art under assets/spoticraft so resource packs can override them, and ship the
 // licenses with it.
 plugins {
     id("spoticraft.java")
 }
+
+// The Minecraft version is SemVer build metadata (ADR-0009): spoticraft-fabric-1.2.0+mc26.3.jar
+version = "$version+mc${catalog.version("minecraft")}"
+base.archivesName = "spoticraft-${project.name}"
 
 val commonJava = configurations.create("commonJava") {
     isCanBeResolved = true

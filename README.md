@@ -1,5 +1,6 @@
 # Spoticraft
 
+[![CI](https://github.com/JoaccoG/spoticraft/actions/workflows/ci.yml/badge.svg)](https://github.com/JoaccoG/spoticraft/actions/workflows/ci.yml)
 [![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-62B47A)](#platforms)
 [![Fabric and NeoForge](https://img.shields.io/badge/loaders-Fabric%20%7C%20NeoForge-DBD0B4)](#platforms)
 [![Java 25](https://img.shields.io/badge/Java-25-E76F00)](#building-from-source)

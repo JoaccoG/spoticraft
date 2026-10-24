@@ -1,0 +1,70 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:best-practices',
+    // Commit messages follow CONTRIBUTING.md: build(deps) by default, ci(deps) for workflows.
+    ':semanticCommitTypeAll(build)',
+    ':semanticCommitScope(deps)',
+  ],
+  timezone: 'America/Argentina/Buenos_Aires',
+  schedule: ['before 6am on monday'],
+  labels: ['dependencies'],
+  customManagers: [
+    {
+      customType: 'regex',
+      description: 'Catalog versions that no library references, marked with a "# renovate:" comment',
+      managerFilePatterns: ['/(^|/)gradle/libs\\.versions\\.toml$/'],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: registryUrl=(?<registryUrl>\\S+))?\\s+[\\w-]+ = "(?<currentValue>[^"]+)"',
+      ],
+    },
+  ],
+  packageRules: [
+    {
+      description: 'Minecraft only moves with a deliberate port (ADR-0001)',
+      matchPackageNames: ['com.mojang:minecraft'],
+      enabled: false,
+    },
+    {
+      description: 'Stay on the Fabric API line of the targeted Minecraft version',
+      matchPackageNames: ['net.fabricmc.fabric-api:fabric-api'],
+      allowedVersions: '/\\+26\\.3$/',
+    },
+    {
+      description: 'Stay on the NeoForge line of the targeted Minecraft version',
+      matchPackageNames: ['net.neoforged:neoforge'],
+      allowedVersions: '/^26\\.3\\./',
+    },
+    {
+      description: 'Stay on the NeoForm line of the targeted Minecraft version',
+      matchPackageNames: ['net.neoforged:neoform'],
+      allowedVersions: '/^26\\.3-/',
+    },
+    {
+      groupName: 'Fabric',
+      matchPackageNames: ['net.fabricmc:**', 'net.fabricmc.fabric-api:**'],
+    },
+    {
+      groupName: 'NeoForge',
+      matchPackageNames: ['net.neoforged:**'],
+    },
+    {
+      groupName: 'code quality tools',
+      matchPackageNames: [
+        'com.diffplug.spotless:**',
+        'com.google.errorprone:**',
+        'com.palantir.javaformat:**',
+        'com.uber.nullaway:**',
+        'net.ltgt.gradle:**',
+      ],
+    },
+    {
+      groupName: 'test libraries',
+      matchPackageNames: ['org.junit:**', 'org.assertj:**', 'com.tngtech.archunit:**'],
+    },
+    {
+      matchFileNames: ['.github/workflows/**'],
+      semanticCommitType: 'ci',
+    },
+  ],
+}

@@ -1,0 +1,37 @@
+# Rules for commit messages, checked on every pull request. CONTRIBUTING.md explains how to use them.
+extends:
+  - "@commitlint/config-conventional"
+rules:
+  type-enum:
+    - 2
+    - always
+    - [build, chore, ci, docs, feat, fix, perf, refactor, style, test]
+  scope-enum:
+    - 2
+    - always
+    - # Bounded contexts in core
+      - catalog
+      - sources
+      - playback
+      - context
+      - collections
+      - insights
+      # Other modules, and core as a whole
+      - api
+      - core
+      - infra
+      - common
+      - fabric
+      - neoforge
+      - architecture
+      # Other areas
+      - spec
+      - adr
+      - dataset
+      - art
+      - deps
+      - ci
+      - github
+      - release
+      - idea
+      - vscode
