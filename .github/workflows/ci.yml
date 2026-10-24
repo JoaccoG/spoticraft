@@ -56,3 +56,29 @@ jobs:
           retention-days: 7
           # Jars are zip archives already.
           compression-level: 0
+
+  commits:
+    name: Commits
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Every commit without file contents: enough to read the messages of the pull request.
+          fetch-depth: 0
+          filter: tree:0
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Install commitlint
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check commit messages
+        run: ./node_modules/.bin/commitlint --from "$BASE" --to "$HEAD" --verbose
