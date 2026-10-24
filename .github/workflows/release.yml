@@ -34,6 +34,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write # attach the jars to the release
+      attestations: write # store the provenance attestation
+      id-token: write # sign the attestation through Sigstore
     env:
       TAG: ${{ needs.release-please.outputs.tag }}
     steps:
@@ -57,6 +59,13 @@ jobs:
       - name: Build the jars
         # The tagged commit already passed every check on main.
         run: ./gradlew assemble
+
+      - name: Attest the provenance of the jars
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            fabric/build/libs/*.jar
+            neoforge/build/libs/*.jar
 
       - name: Attach the jars to the release
         env:
