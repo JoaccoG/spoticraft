@@ -82,3 +82,8 @@ jobs:
 
       - name: Check commit messages
         run: ./node_modules/.bin/commitlint --from "$BASE" --to "$HEAD" --verbose
+
+      - name: Check sign-offs
+        # Runs after a failed message check too, so one run reports every problem.
+        if: ${{ !cancelled() }}
+        run: .github/scripts/check-sign-offs.sh "$BASE" "$HEAD"
