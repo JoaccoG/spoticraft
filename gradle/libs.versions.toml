@@ -3,7 +3,9 @@ java = "25"
 
 # Minecraft and loaders
 minecraft = "26.3"
+# renovate: datasource=maven depName=net.neoforged:neoform registryUrl=https://maven.neoforged.net/releases
 neoform = "26.3-1"
+# renovate: datasource=maven depName=net.neoforged:neoforge registryUrl=https://maven.neoforged.net/releases
 neoforge = "26.3.0.118"
 fabric-loader = "0.20.1"
 fabric-api = "0.167.0+26.3"
@@ -12,6 +14,7 @@ fabric-api = "0.167.0+26.3"
 jspecify = "1.0.1"
 errorprone = "2.53.0"
 nullaway = "0.14.4"
+# renovate: datasource=maven depName=com.palantir.javaformat:palantir-java-format
 palantir-java-format = "2.103.0"
 
 # Testing
