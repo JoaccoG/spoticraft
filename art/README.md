@@ -14,3 +14,4 @@ to the credits below.
 ## Credits
 
 - `icon.png`, the mod icon, by [JoaccoG](https://github.com/JoaccoG)
+- `banner.png`, the mod banner, by [JoaccoG](https://github.com/JoaccoG)
