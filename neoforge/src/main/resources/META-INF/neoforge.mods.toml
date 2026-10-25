@@ -7,7 +7,11 @@ issueTrackerURL = "https://github.com/JoaccoG/spoticraft/issues"
 modId = "spoticraft"
 version = "${version}"
 displayName = "Spoticraft"
+authors = "SpuckJjkz"
+credits = "Everyone who contributes code, metadata, art and translations on GitHub"
 displayURL = "https://github.com/JoaccoG/spoticraft"
+iconFile = "assets/spoticraft/textures/icon.png"
+bannerFile = "assets/spoticraft/textures/banner.png"
 description = '''A music player for Minecraft, built around the game's own soundtrack.'''
 
 [[dependencies.spoticraft]]
