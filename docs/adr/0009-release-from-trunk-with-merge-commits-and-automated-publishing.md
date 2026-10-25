@@ -41,7 +41,9 @@ We need a flow from a contributor's change to a published release. That flow mus
 
 - Commits follow **Conventional Commits** (`feat(playback): …`, `fix: …`, `feat!: …`). Because every
   commit is kept, **commitlint checks every commit** in a PR.
-- Versions follow **SemVer**, with the Minecraft version as build metadata: `1.2.0+mc26.3`.
+- Versions follow **SemVer**: `1.2.0`. The mod metadata shows that plain version, because the game already
+  knows its own. Jar names and platform listings lead with the Minecraft version:
+  `spoticraft-fabric-26.3-1.2.0.jar`.
 - **release-please** keeps a release PR up to date with the next version and the generated
   `CHANGELOG.md`.
 
@@ -77,6 +79,10 @@ We need a flow from a contributor's change to a published release. That flow mus
 - **Hand-written changelog (Keep a Changelog).** More editorial control. Discarded because it is manual
   work that automation does well.
 - **CalVer.** Versions by date. Discarded because it cannot signal breaking API changes.
+- **Minecraft version as SemVer build metadata in the mod version** (`1.2.0+mc26.3`). Valid SemVer.
+  Discarded because the game already knows its own version, so the suffix only adds noise to the mods screen.
+- **Minecraft version first in the mod version** (`26.3-1.2.0`). Reads well. Discarded because Fabric
+  parses it as a pre-release of `26.3`, so dependency ranges on Spoticraft compare wrong.
 - **Modrinth alone, or Modrinth + GitHub.** Fewer listings to maintain. Discarded because they miss the
   CurseForge audience.
 - **Dependabot.** Built into GitHub. Discarded because it groups updates less and is less configurable.
