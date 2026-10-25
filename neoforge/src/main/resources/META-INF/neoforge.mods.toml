@@ -10,6 +10,7 @@ displayName = "Spoticraft"
 authors = "SpuckJjkz"
 displayURL = "https://github.com/JoaccoG/spoticraft"
 iconFile = "assets/spoticraft/textures/icon.png"
+bannerFile = "assets/spoticraft/textures/banner.png"
 description = '''A music player for Minecraft, built around the game's own soundtrack.'''
 
 [[dependencies.spoticraft]]
