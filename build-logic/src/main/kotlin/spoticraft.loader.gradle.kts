@@ -8,9 +8,9 @@ plugins {
     id("spoticraft.java")
 }
 
-// The Minecraft version is SemVer build metadata (ADR-0009): spoticraft-fabric-1.2.0+mc26.3.jar
-version = "$version+mc${catalog.version("minecraft")}"
-base.archivesName = "spoticraft-${project.name}"
+// The mod metadata shows the plain version and the jar name leads with the Minecraft version (ADR-0009):
+// spoticraft-fabric-26.3-1.2.0.jar
+base.archivesName = "spoticraft-${project.name}-${catalog.version("minecraft")}"
 
 val commonJava = configurations.create("commonJava") {
     isCanBeResolved = true
