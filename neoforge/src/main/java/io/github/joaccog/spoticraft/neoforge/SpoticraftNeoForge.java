@@ -8,6 +8,6 @@ import net.neoforged.fml.common.Mod;
 @Mod(value = Spoticraft.MOD_ID, dist = Dist.CLIENT)
 public final class SpoticraftNeoForge {
     public SpoticraftNeoForge() {
-        Spoticraft.init();
+        DaggerNeoForgeComponent.create().spoticraft().start();
     }
 }

@@ -1,4 +1,5 @@
 import io.github.joaccog.spoticraft.gradle.catalog
+import io.github.joaccog.spoticraft.gradle.library
 import io.github.joaccog.spoticraft.gradle.version
 
 // Loader-independent Minecraft code, compiled against vanilla through NeoForm.
@@ -11,6 +12,11 @@ plugins {
 
 neoForge {
     neoFormVersion = catalog.version("neoform")
+}
+
+// Only the annotations: the loaders compile these sources again and run Dagger on them.
+dependencies {
+    compileOnly(catalog.library("dagger"))
 }
 
 val commonJava = configurations.create("commonJava") {
