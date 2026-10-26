@@ -12,11 +12,29 @@ plugins {
 
 neoForge {
     neoFormVersion = catalog.version("neoform")
+    // Tests load common's classes, which reach Minecraft's libraries such as SLF4J.
+    addModdingDependenciesTo(sourceSets.test.get())
 }
 
-// Only the annotations: the loaders compile these sources again and run Dagger on them.
 dependencies {
+    // Only the annotations: the loaders compile these sources again and run Dagger on them.
     compileOnly(catalog.library("dagger"))
+
+    // Tests build small graphs with fakes (ADR-0003), so Dagger runs on them here.
+    testImplementation(catalog.library("dagger"))
+    testAnnotationProcessor(catalog.library("dagger-compiler"))
+    testImplementation(platform(catalog.library("junit-bom")))
+    testImplementation(catalog.library("junit-jupiter"))
+    testImplementation(catalog.library("assertj-core"))
+    testRuntimeOnly(catalog.library("junit-platform-launcher"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // Minecraft's logging writes a logs folder into the working directory, so tests run inside build.
+    val runDirectory = layout.buildDirectory.dir("test-run").get().asFile
+    workingDir = runDirectory
+    doFirst { runDirectory.mkdirs() }
 }
 
 val commonJava = configurations.create("commonJava") {
