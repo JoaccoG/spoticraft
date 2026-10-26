@@ -1,9 +1,10 @@
 import io.github.joaccog.spoticraft.gradle.catalog
+import io.github.joaccog.spoticraft.gradle.library
 import io.github.joaccog.spoticraft.gradle.version
 
 // Shared setup for the loader modules: compile the common sources and resources into the loader's jar,
-// merge the Minecraft-free modules into it, package the dataset and the art under assets/spoticraft so
-// resource packs can override them, and ship the licenses with it.
+// merge the Minecraft-free modules into it, run Dagger on the whole graph, package the dataset and the art
+// under assets/spoticraft so resource packs can override them, and ship the licenses with it.
 plugins {
     id("spoticraft.java")
 }
@@ -35,6 +36,9 @@ dependencies {
     merged(project(":api"))
     merged(project(":core"))
     merged(project(":infra"))
+    // Each loader nests the Dagger runtime in the jar (jar-in-jar).
+    implementation(catalog.library("dagger"))
+    annotationProcessor(catalog.library("dagger-compiler"))
 
     compileOnly(project(":common"))
     commonJava(project(path = ":common", configuration = "commonJava"))

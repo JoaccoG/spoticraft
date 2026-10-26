@@ -1,4 +1,6 @@
+import io.github.joaccog.spoticraft.gradle.AddMissingManifest
 import io.github.joaccog.spoticraft.gradle.catalog
+import io.github.joaccog.spoticraft.gradle.library
 import io.github.joaccog.spoticraft.gradle.version
 
 // NeoForge loader module, built with ModDevGradle.
@@ -21,6 +23,29 @@ neoForge {
             sourceSet(sourceSets.main.get())
         }
     }
+}
+
+// Jar-in-jar nests only what it is given, so the Dagger runtime's own dependencies are listed too.
+dependencies {
+    jarJar(catalog.library("dagger"))
+    jarJar(catalog.library("jakarta-inject-api"))
+    jarJar(catalog.library("javax-inject"))
+}
+
+// javax.inject 1 ships without a manifest, which ModDevGradle's jar-in-jar cannot read.
+val hasManifest = AddMissingManifest.HAS_MANIFEST
+dependencies {
+    attributesSchema.attribute(hasManifest)
+    artifactTypes.named("jar") {
+        attributes.attribute(hasManifest, false)
+    }
+    registerTransform(AddMissingManifest::class) {
+        from.attribute(hasManifest, false)
+        to.attribute(hasManifest, true)
+    }
+}
+configurations.named("jarJar") {
+    attributes.attribute(hasManifest, true)
 }
 
 tasks.processResources {
