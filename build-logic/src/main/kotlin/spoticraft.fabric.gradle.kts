@@ -11,6 +11,11 @@ dependencies {
     minecraft(catalog.library("minecraft"))
     implementation(catalog.library("fabric-loader"))
     implementation(catalog.library("fabric-api"))
+
+    // Jar-in-jar nests only what it is given, so the Dagger runtime's own dependencies are listed too.
+    include(catalog.library("dagger"))
+    include(catalog.library("jakarta-inject-api"))
+    include(catalog.library("javax-inject"))
 }
 
 tasks.processResources {

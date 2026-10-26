@@ -1,0 +1,9 @@
+package io.github.joaccog.spoticraft.common;
+
+/**
+ * The bindings every platform's Dagger component exposes (ADR-0003). Each loader declares a
+ * {@code @Component} that extends this interface and adds its own modules.
+ */
+public interface SpoticraftComponent {
+    Spoticraft spoticraft();
+}
