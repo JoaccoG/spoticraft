@@ -2,8 +2,8 @@ import io.github.joaccog.spoticraft.gradle.catalog
 import io.github.joaccog.spoticraft.gradle.version
 
 // Shared setup for the loader modules: compile the common sources and resources into the loader's jar,
-// package the dataset and the art under assets/spoticraft so resource packs can override them, and ship the
-// licenses with it.
+// merge the Minecraft-free modules into it, package the dataset and the art under assets/spoticraft so
+// resource packs can override them, and ship the licenses with it.
 plugins {
     id("spoticraft.java")
 }
@@ -21,7 +21,21 @@ val commonResources = configurations.create("commonResources") {
     isCanBeConsumed = false
 }
 
+// api, core and infra are part of the mod itself, so their classes go straight into the loader's jar.
+val merged = configurations.create("merged") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    isTransitive = false
+}
+configurations.implementation {
+    extendsFrom(merged)
+}
+
 dependencies {
+    merged(project(":api"))
+    merged(project(":core"))
+    merged(project(":infra"))
+
     compileOnly(project(":common"))
     commonJava(project(path = ":common", configuration = "commonJava"))
     commonResources(project(path = ":common", configuration = "commonResources"))
@@ -44,6 +58,15 @@ tasks.named<ProcessResources>("processResources") {
     }
 }
 
+interface ArchiveServices {
+    @get:Inject
+    val archives: ArchiveOperations
+}
+
 tasks.named<Jar>("jar") {
     from(layout.settingsDirectory.file("LICENSE"), layout.settingsDirectory.file("LICENSE.GPL"))
+    val archives = objects.newInstance<ArchiveServices>().archives
+    from(merged.elements.map { jars -> jars.map { archives.zipTree(it) } }) {
+        exclude("META-INF/MANIFEST.MF")
+    }
 }
