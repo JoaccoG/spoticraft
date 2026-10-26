@@ -19,11 +19,23 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      minecraft: ${{ steps.versions.outputs.minecraft }}
+      fabric-api: ${{ steps.versions.outputs.fabric-api }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Read the game versions
+        id: versions
+        # The game job runs these versions, so the catalog stays the only place to change them.
+        run: |
+          version() { sed -n "s/^$1 = \"\(.*\)\"$/\1/p" gradle/libs.versions.toml; }
+          fabric_api=$(version fabric-api)
+          echo "minecraft=$(version minecraft)" >> "$GITHUB_OUTPUT"
+          echo "fabric-api=${fabric_api%%+*}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Java
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
@@ -60,6 +72,62 @@ jobs:
           retention-days: 7
           # Jars are zip archives already.
           compression-level: 0
+
+  game:
+    name: Game (${{ matrix.loader }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read # the test action downloads HeadlessMC and its test mod from GitHub releases
+    strategy:
+      # One loader failing still lets the other report.
+      fail-fast: false
+      matrix:
+        loader: [fabric, neoforge]
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Download the jars
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jars
+          path: jars
+
+      - name: Stage the mod
+        env:
+          LOADER: ${{ matrix.loader }}
+        run: |
+          mkdir -p run/mods
+          mv "jars/$LOADER/build/libs/"*.jar run/mods/
+
+      - name: Launch the game and join a world
+        uses: headlesshq/mc-runtime-test@dfc8a2a0145f723b01abda5e1cf59eaba516d128 # 5.0.0
+        with:
+          mc: ${{ needs.build.outputs.minecraft }}
+          modloader: ${{ matrix.loader }}
+          mc-runtime-test: ${{ matrix.loader }}
+          mc-runtime-test-version: latest
+          hmc-version: 3.0.0-RC8
+          java: 25
+          fabric-api: ${{ matrix.loader == 'fabric' && needs.build.outputs.fabric-api || 'none' }}
+          # No game tests yet: the client starts, joins a world and quits, and any crash fails the job.
+          headlessmc-command: --jvm "-Djava.awt.headless=true -DMcRuntimeGameTest=false"
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game-logs-${{ matrix.loader }}
+          path: |
+            run/logs/
+            run/crash-reports/
+          if-no-files-found: ignore
+          retention-days: 7
 
   commits:
     name: Commits
