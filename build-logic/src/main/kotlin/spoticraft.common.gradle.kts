@@ -17,7 +17,8 @@ neoForge {
 }
 
 dependencies {
-    // Only the annotations: the loaders compile these sources again and run Dagger on them.
+    // Only the annotations. Dagger must not run on these sources here: the loaders compile them again and
+    // skip any factory they find on the classpath, so it would be missing from their jars.
     compileOnly(catalog.library("dagger"))
 
     // Tests build small graphs with fakes (ADR-0003), so Dagger runs on them here.
