@@ -9,6 +9,11 @@ plugins {
     id("net.neoforged.moddev")
 }
 
+// api, core and infra are merged into the mod's jar (spoticraft.loader), so the dev runs load them as part of
+// the mod too. Loaded from the classpath, their packages would be split between two modules.
+val mergedProjects = configurations["merged"].dependencies.withType<ProjectDependency>().map { it.path }
+mergedProjects.forEach { evaluationDependsOn(it) }
+
 neoForge {
     version = catalog.version("neoforge")
 
@@ -21,6 +26,7 @@ neoForge {
     mods {
         register("spoticraft") {
             sourceSet(sourceSets.main.get())
+            mergedProjects.forEach { sourceSet(project(it).the<SourceSetContainer>()["main"]) }
         }
     }
 }
