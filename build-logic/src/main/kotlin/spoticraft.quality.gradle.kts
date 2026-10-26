@@ -28,6 +28,8 @@ dependencies {
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone {
         disableWarningsInGeneratedCode = true
+        // Dagger and other annotation processors write code that the gates do not own.
+        excludedPaths = ".*/build/generated/.*"
         error("NullAway")
         option("NullAway:AnnotatedPackages", "io.github.joaccog.spoticraft")
         option("NullAway:JSpecifyMode", "true")
