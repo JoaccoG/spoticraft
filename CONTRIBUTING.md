@@ -74,7 +74,7 @@ The [architecture decision records](docs/adr/README.md) explain why the project 
 3. **Keep commits atomic.** Each commit holds one idea and builds on its own.
 4. **Run `./gradlew check`** before you push.
 5. **Open a pull request against `main`** and fill in the template. It needs green CI and a maintainer's
-   approval.
+   approval. CI builds the mod, checks your commits and launches the game with each loader to join a world.
 
 Pull requests are merged with a merge commit. Every commit you write stays in the history under your name.
 
