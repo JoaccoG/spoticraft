@@ -30,6 +30,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 | [0008](0008-enforce-quality-gates-in-the-build.md) | Enforce null safety, formatting and tests in the build | Accepted |
 | [0009](0009-release-from-trunk-with-merge-commits-and-automated-publishing.md) | Release from trunk with merge commits and automated publishing | Accepted |
 | [0010](0010-license-under-lgpl-and-never-bundle-downloaders.md) | License the code under LGPL-3.0, require DCO sign-off, and never bundle downloaders | Accepted |
+| [0011](0011-identify-tracks-by-their-sound-resource-location.md) | Identify tracks by their sound resource location | Accepted |
 
 ## Open follow-ups
 
@@ -42,6 +43,5 @@ is decided.
 | Spike: stream hook on 26.3 for both loaders | 0006 |
 | Decoder libraries | 0006 |
 | Global data directory per OS; per-instance override | 0007 |
-| Dataset schema and track identifier scheme | 0007 |
 | Manual release checklist for `common` | 0008 |
 | Renovate automerge policy | 0009 |

@@ -65,4 +65,5 @@ The library is global across launcher instances. A per-instance library is optio
 ## Open follow-ups
 
 - The global data directory per OS, and how the per-instance override is selected.
-- The dataset schema and a track identifier scheme that stays stable across Minecraft versions.
+- The dataset schema and a track identifier scheme that stays stable across Minecraft versions. Resolved
+  in [ADR-0011](0011-identify-tracks-by-their-sound-resource-location.md).
