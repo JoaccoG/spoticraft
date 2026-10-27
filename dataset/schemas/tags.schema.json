@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spoticraft tags",
+  "description": "The closed vocabulary of tags that tracks can carry.",
+  "type": "object",
+  "required": ["schemaVersion", "tags"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "$ref": "definitions.schema.json#/$defs/schemaVersion" },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "definitions.schema.json#/$defs/slug" },
+          "name": { "$ref": "definitions.schema.json#/$defs/text" },
+          "description": { "$ref": "definitions.schema.json#/$defs/text" }
+        }
+      }
+    }
+  }
+}

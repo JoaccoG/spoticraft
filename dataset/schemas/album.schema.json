@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spoticraft album",
+  "description": "One album and its tracks. The file is named after the album's ID.",
+  "type": "object",
+  "required": ["schemaVersion", "id", "title", "year", "composers", "sources", "tracks"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "$ref": "definitions.schema.json#/$defs/schemaVersion" },
+    "id": { "$ref": "definitions.schema.json#/$defs/slug" },
+    "title": { "$ref": "definitions.schema.json#/$defs/text" },
+    "year": {
+      "description": "The year the album was released.",
+      "type": "integer",
+      "minimum": 2009
+    },
+    "composers": {
+      "description": "IDs from composers.json. Tracks inherit them unless they list their own.",
+      "$ref": "definitions.schema.json#/$defs/slugs",
+      "minItems": 1
+    },
+    "sources": { "$ref": "definitions.schema.json#/$defs/sources" },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/track" }
+    }
+  },
+  "$defs": {
+    "track": {
+      "type": "object",
+      "required": ["id", "title", "gameVersion"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "definitions.schema.json#/$defs/trackId" },
+        "title": { "$ref": "definitions.schema.json#/$defs/text" },
+        "composers": {
+          "description": "IDs from composers.json, when they differ from the album's.",
+          "$ref": "definitions.schema.json#/$defs/slugs",
+          "minItems": 1
+        },
+        "gameVersion": {
+          "description": "The Java Edition version that added the track, as the Minecraft Wiki names it, such as 1.18 or Alpha v1.0.4.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "tags": {
+          "description": "IDs from tags.json.",
+          "$ref": "definitions.schema.json#/$defs/slugs"
+        },
+        "sources": { "$ref": "definitions.schema.json#/$defs/sources" }
+      }
+    }
+  }
+}
