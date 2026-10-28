@@ -26,6 +26,11 @@
       enabled: false,
     },
     {
+      description: 'Gson comes from Minecraft at runtime, so it moves with a port (ADR-0001)',
+      matchPackageNames: ['com.google.code.gson:gson'],
+      enabled: false,
+    },
+    {
       description: 'Stay on the Fabric API line of the targeted Minecraft version',
       matchPackageNames: ['net.fabricmc.fabric-api:fabric-api'],
       allowedVersions: '/\\+26\\.3$/',
