@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Definitions shared by the Spoticraft dataset schemas",
+  "$defs": {
+    "schemaVersion": {
+      "description": "The version of the schema the file follows.",
+      "const": 1
+    },
+    "slug": {
+      "description": "An identifier made of lowercase letters, digits and single hyphens, such as c418 or lena-raine.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "trackId": {
+      "description": "The resource location of the track's sound file without the .ogg extension, such as minecraft:music/game/clark (ADR-0011).",
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+      "maxLength": 256
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "slugs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/slug" },
+      "uniqueItems": true
+    },
+    "sources": {
+      "description": "Public pages that back up the values, such as the album's release page or the Minecraft Wiki.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^https://\\S+$" },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

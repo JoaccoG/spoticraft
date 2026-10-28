@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spoticraft composers",
+  "description": "Every composer that albums and tracks can reference by ID.",
+  "type": "object",
+  "required": ["schemaVersion", "composers"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "$ref": "definitions.schema.json#/$defs/schemaVersion" },
+    "composers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "definitions.schema.json#/$defs/slug" },
+          "name": { "$ref": "definitions.schema.json#/$defs/text" }
+        }
+      }
+    }
+  }
+}
