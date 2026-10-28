@@ -10,4 +10,7 @@ public interface SpoticraftComponent {
     Spoticraft spoticraft();
 
     EventBus eventBus();
+
+    /** The reload listener each loader registers for the client's resources. */
+    CatalogReloader catalogReloader();
 }
