@@ -1,0 +1,116 @@
+package io.github.joaccog.spoticraft.core.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.joaccog.spoticraft.api.source.SourceTrack;
+import io.github.joaccog.spoticraft.api.source.TrackSource;
+import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class CatalogTest {
+    private final ExecutorEventBus events = new ExecutorEventBus(Runnable::run, (event, failure) -> {
+        throw new AssertionError("A handler failed on " + event, failure);
+    });
+    private final List<CatalogEvent> published = new ArrayList<>();
+    private final FakeSource vanilla = new FakeSource("minecraft");
+    private final FakeSource mod = new FakeSource("othermod");
+    private final Catalog catalog = new Catalog(new LinkedHashSet<>(List.of(vanilla, mod)), events);
+
+    @BeforeEach
+    void recordEvents() {
+        events.subscribe(CatalogEvent.class, Runnable::run, published::add);
+    }
+
+    @Test
+    void isEmptyUntilTheFirstRefresh() {
+        vanilla.provide("minecraft:music/game/clark");
+
+        assertThat(catalog.tracks()).isEmpty();
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void gathersTheTracksOfEverySourceSortedById() {
+        vanilla.provide("minecraft:records/cat", "minecraft:music/game/clark");
+        mod.provide("othermod:music/boss");
+
+        catalog.refresh();
+
+        assertThat(catalog.tracks())
+                .containsExactly(
+                        new Track("minecraft:music/game/clark", "Clark", "minecraft"),
+                        new Track("minecraft:records/cat", "Cat", "minecraft"),
+                        new Track("othermod:music/boss", "Boss", "othermod"));
+    }
+
+    @Test
+    void findsATrackById() {
+        vanilla.provide("minecraft:records/cat");
+
+        catalog.refresh();
+
+        assertThat(catalog.track("minecraft:records/cat"))
+                .contains(new Track("minecraft:records/cat", "Cat", "minecraft"));
+        assertThat(catalog.track("minecraft:records/dog")).isEmpty();
+    }
+
+    @Test
+    void replacesTheTracksOnEveryRefresh() {
+        vanilla.provide("minecraft:music/game/clark");
+        catalog.refresh();
+
+        vanilla.provide("minecraft:records/cat");
+        catalog.refresh();
+
+        assertThat(catalog.tracks()).extracting(Track::id).containsExactly("minecraft:records/cat");
+    }
+
+    @Test
+    void keepsTheFirstSourcesTrackWhenTwoProvideTheSameId() {
+        vanilla.provide("minecraft:music/game/clark");
+        mod.provide("minecraft:music/game/clark");
+
+        catalog.refresh();
+
+        assertThat(catalog.tracks()).extracting(Track::source).containsExactly("minecraft");
+    }
+
+    @Test
+    void announcesEveryRefreshWithTheTrackCount() {
+        vanilla.provide("minecraft:music/game/clark", "minecraft:records/cat");
+        catalog.refresh();
+
+        vanilla.provide();
+        catalog.refresh();
+
+        assertThat(published).containsExactly(new CatalogUpdated(2), new CatalogUpdated(0));
+    }
+
+    private static final class FakeSource implements TrackSource {
+        private final String id;
+        private List<SourceTrack> tracks = List.of();
+
+        FakeSource(String id) {
+            this.id = id;
+        }
+
+        void provide(String... ids) {
+            tracks = Arrays.stream(ids).map(SourceTrack::new).toList();
+        }
+
+        @Override
+        public String id() {
+            return id;
+        }
+
+        @Override
+        public List<SourceTrack> tracks() {
+            return tracks;
+        }
+    }
+}
