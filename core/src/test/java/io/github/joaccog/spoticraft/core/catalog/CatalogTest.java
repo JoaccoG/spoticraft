@@ -91,6 +91,56 @@ class CatalogTest {
         assertThat(published).containsExactly(new CatalogUpdated(2, 0), new CatalogUpdated(0, 0));
     }
 
+    @Test
+    void givesEachTrackWhatTheDatasetKnowsAboutIt() {
+        Composer c418 = new Composer("c418", "C418");
+        Tag calm = new Tag("calm", "Calm", "Quiet music");
+        Dataset dataset = Dataset.builder()
+                .composers(List.of(c418))
+                .tags(List.of(calm))
+                .album(new DatasetAlbum(
+                        "volume-alpha",
+                        "Minecraft - Volume Alpha",
+                        2011,
+                        List.of("c418"),
+                        List.of(new DatasetTrack(
+                                "minecraft:music/game/sweden", "Sweden", "Alpha v1.0.4", List.of(), List.of("calm")))))
+                .build();
+        vanilla.provide("minecraft:music/game/sweden", "minecraft:music/game/aerie");
+
+        catalog.refresh(dataset);
+
+        assertThat(catalog.tracks())
+                .containsExactly(
+                        uncurated("minecraft:music/game/aerie", "Aerie", "minecraft"),
+                        new Track(
+                                "minecraft:music/game/sweden",
+                                "Sweden",
+                                "minecraft",
+                                new Album("volume-alpha", "Minecraft - Volume Alpha", 2011),
+                                List.of(c418),
+                                List.of(calm),
+                                "Alpha v1.0.4"));
+        assertThat(published).containsExactly(new CatalogUpdated(2, 1));
+    }
+
+    @Test
+    void leavesOutDatasetEntriesForTracksNoSourceProvides() {
+        Dataset dataset = Dataset.builder()
+                .album(new DatasetAlbum(
+                        "volume-alpha",
+                        "Minecraft - Volume Alpha",
+                        2011,
+                        List.of(),
+                        List.of(new DatasetTrack(
+                                "minecraft:music/game/sweden", "Sweden", "1.0", List.of(), List.of()))))
+                .build();
+
+        catalog.refresh(dataset);
+
+        assertThat(catalog.tracks()).isEmpty();
+    }
+
     private static Track uncurated(String id, String title, String source) {
         return new Track(id, title, source, null, List.of(), List.of(), null);
     }
