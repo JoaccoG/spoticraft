@@ -15,7 +15,7 @@ context presets and the public API. They all need one identifier per track that:
 - needs no curation, so music from a mod nobody has catalogued still gets an identifier.
 
 Minecraft has two candidates. A **sound event**, such as `minecraft:music.overworld.forest`, is what the
-game plays, but it is a playlist: in 26.3, 54 music events point to 93 sound files, and 46 of those files
+game plays, but it is a playlist: in 26.3, 54 music events point to 92 sound files, and 46 of those files
 belong to more than one event. A **sound file**, such as `minecraft:music/game/clark`, is one piece of
 music.
 
