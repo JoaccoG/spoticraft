@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.core.catalog.Catalog;
+import io.github.joaccog.spoticraft.core.catalog.Dataset;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.List;
@@ -37,6 +38,6 @@ public final class CatalogReloader extends SimplePreparableReloadListener<List<S
     @Override
     protected void apply(List<SourceTrack> scanned, ResourceManager resources, ProfilerFiller profiler) {
         vanilla.update(scanned);
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
     }
 }

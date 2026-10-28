@@ -29,18 +29,20 @@ public final class Catalog {
     }
 
     /**
-     * Asks every source for its tracks, replaces the catalog with them and publishes {@link CatalogUpdated}. A track
-     * ID belongs to one source: when two sources provide the same ID, the catalog keeps the first source's track.
+     * Asks every source for its tracks, gives each one what the dataset knows about it, replaces the catalog with them
+     * and publishes {@link CatalogUpdated}. A track ID belongs to one source: when two sources provide the same ID, the
+     * catalog keeps the first source's track.
      */
-    public synchronized void refresh() {
+    public synchronized void refresh(Dataset dataset) {
         SortedMap<String, Track> found = new TreeMap<>();
         for (TrackSource source : sources) {
             for (SourceTrack track : source.tracks()) {
-                found.putIfAbsent(track.id(), new Track(track.id(), FallbackTitle.of(track.id()), source.id()));
+                found.putIfAbsent(track.id(), describe(track.id(), source.id(), dataset));
             }
         }
         tracks = Collections.unmodifiableSortedMap(found);
-        events.publish(new CatalogUpdated(found.size()));
+        long curated = found.values().stream().filter(Track::curated).count();
+        events.publish(new CatalogUpdated(found.size(), (int) curated));
     }
 
     /** Every track, sorted by ID. */
@@ -50,5 +52,18 @@ public final class Catalog {
 
     public Optional<Track> track(String id) {
         return Optional.ofNullable(tracks.get(id));
+    }
+
+    private static Track describe(String id, String source, Dataset dataset) {
+        return dataset.track(id)
+                .map(curated -> new Track(
+                        id,
+                        curated.title(),
+                        source,
+                        curated.album(),
+                        curated.composers(),
+                        curated.tags(),
+                        curated.gameVersion()))
+                .orElseGet(() -> new Track(id, FallbackTitle.of(id), source, null, List.of(), List.of(), null));
     }
 }

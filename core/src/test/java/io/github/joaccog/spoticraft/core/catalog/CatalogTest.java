@@ -39,33 +39,33 @@ class CatalogTest {
         vanilla.provide("minecraft:records/cat", "minecraft:music/game/clark");
         mod.provide("othermod:music/boss");
 
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
 
         assertThat(catalog.tracks())
                 .containsExactly(
-                        new Track("minecraft:music/game/clark", "Clark", "minecraft"),
-                        new Track("minecraft:records/cat", "Cat", "minecraft"),
-                        new Track("othermod:music/boss", "Boss", "othermod"));
+                        uncurated("minecraft:music/game/clark", "Clark", "minecraft"),
+                        uncurated("minecraft:records/cat", "Cat", "minecraft"),
+                        uncurated("othermod:music/boss", "Boss", "othermod"));
     }
 
     @Test
     void findsATrackById() {
         vanilla.provide("minecraft:records/cat");
 
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
 
         assertThat(catalog.track("minecraft:records/cat"))
-                .contains(new Track("minecraft:records/cat", "Cat", "minecraft"));
+                .contains(uncurated("minecraft:records/cat", "Cat", "minecraft"));
         assertThat(catalog.track("minecraft:records/dog")).isEmpty();
     }
 
     @Test
     void replacesTheTracksOnEveryRefresh() {
         vanilla.provide("minecraft:music/game/clark");
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
 
         vanilla.provide("minecraft:records/cat");
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
 
         assertThat(catalog.tracks()).extracting(Track::id).containsExactly("minecraft:records/cat");
     }
@@ -75,7 +75,7 @@ class CatalogTest {
         vanilla.provide("minecraft:music/game/clark");
         mod.provide("minecraft:music/game/clark");
 
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
 
         assertThat(catalog.tracks()).extracting(Track::source).containsExactly("minecraft");
     }
@@ -83,12 +83,16 @@ class CatalogTest {
     @Test
     void announcesEveryRefreshWithTheTrackCount() {
         vanilla.provide("minecraft:music/game/clark", "minecraft:records/cat");
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
 
         vanilla.provide();
-        catalog.refresh();
+        catalog.refresh(Dataset.empty());
 
-        assertThat(published).containsExactly(new CatalogUpdated(2), new CatalogUpdated(0));
+        assertThat(published).containsExactly(new CatalogUpdated(2, 0), new CatalogUpdated(0, 0));
+    }
+
+    private static Track uncurated(String id, String title, String source) {
+        return new Track(id, title, source, null, List.of(), List.of(), null);
     }
 
     private static final class FakeSource implements TrackSource {

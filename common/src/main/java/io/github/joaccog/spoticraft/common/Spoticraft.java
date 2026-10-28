@@ -26,6 +26,10 @@ public final class Spoticraft {
     public void start() {
         LOGGER.info("Initializing Spoticraft on {}", platform.name());
         events.subscribe(
-                CatalogUpdated.class, updated -> LOGGER.info("The catalog has {} tracks", updated.trackCount()));
+                CatalogUpdated.class,
+                updated -> LOGGER.info(
+                        "The catalog has {} tracks, {} with curated metadata",
+                        updated.trackCount(),
+                        updated.curatedCount()));
     }
 }
