@@ -129,6 +129,6 @@ class GsonDatasetParserTest {
     void rejectsSomethingThatIsNotJson() {
         assertThatThrownBy(() -> parser.composers(new StringReader("{\"schemaVersion\": 1,")))
                 .isInstanceOf(InvalidDatasetException.class)
-                .hasMessageStartingWith("Not valid JSON: ");
+                .hasMessage("Not valid JSON: End of input at line 1 column 21 path $.schemaVersion");
     }
 }

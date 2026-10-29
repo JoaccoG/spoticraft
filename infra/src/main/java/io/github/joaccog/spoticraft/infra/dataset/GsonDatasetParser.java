@@ -68,7 +68,9 @@ public final class GsonDatasetParser implements DatasetParser {
         try {
             root = JsonParser.parseReader(file);
         } catch (JsonParseException e) {
-            throw new InvalidDatasetException("Not valid JSON: " + e.getMessage(), e);
+            // Gson wraps the reader's own error, whose message already says where the JSON breaks.
+            Throwable reason = e.getCause() == null ? e : e.getCause();
+            throw new InvalidDatasetException("Not valid JSON: " + reason.getMessage(), e);
         }
         if (!root.isJsonObject()) {
             throw new InvalidDatasetException("/: expected an object");
