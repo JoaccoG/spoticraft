@@ -4,11 +4,19 @@ import dagger.Binds;
 import dagger.Module;
 import dagger.multibindings.IntoSet;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
+import io.github.joaccog.spoticraft.core.catalog.DatasetParser;
+import io.github.joaccog.spoticraft.infra.dataset.GsonDatasetParser;
 
-/** The sources the catalog gathers tracks from. Every platform's component includes this module. */
+/**
+ * The sources the catalog gathers tracks from and the parser of its dataset. Every platform's component includes this
+ * module.
+ */
 @Module
 public interface CatalogModule {
     @Binds
     @IntoSet
     TrackSource vanilla(VanillaTrackSource source);
+
+    @Binds
+    DatasetParser datasetParser(GsonDatasetParser parser);
 }

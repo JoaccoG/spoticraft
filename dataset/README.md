@@ -63,3 +63,15 @@ disc "cat" is `minecraft:records/cat`. Each track appears in exactly one album.
 
 Editors that understand JSON Schema, such as IntelliJ IDEA and VS Code, read the `$schema` line and
 complete and check the fields as you type.
+
+## Extending it from a resource pack or a mod
+
+Spoticraft reads the dataset every time the game loads its resources. A resource pack or a mod extends it
+with files under `assets/spoticraft/dataset/`, laid out like this folder:
+
+- `composers.json` and `tags.json` add their entries to the ones from the packs below them. An entry whose
+  ID already exists replaces that entry.
+- A file in `albums/` adds an album, or replaces the album with the same file name.
+
+When a file cannot be read, Spoticraft skips it and loads the rest. The game log names the file, the pack
+it came from and what is wrong with it.
