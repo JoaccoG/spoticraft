@@ -1,0 +1,128 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "volume-alpha",
+  "title": "Volume Alpha",
+  "year": 2011,
+  "composers": [
+    "c418"
+  ],
+  "sources": [
+    "https://c418.bandcamp.com/album/minecraft-volume-alpha",
+    "https://minecraft.wiki/w/Minecraft_-_Volume_Alpha"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:music/game/clark",
+      "title": "Clark",
+      "gameVersion": "Classic 0.0.22a",
+      "sources": [
+        "https://minecraft.wiki/w/Clark"
+      ]
+    },
+    {
+      "id": "minecraft:records/13",
+      "title": "13",
+      "gameVersion": "Alpha v1.0.14",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_13"
+      ]
+    },
+    {
+      "id": "minecraft:records/cat",
+      "title": "Cat",
+      "gameVersion": "Alpha v1.0.14",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_cat"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/danny",
+      "title": "Danny",
+      "gameVersion": "Alpha v1.2.0",
+      "sources": [
+        "https://minecraft.wiki/w/Danny"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/dry_hands",
+      "title": "Dry Hands",
+      "gameVersion": "Alpha v1.0.14",
+      "sources": [
+        "https://minecraft.wiki/w/Dry_Hands"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/haggstrom",
+      "title": "Haggstrom",
+      "gameVersion": "Alpha v1.2.0",
+      "sources": [
+        "https://minecraft.wiki/w/Haggstrom"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/key",
+      "title": "Key",
+      "gameVersion": "Alpha v1.2.0",
+      "sources": [
+        "https://minecraft.wiki/w/Key_(song)"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/living_mice",
+      "title": "Living Mice",
+      "gameVersion": "Alpha v1.2.0",
+      "sources": [
+        "https://minecraft.wiki/w/Living_Mice"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/mice_on_venus",
+      "title": "Mice on Venus",
+      "gameVersion": "Alpha v1.0.14",
+      "sources": [
+        "https://minecraft.wiki/w/Mice_on_Venus"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/minecraft",
+      "title": "Minecraft",
+      "gameVersion": "Classic 0.0.22a",
+      "sources": [
+        "https://minecraft.wiki/w/Minecraft_(song)"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/oxygene",
+      "title": "Oxygène",
+      "gameVersion": "Alpha v1.2.0",
+      "sources": [
+        "https://minecraft.wiki/w/Oxyg%C3%A8ne"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/subwoofer_lullaby",
+      "title": "Subwoofer Lullaby",
+      "gameVersion": "Alpha v1.2.0",
+      "sources": [
+        "https://minecraft.wiki/w/Subwoofer_Lullaby"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/sweden",
+      "title": "Sweden",
+      "gameVersion": "Classic 0.0.22a",
+      "sources": [
+        "https://minecraft.wiki/w/Sweden"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/wet_hands",
+      "title": "Wet Hands",
+      "gameVersion": "Alpha v1.0.14",
+      "sources": [
+        "https://minecraft.wiki/w/Wet_Hands"
+      ]
+    }
+  ]
+}
