@@ -1,0 +1,48 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "nether-update",
+  "title": "Nether Update",
+  "year": 2020,
+  "composers": [
+    "lena-raine"
+  ],
+  "sources": [
+    "https://www.deezer.com/album/153765012",
+    "https://minecraft.wiki/w/Minecraft:_Nether_Update_(Original_Game_Soundtrack)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:music/game/nether/crimson_forest/chrysopoeia",
+      "title": "Chrysopoeia",
+      "gameVersion": "1.16",
+      "sources": [
+        "https://minecraft.wiki/w/Chrysopoeia"
+      ]
+    },
+    {
+      "id": "minecraft:records/pigstep",
+      "title": "Pigstep",
+      "gameVersion": "1.16",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_Pigstep"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/nether/nether_wastes/rubedo",
+      "title": "Rubedo",
+      "gameVersion": "1.16",
+      "sources": [
+        "https://minecraft.wiki/w/Rubedo"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/nether/soulsand_valley/so_below",
+      "title": "So Below",
+      "gameVersion": "1.16",
+      "sources": [
+        "https://minecraft.wiki/w/So_Below"
+      ]
+    }
+  ]
+}
