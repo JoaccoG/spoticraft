@@ -1,5 +1,26 @@
 {
   "$schema": "schemas/tags.schema.json",
   "schemaVersion": 1,
-  "tags": []
+  "tags": [
+    {
+      "id": "calm",
+      "name": "Calm",
+      "description": "Quiet and unhurried, for building or exploring at ease."
+    },
+    {
+      "id": "eerie",
+      "name": "Eerie",
+      "description": "Dark and unsettling, like a deep cave."
+    },
+    {
+      "id": "energetic",
+      "name": "Energetic",
+      "description": "Driven by a strong beat, for moving fast."
+    },
+    {
+      "id": "melancholic",
+      "name": "Melancholic",
+      "description": "Wistful or sad."
+    }
+  ]
 }
