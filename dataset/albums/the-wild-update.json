@@ -1,0 +1,61 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "the-wild-update",
+  "title": "The Wild Update",
+  "year": 2022,
+  "composers": [
+    "lena-raine",
+    "samuel-aberg"
+  ],
+  "sources": [
+    "https://www.deezer.com/album/311438887",
+    "https://minecraft.wiki/w/Minecraft:_The_Wild_Update_(Original_Game_Soundtrack)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:records/5",
+      "title": "5",
+      "gameVersion": "1.19",
+      "composers": [
+        "samuel-aberg"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_5"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/swamp/aerie",
+      "title": "Aerie",
+      "gameVersion": "1.19",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Aerie"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/swamp/firebugs",
+      "title": "Firebugs",
+      "gameVersion": "1.19",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Firebugs"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/swamp/labyrinthine",
+      "title": "Labyrinthine",
+      "gameVersion": "1.19",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Labyrinthine"
+      ]
+    }
+  ]
+}
