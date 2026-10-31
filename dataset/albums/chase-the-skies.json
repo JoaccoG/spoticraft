@@ -1,0 +1,64 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "chase-the-skies",
+  "title": "Chase the Skies",
+  "year": 2025,
+  "composers": [
+    "amos-roddy"
+  ],
+  "sources": [
+    "https://www.qobuz.com/us-en/album/minecraft-chase-the-skies-original-game-soundtrack-minecraft-amos-roddy/x83deanoqi9rb",
+    "https://minecraft.wiki/w/Minecraft:_Chase_the_Skies_(Original_Game_Soundtrack)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:music/game/below_and_above",
+      "title": "Below and Above",
+      "gameVersion": "1.21.6",
+      "sources": [
+        "https://minecraft.wiki/w/Below_and_Above"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/broken_clocks",
+      "title": "Broken Clocks",
+      "gameVersion": "1.21.6",
+      "sources": [
+        "https://minecraft.wiki/w/Broken_Clocks"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/fireflies",
+      "title": "Fireflies",
+      "gameVersion": "1.21.6",
+      "sources": [
+        "https://minecraft.wiki/w/Fireflies_(song)"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/lilypad",
+      "title": "Lilypad",
+      "gameVersion": "1.21.6",
+      "sources": [
+        "https://minecraft.wiki/w/Lilypad_(song)"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/os_piano",
+      "title": "O's Piano",
+      "gameVersion": "1.21.6",
+      "sources": [
+        "https://minecraft.wiki/w/O%27s_Piano"
+      ]
+    },
+    {
+      "id": "minecraft:records/tears",
+      "title": "Tears",
+      "gameVersion": "1.21.6",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_Tears"
+      ]
+    }
+  ]
+}
