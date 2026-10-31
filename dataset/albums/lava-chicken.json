@@ -1,0 +1,21 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "lava-chicken",
+  "title": "Lava Chicken",
+  "year": 2025,
+  "composers": [
+    "hyper-potions"
+  ],
+  "sources": [
+    "https://www.deezer.com/album/775712871",
+    "https://minecraft.wiki/w/Music_Disc_Lava_Chicken"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:records/lava_chicken",
+      "title": "Lava Chicken",
+      "gameVersion": "1.21.7"
+    }
+  ]
+}
