@@ -1,0 +1,64 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "chaos-cubed",
+  "title": "Chaos Cubed",
+  "year": 2026,
+  "composers": [
+    "fingerspit"
+  ],
+  "sources": [
+    "https://www.qobuz.com/us-en/album/minecraft-chaos-cubed-original-game-soundtrack-minecraft-fingerspit/w9diuqo8peu01",
+    "https://minecraft.wiki/w/Minecraft:_Chaos_Cubed_(Original_Game_Soundtrack)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:records/bounce",
+      "title": "Bounce",
+      "gameVersion": "26.2",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_Bounce"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/ebb",
+      "title": "Ebb",
+      "gameVersion": "26.2",
+      "sources": [
+        "https://minecraft.wiki/w/Ebb"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/home",
+      "title": "Home",
+      "gameVersion": "26.2",
+      "sources": [
+        "https://minecraft.wiki/w/Home_(song)"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/memories",
+      "title": "Memories",
+      "gameVersion": "26.2",
+      "sources": [
+        "https://minecraft.wiki/w/Memories"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/nightly",
+      "title": "Nightly",
+      "gameVersion": "26.2",
+      "sources": [
+        "https://minecraft.wiki/w/Nightly"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/shores",
+      "title": "Shores",
+      "gameVersion": "26.2",
+      "sources": [
+        "https://minecraft.wiki/w/Shores"
+      ]
+    }
+  ]
+}
