@@ -18,6 +18,10 @@
       "gameVersion": "1.21.6",
       "sources": [
         "https://minecraft.wiki/w/Below_and_Above"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -26,6 +30,11 @@
       "gameVersion": "1.21.6",
       "sources": [
         "https://minecraft.wiki/w/Broken_Clocks"
+      ],
+      "tags": [
+        "calm",
+        "melancholic",
+        "community-favorites"
       ]
     },
     {
@@ -34,6 +43,11 @@
       "gameVersion": "1.21.6",
       "sources": [
         "https://minecraft.wiki/w/Fireflies_(song)"
+      ],
+      "tags": [
+        "calm",
+        "melancholic",
+        "community-favorites"
       ]
     },
     {
@@ -42,6 +56,10 @@
       "gameVersion": "1.21.6",
       "sources": [
         "https://minecraft.wiki/w/Lilypad_(song)"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -50,6 +68,9 @@
       "gameVersion": "1.21.6",
       "sources": [
         "https://minecraft.wiki/w/O%27s_Piano"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -58,6 +79,11 @@
       "gameVersion": "1.21.6",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_Tears"
+      ],
+      "tags": [
+        "eerie",
+        "energetic",
+        "community-favorites"
       ]
     }
   ]

@@ -15,7 +15,11 @@
     {
       "id": "minecraft:music/game/water/shuniji",
       "title": "Shuniji",
-      "gameVersion": "1.13"
+      "gameVersion": "1.13",
+      "tags": [
+        "calm",
+        "eerie"
+      ]
     }
   ]
 }

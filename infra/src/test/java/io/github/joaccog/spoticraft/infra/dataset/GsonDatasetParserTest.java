@@ -8,6 +8,7 @@ import io.github.joaccog.spoticraft.core.catalog.DatasetAlbum;
 import io.github.joaccog.spoticraft.core.catalog.DatasetTrack;
 import io.github.joaccog.spoticraft.core.catalog.InvalidDatasetException;
 import io.github.joaccog.spoticraft.core.catalog.Tag;
+import io.github.joaccog.spoticraft.core.catalog.TagKind;
 import java.io.StringReader;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -34,10 +35,16 @@ class GsonDatasetParserTest {
     @Test
     void readsTags() throws InvalidDatasetException {
         String json = """
-                {"schemaVersion": 1, "tags": [{"id": "calm", "name": "Calm", "description": "Quiet music"}]}
+                {"schemaVersion": 1, "tags": [
+                  {"id": "calm", "kind": "mood", "name": "Calm", "description": "Quiet music"},
+                  {"id": "favorites", "kind": "collection", "name": "Favorites", "description": "Loved"}
+                ]}
                 """;
 
-        assertThat(parser.tags(new StringReader(json))).containsExactly(new Tag("calm", "Calm", "Quiet music"));
+        assertThat(parser.tags(new StringReader(json)))
+                .containsExactly(
+                        new Tag("calm", TagKind.MOOD, "Calm", "Quiet music"),
+                        new Tag("favorites", TagKind.COLLECTION, "Favorites", "Loved"));
     }
 
     @Test
@@ -87,6 +94,8 @@ class GsonDatasetParserTest {
                 "{\"schemaVersion\": 1, \"tags\": {}}            | /tags: expected an array",
                 "{\"schemaVersion\": 1, \"tags\": [1]}           | /tags/0: expected an object",
                 "{\"schemaVersion\": 1, \"tags\": [{\"id\": 1}]} | /tags/0/id: expected a string",
+                "{\"schemaVersion\": 1, \"tags\": [{\"id\": \"calm\"}]} | /tags/0/kind: is missing",
+                "{\"schemaVersion\": 1, \"tags\": [{\"id\": \"calm\", \"kind\": \"genre\"}]} | /tags/0/kind: expected mood or collection, found genre",
                 "[]                                              | /: expected an object"
             })
     void saysWhereATagsFileIsWrong(String json, String message) {

@@ -15,7 +15,10 @@
     {
       "id": "minecraft:music/game/water/axolotl",
       "title": "Axolotl",
-      "gameVersion": "1.13"
+      "gameVersion": "1.13",
+      "tags": [
+        "calm"
+      ]
     }
   ]
 }

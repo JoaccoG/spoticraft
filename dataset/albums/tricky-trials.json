@@ -23,6 +23,10 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_Creator"
+      ],
+      "tags": [
+        "energetic",
+        "community-favorites"
       ]
     },
     {
@@ -34,6 +38,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_Creator_(Music_Box)"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -45,6 +52,10 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Deeper"
+      ],
+      "tags": [
+        "eerie",
+        "energetic"
       ]
     },
     {
@@ -56,6 +67,10 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Eld_Unknown"
+      ],
+      "tags": [
+        "eerie",
+        "energetic"
       ]
     },
     {
@@ -67,6 +82,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Endless"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -78,6 +96,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Featherfall"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -89,6 +110,10 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Komorebi"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -100,6 +125,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Pokopoko"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -111,6 +139,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_Precipice"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -122,6 +153,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Puzzlebox"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -133,6 +167,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Watcher"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -144,6 +181,10 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Yakusoku"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     }
   ]

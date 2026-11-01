@@ -18,6 +18,10 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Alpha_(song)"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -26,6 +30,11 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Aria_Math"
+      ],
+      "tags": [
+        "energetic",
+        "melancholic",
+        "all-time-classics"
       ]
     },
     {
@@ -34,6 +43,9 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Ballad_of_the_Cats"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -42,6 +54,11 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Beginning_2"
+      ],
+      "tags": [
+        "calm",
+        "melancholic",
+        "all-time-classics"
       ]
     },
     {
@@ -50,6 +67,10 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Biome_Fest"
+      ],
+      "tags": [
+        "eerie",
+        "energetic"
       ]
     },
     {
@@ -58,6 +79,12 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Blind_Spots"
+      ],
+      "tags": [
+        "calm",
+        "energetic",
+        "melancholic",
+        "all-time-classics"
       ]
     },
     {
@@ -66,6 +93,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_blocks"
+      ],
+      "tags": [
+        "energetic"
       ]
     },
     {
@@ -74,6 +104,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_chirp"
+      ],
+      "tags": [
+        "energetic"
       ]
     },
     {
@@ -82,6 +115,9 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Concrete_Halls"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -90,6 +126,10 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Dead_Voxel"
+      ],
+      "tags": [
+        "eerie",
+        "melancholic"
       ]
     },
     {
@@ -98,6 +138,23 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Dreiton"
+      ],
+      "tags": [
+        "calm",
+        "energetic",
+        "melancholic",
+        "all-time-classics"
+      ]
+    },
+    {
+      "id": "minecraft:records/11",
+      "title": "11",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_11"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -106,6 +163,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_far"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -114,6 +174,10 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Floating_Trees"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -122,6 +186,10 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Haunt_Muskie"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -130,6 +198,11 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_mall"
+      ],
+      "tags": [
+        "calm",
+        "energetic",
+        "melancholic"
       ]
     },
     {
@@ -138,6 +211,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_mellohi"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -146,6 +222,11 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Moog_City_2"
+      ],
+      "tags": [
+        "calm",
+        "melancholic",
+        "all-time-classics"
       ]
     },
     {
@@ -154,6 +235,11 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Mutation"
+      ],
+      "tags": [
+        "calm",
+        "melancholic",
+        "all-time-classics"
       ]
     },
     {
@@ -162,6 +248,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_stal"
+      ],
+      "tags": [
+        "energetic"
       ]
     },
     {
@@ -170,6 +259,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_strad"
+      ],
+      "tags": [
+        "energetic"
       ]
     },
     {
@@ -178,6 +270,9 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Taswell"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -186,6 +281,9 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/The_End_(song)"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -194,6 +292,9 @@
       "gameVersion": "1.4.4",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_wait"
+      ],
+      "tags": [
+        "energetic"
       ]
     },
     {
@@ -202,6 +303,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_ward"
+      ],
+      "tags": [
+        "energetic"
       ]
     },
     {
@@ -210,6 +314,9 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Warmth"
+      ],
+      "tags": [
+        "energetic"
       ]
     }
   ]

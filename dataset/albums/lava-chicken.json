@@ -15,7 +15,11 @@
     {
       "id": "minecraft:records/lava_chicken",
       "title": "Lava Chicken",
-      "gameVersion": "1.21.7"
+      "gameVersion": "1.21.7",
+      "tags": [
+        "energetic",
+        "community-favorites"
+      ]
     }
   ]
 }

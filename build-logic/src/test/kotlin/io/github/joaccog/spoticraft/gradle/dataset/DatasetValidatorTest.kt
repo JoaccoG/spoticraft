@@ -21,7 +21,7 @@ class DatasetValidatorTest {
             it.copyTo(schemas.resolve(it.fileName.toString()))
         }
         write("composers.json", """{"schemaVersion": 1, "composers": [{"id": "c418", "name": "C418"}]}""")
-        write("tags.json", """{"schemaVersion": 1, "tags": [{"id": "calm", "name": "Calm", "description": "Quiet."}]}""")
+        write("tags.json", """{"schemaVersion": 1, "tags": [{"id": "calm", "kind": "mood", "name": "Calm", "description": "Quiet."}]}""")
     }
 
     @Test

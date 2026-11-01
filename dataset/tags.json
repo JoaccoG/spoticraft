@@ -4,23 +4,39 @@
   "tags": [
     {
       "id": "calm",
+      "kind": "mood",
       "name": "Calm",
       "description": "Quiet and unhurried, for building or exploring at ease."
     },
     {
       "id": "eerie",
+      "kind": "mood",
       "name": "Eerie",
       "description": "Dark and unsettling, like a deep cave."
     },
     {
       "id": "energetic",
+      "kind": "mood",
       "name": "Energetic",
       "description": "Driven by a strong beat, for moving fast."
     },
     {
       "id": "melancholic",
+      "kind": "mood",
       "name": "Melancholic",
       "description": "Wistful or sad."
+    },
+    {
+      "id": "community-favorites",
+      "kind": "collection",
+      "name": "Community Favorites",
+      "description": "The tracks players love the most. C418 is not here: his tracks have their own place in All Time Classics, or this list would just be his profile."
+    },
+    {
+      "id": "all-time-classics",
+      "kind": "collection",
+      "name": "All Time Classics",
+      "description": "The tracks that defined Minecraft's sound."
     }
   ]
 }

@@ -18,6 +18,10 @@
       "gameVersion": "1.16",
       "sources": [
         "https://minecraft.wiki/w/Chrysopoeia"
+      ],
+      "tags": [
+        "calm",
+        "eerie"
       ]
     },
     {
@@ -26,6 +30,11 @@
       "gameVersion": "1.16",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_Pigstep"
+      ],
+      "tags": [
+        "eerie",
+        "energetic",
+        "community-favorites"
       ]
     },
     {
@@ -34,6 +43,10 @@
       "gameVersion": "1.16",
       "sources": [
         "https://minecraft.wiki/w/Rubedo"
+      ],
+      "tags": [
+        "eerie",
+        "melancholic"
       ]
     },
     {
@@ -42,6 +55,9 @@
       "gameVersion": "1.16",
       "sources": [
         "https://minecraft.wiki/w/So_Below"
+      ],
+      "tags": [
+        "eerie"
       ]
     }
   ]
