@@ -26,30 +26,32 @@ public final class CatalogReloader extends SimplePreparableReloadListener<Catalo
 
     private final VanillaTrackSource vanilla;
     private final DatasetLoader datasets;
+    private final SoundEventLoader soundEvents;
     private final Catalog catalog;
 
     @Inject
-    CatalogReloader(VanillaTrackSource vanilla, DatasetLoader datasets, Catalog catalog) {
+    CatalogReloader(VanillaTrackSource vanilla, DatasetLoader datasets, SoundEventLoader soundEvents, Catalog catalog) {
         this.vanilla = vanilla;
         this.datasets = datasets;
+        this.soundEvents = soundEvents;
         this.catalog = catalog;
     }
 
-    /** Scans the music and reads the dataset on the game's background workers. */
+    /** Scans the music and reads the dataset and the sound events on the game's background workers. */
     @Override
     protected Scan prepare(ResourceManager resources, ProfilerFiller profiler) {
         DatasetLoader.Loaded loaded = datasets.load(resources);
         loaded.problems().forEach(problem -> LOGGER.warn("Skipped part of the dataset: {}", problem));
-        return new Scan(vanilla.scan(resources), loaded.dataset());
+        return new Scan(vanilla.scan(resources), loaded.dataset(), soundEvents.load(resources));
     }
 
     /** Swaps in what the scan found and rebuilds the catalog, on the game's main thread. */
     @Override
     protected void apply(Scan scan, ResourceManager resources, ProfilerFiller profiler) {
         vanilla.update(scan.vanilla());
-        catalog.refresh(scan.dataset(), Placements.none());
+        catalog.refresh(scan.dataset(), scan.placements());
     }
 
     /** What one reload found in the resources. */
-    record Scan(List<SourceTrack> vanilla, Dataset dataset) {}
+    record Scan(List<SourceTrack> vanilla, Dataset dataset, Placements placements) {}
 }
