@@ -25,6 +25,12 @@
       "kind": "mood",
       "name": "Melancholic",
       "description": "Wistful or sad."
+    },
+    {
+      "id": "community-favorites",
+      "kind": "collection",
+      "name": "Community Favorites",
+      "description": "The tracks players love the most."
     }
   ]
 }
