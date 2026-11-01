@@ -12,17 +12,6 @@
   ],
   "tracks": [
     {
-      "id": "minecraft:records/11",
-      "title": "11",
-      "gameVersion": "1.0.0",
-      "sources": [
-        "https://minecraft.wiki/w/Music_Disc_11"
-      ],
-      "tags": [
-        "eerie"
-      ]
-    },
-    {
       "id": "minecraft:music/game/end/boss",
       "title": "Boss",
       "gameVersion": "2013 Music Update",
