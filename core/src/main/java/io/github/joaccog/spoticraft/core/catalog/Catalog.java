@@ -29,20 +29,23 @@ public final class Catalog {
     }
 
     /**
-     * Asks every source for its tracks, gives each one what the dataset knows about it, replaces the catalog with them
-     * and publishes {@link CatalogUpdated}. A track ID belongs to one source: when two sources provide the same ID, the
+     * Asks every source for its tracks, gives each one what the dataset knows about it and where the game plays it,
+     * replaces the catalog with them and publishes {@link CatalogUpdated}. A track ID belongs to one source: when two sources provide the same ID, the
      * catalog keeps the first source's track.
      */
-    public synchronized void refresh(Dataset dataset) {
+    public synchronized void refresh(Dataset dataset, Placements placements) {
         SortedMap<String, Track> found = new TreeMap<>();
         for (TrackSource source : sources) {
             for (SourceTrack track : source.tracks()) {
-                found.putIfAbsent(track.id(), describe(track.id(), source.id(), dataset));
+                found.putIfAbsent(track.id(), describe(track.id(), source.id(), dataset, placements));
             }
         }
         tracks = Collections.unmodifiableSortedMap(found);
         long curated = found.values().stream().filter(Track::curated).count();
-        events.publish(new CatalogUpdated(found.size(), (int) curated));
+        long placed = found.values().stream()
+                .filter(track -> !track.places().isEmpty())
+                .count();
+        events.publish(new CatalogUpdated(found.size(), (int) curated, (int) placed));
     }
 
     /** Every track, sorted by ID. */
@@ -54,7 +57,8 @@ public final class Catalog {
         return Optional.ofNullable(tracks.get(id));
     }
 
-    private static Track describe(String id, String source, Dataset dataset) {
+    private static Track describe(String id, String source, Dataset dataset, Placements placements) {
+        List<Place> places = placements.of(id);
         return dataset.track(id)
                 .map(curated -> new Track(
                         id,
@@ -63,7 +67,8 @@ public final class Catalog {
                         curated.album(),
                         curated.composers(),
                         curated.tags(),
-                        curated.gameVersion()))
-                .orElseGet(() -> new Track(id, FallbackTitle.of(id), source, null, List.of(), List.of(), null));
+                        curated.gameVersion(),
+                        places))
+                .orElseGet(() -> new Track(id, FallbackTitle.of(id), source, null, List.of(), List.of(), null, places));
     }
 }
