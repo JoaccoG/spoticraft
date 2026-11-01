@@ -17,6 +17,9 @@
       "gameVersion": "1.0.0",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_11"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -25,6 +28,9 @@
       "gameVersion": "2013 Music Update",
       "sources": [
         "https://minecraft.wiki/w/Boss_(song)"
+      ],
+      "tags": [
+        "eerie"
       ]
     }
   ]

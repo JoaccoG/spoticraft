@@ -22,6 +22,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_5"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -33,6 +36,9 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Aerie"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -44,6 +50,10 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Firebugs"
+      ],
+      "tags": [
+        "calm",
+        "energetic"
       ]
     },
     {
@@ -55,6 +65,10 @@
       ],
       "sources": [
         "https://minecraft.wiki/w/Labyrinthine"
+      ],
+      "tags": [
+        "calm",
+        "energetic"
       ]
     }
   ]

@@ -18,6 +18,10 @@
       "gameVersion": "Classic 0.0.22a",
       "sources": [
         "https://minecraft.wiki/w/Clark"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -26,6 +30,9 @@
       "gameVersion": "Alpha v1.0.14",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_13"
+      ],
+      "tags": [
+        "eerie"
       ]
     },
     {
@@ -34,6 +41,9 @@
       "gameVersion": "Alpha v1.0.14",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_cat"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -42,6 +52,10 @@
       "gameVersion": "Alpha v1.2.0",
       "sources": [
         "https://minecraft.wiki/w/Danny"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -50,6 +64,9 @@
       "gameVersion": "Alpha v1.0.14",
       "sources": [
         "https://minecraft.wiki/w/Dry_Hands"
+      ],
+      "tags": [
+        "melancholic"
       ]
     },
     {
@@ -58,6 +75,10 @@
       "gameVersion": "Alpha v1.2.0",
       "sources": [
         "https://minecraft.wiki/w/Haggstrom"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -66,6 +87,10 @@
       "gameVersion": "Alpha v1.2.0",
       "sources": [
         "https://minecraft.wiki/w/Key_(song)"
+      ],
+      "tags": [
+        "eerie",
+        "melancholic"
       ]
     },
     {
@@ -74,6 +99,10 @@
       "gameVersion": "Alpha v1.2.0",
       "sources": [
         "https://minecraft.wiki/w/Living_Mice"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -82,6 +111,10 @@
       "gameVersion": "Alpha v1.0.14",
       "sources": [
         "https://minecraft.wiki/w/Mice_on_Venus"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -90,6 +123,10 @@
       "gameVersion": "Classic 0.0.22a",
       "sources": [
         "https://minecraft.wiki/w/Minecraft_(song)"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -98,6 +135,9 @@
       "gameVersion": "Alpha v1.2.0",
       "sources": [
         "https://minecraft.wiki/w/Oxyg%C3%A8ne"
+      ],
+      "tags": [
+        "melancholic"
       ]
     },
     {
@@ -106,6 +146,10 @@
       "gameVersion": "Alpha v1.2.0",
       "sources": [
         "https://minecraft.wiki/w/Subwoofer_Lullaby"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -114,6 +158,10 @@
       "gameVersion": "Classic 0.0.22a",
       "sources": [
         "https://minecraft.wiki/w/Sweden"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -122,6 +170,10 @@
       "gameVersion": "Alpha v1.0.14",
       "sources": [
         "https://minecraft.wiki/w/Wet_Hands"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     }
   ]

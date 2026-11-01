@@ -18,6 +18,10 @@
       "gameVersion": "1.20",
       "sources": [
         "https://minecraft.wiki/w/A_Familiar_Room"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -26,6 +30,10 @@
       "gameVersion": "1.20",
       "sources": [
         "https://minecraft.wiki/w/Bromeliad"
+      ],
+      "tags": [
+        "calm",
+        "melancholic"
       ]
     },
     {
@@ -34,6 +42,9 @@
       "gameVersion": "1.20",
       "sources": [
         "https://minecraft.wiki/w/Crescent_Dunes"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -42,6 +53,9 @@
       "gameVersion": "1.20",
       "sources": [
         "https://minecraft.wiki/w/Echo_in_the_Wind"
+      ],
+      "tags": [
+        "calm"
       ]
     },
     {
@@ -50,6 +64,9 @@
       "gameVersion": "1.20",
       "sources": [
         "https://minecraft.wiki/w/Music_Disc_Relic"
+      ],
+      "tags": [
+        "calm"
       ]
     }
   ]
