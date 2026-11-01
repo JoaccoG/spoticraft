@@ -30,7 +30,13 @@
       "id": "community-favorites",
       "kind": "collection",
       "name": "Community Favorites",
-      "description": "The tracks players love the most."
+      "description": "The tracks players love the most. C418 is not here: his tracks have their own place in All Time Classics, or this list would just be his profile."
+    },
+    {
+      "id": "all-time-classics",
+      "kind": "collection",
+      "name": "All Time Classics",
+      "description": "The tracks that defined Minecraft's sound."
     }
   ]
 }
