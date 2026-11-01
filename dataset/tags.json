@@ -4,21 +4,25 @@
   "tags": [
     {
       "id": "calm",
+      "kind": "mood",
       "name": "Calm",
       "description": "Quiet and unhurried, for building or exploring at ease."
     },
     {
       "id": "eerie",
+      "kind": "mood",
       "name": "Eerie",
       "description": "Dark and unsettling, like a deep cave."
     },
     {
       "id": "energetic",
+      "kind": "mood",
       "name": "Energetic",
       "description": "Driven by a strong beat, for moving fast."
     },
     {
       "id": "melancholic",
+      "kind": "mood",
       "name": "Melancholic",
       "description": "Wistful or sad."
     }

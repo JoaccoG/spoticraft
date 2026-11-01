@@ -12,6 +12,7 @@ import io.github.joaccog.spoticraft.core.catalog.DatasetParser;
 import io.github.joaccog.spoticraft.core.catalog.DatasetTrack;
 import io.github.joaccog.spoticraft.core.catalog.InvalidDatasetException;
 import io.github.joaccog.spoticraft.core.catalog.Tag;
+import io.github.joaccog.spoticraft.core.catalog.TagKind;
 import jakarta.inject.Inject;
 import java.io.Reader;
 import java.math.BigDecimal;
@@ -42,9 +43,18 @@ public final class GsonDatasetParser implements DatasetParser {
     public List<Tag> tags(Reader file) throws InvalidDatasetException {
         List<Tag> tags = new ArrayList<>();
         for (Node tag : read(file).objects("tags")) {
-            tags.add(new Tag(tag.string("id"), tag.string("name"), tag.string("description")));
+            tags.add(new Tag(tag.string("id"), kind(tag), tag.string("name"), tag.string("description")));
         }
         return tags;
+    }
+
+    private static TagKind kind(Node tag) throws InvalidDatasetException {
+        String kind = tag.string("kind");
+        return switch (kind) {
+            case "mood" -> TagKind.MOOD;
+            case "collection" -> TagKind.COLLECTION;
+            default -> throw tag.invalid("kind", "expected mood or collection, found " + kind);
+        };
     }
 
     @Override

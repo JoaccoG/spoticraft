@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class DatasetTest {
     private static final Composer C418 = new Composer("c418", "C418");
     private static final Composer LENA = new Composer("lena-raine", "Lena Raine");
-    private static final Tag CALM = new Tag("calm", "Calm", "Quiet music");
+    private static final Tag CALM = new Tag("calm", TagKind.MOOD, "Calm", "Quiet music");
     private static final String CLARK = "minecraft:music/game/clark";
     private static final String PIGSTEP = "minecraft:records/pigstep";
 
@@ -71,7 +71,7 @@ class DatasetTest {
     @Test
     void letsLaterFilesReplaceComposersTagsAndAlbumsWithTheSameId() {
         builder.composers(List.of(new Composer("c418", "Daniel Rosenfeld")));
-        builder.tags(List.of(new Tag("calm", "Peaceful", "Very quiet music")));
+        builder.tags(List.of(new Tag("calm", TagKind.MOOD, "Peaceful", "Very quiet music")));
         builder.album(album("volume-alpha", List.of("c418"), track(CLARK, "Clark", List.of(), List.of())));
         builder.album(
                 album("volume-alpha", List.of("c418"), track(CLARK, "Clark (remastered)", List.of(), List.of("calm"))));
@@ -79,7 +79,7 @@ class DatasetTest {
         assertThat(builder.build().track(CLARK)).hasValueSatisfying(track -> {
             assertThat(track.title()).isEqualTo("Clark (remastered)");
             assertThat(track.composers()).containsExactly(new Composer("c418", "Daniel Rosenfeld"));
-            assertThat(track.tags()).containsExactly(new Tag("calm", "Peaceful", "Very quiet music"));
+            assertThat(track.tags()).containsExactly(new Tag("calm", TagKind.MOOD, "Peaceful", "Very quiet music"));
         });
     }
 

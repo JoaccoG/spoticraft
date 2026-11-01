@@ -12,10 +12,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "description"],
+        "required": ["id", "kind", "name", "description"],
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "definitions.schema.json#/$defs/slug" },
+          "kind": {
+            "description": "What the tag says about its tracks: mood for how a track feels, collection for a hand-picked set of tracks.",
+            "enum": ["mood", "collection"]
+          },
           "name": { "$ref": "definitions.schema.json#/$defs/text" },
           "description": { "$ref": "definitions.schema.json#/$defs/text" }
         }

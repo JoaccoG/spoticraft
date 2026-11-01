@@ -94,7 +94,7 @@ class CatalogTest {
     @Test
     void givesEachTrackWhatTheDatasetKnowsAboutIt() {
         Composer c418 = new Composer("c418", "C418");
-        Tag calm = new Tag("calm", "Calm", "Quiet music");
+        Tag calm = new Tag("calm", TagKind.MOOD, "Calm", "Quiet music");
         Dataset dataset = Dataset.builder()
                 .composers(List.of(c418))
                 .tags(List.of(calm))

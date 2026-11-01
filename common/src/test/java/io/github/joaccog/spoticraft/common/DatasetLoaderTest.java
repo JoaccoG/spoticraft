@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Tag;
+import io.github.joaccog.spoticraft.core.catalog.TagKind;
 import io.github.joaccog.spoticraft.core.catalog.TrackMetadata;
 import io.github.joaccog.spoticraft.infra.dataset.GsonDatasetParser;
 import java.io.IOException;
@@ -50,7 +51,7 @@ class DatasetLoaderTest {
         assertThat(load().dataset().track(SWEDEN)).hasValueSatisfying(track -> {
             assertThat(track.album().title()).isEqualTo("Minecraft - Volume Alpha");
             assertThat(track.composers()).containsExactly(new Composer("c418", "C418"));
-            assertThat(track.tags()).containsExactly(new Tag("calm", "Calm", "Calm music"));
+            assertThat(track.tags()).containsExactly(new Tag("calm", TagKind.MOOD, "Calm", "Calm music"));
         });
     }
 
@@ -64,7 +65,7 @@ class DatasetLoaderTest {
 
         assertThat(load().dataset().track(SWEDEN)).hasValueSatisfying(track -> {
             assertThat(track.composers()).containsExactly(new Composer("lena-raine", "Lena Raine"));
-            assertThat(track.tags()).containsExactly(new Tag("calm", "Peaceful", "Peaceful music"));
+            assertThat(track.tags()).containsExactly(new Tag("calm", TagKind.MOOD, "Peaceful", "Peaceful music"));
         });
     }
 
@@ -137,7 +138,7 @@ class DatasetLoaderTest {
 
     private static String tags(String id, String name) {
         return """
-                {"schemaVersion": 1, "tags": [{"id": "%s", "name": "%s", "description": "%s music"}]}
+                {"schemaVersion": 1, "tags": [{"id": "%s", "kind": "mood", "name": "%s", "description": "%s music"}]}
                 """.formatted(id, name, name);
     }
 

@@ -17,7 +17,7 @@ Contributions to this folder are released under CC0-1.0.
 | File | Content |
 |---|---|
 | `composers.json` | Every composer, with an ID and a name |
-| `tags.json` | The closed list of tags a track can carry, each with a name and a description |
+| `tags.json` | The closed list of tags a track can carry, each with a kind, a name and a description |
 | `albums/<album-id>.json` | One album and its tracks. The file is named after the album's ID |
 
 Albums and tracks refer to composers and tags by ID. IDs of composers, tags and albums use lowercase
@@ -40,8 +40,10 @@ disc "cat" is `minecraft:records/cat`. Each track appears in exactly one album.
   lowercase its composer chose, such as `otherside` or `komorebi`.
 - **Game versions** name the release that first added the track to Java Edition, as the Minecraft Wiki
   names it, even when its file was renamed later.
-- **Tags** describe the mood of a track. Where a track plays in the game, and whether it comes from
-  Minecraft or from a mod, is something Spoticraft reads from the game itself.
+- **Tags** come in two kinds. A `mood` tag says how a track feels, such as `calm` or `eerie`, and a track
+  can carry several. A `collection` tag gathers a hand-picked set of tracks. Where a track plays in the
+  game, and whether it comes from Minecraft or from a mod, is something Spoticraft reads from the game
+  itself.
 
 ## Adding an album
 
