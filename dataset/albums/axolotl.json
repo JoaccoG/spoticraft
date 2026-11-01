@@ -1,0 +1,21 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "axolotl",
+  "title": "Axolotl",
+  "year": 2018,
+  "composers": [
+    "c418"
+  ],
+  "sources": [
+    "https://www.deezer.com/album/514912102",
+    "https://minecraft.wiki/w/Axolotl_(song)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:music/game/water/axolotl",
+      "title": "Axolotl",
+      "gameVersion": "1.13"
+    }
+  ]
+}

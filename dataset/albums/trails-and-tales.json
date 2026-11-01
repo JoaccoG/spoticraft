@@ -1,0 +1,56 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "trails-and-tales",
+  "title": "Trails & Tales",
+  "year": 2023,
+  "composers": [
+    "aaron-cherof"
+  ],
+  "sources": [
+    "https://www.deezer.com/album/432088527",
+    "https://minecraft.wiki/w/Minecraft:_Trails_%26_Tales_(Original_Game_Soundtrack)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:music/game/a_familiar_room",
+      "title": "A Familiar Room",
+      "gameVersion": "1.20",
+      "sources": [
+        "https://minecraft.wiki/w/A_Familiar_Room"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/bromeliad",
+      "title": "Bromeliad",
+      "gameVersion": "1.20",
+      "sources": [
+        "https://minecraft.wiki/w/Bromeliad"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/crescent_dunes",
+      "title": "Crescent Dunes",
+      "gameVersion": "1.20",
+      "sources": [
+        "https://minecraft.wiki/w/Crescent_Dunes"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/echo_in_the_wind",
+      "title": "Echo in the Wind",
+      "gameVersion": "1.20",
+      "sources": [
+        "https://minecraft.wiki/w/Echo_in_the_Wind"
+      ]
+    },
+    {
+      "id": "minecraft:records/relic",
+      "title": "Relic",
+      "gameVersion": "1.20",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_Relic"
+      ]
+    }
+  ]
+}

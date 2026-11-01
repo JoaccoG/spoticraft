@@ -30,6 +30,19 @@ A track is identified by the resource location of its sound file, without the `.
 `assets/minecraft/sounds/music/game/clark.ogg` is the track `minecraft:music/game/clark`, and the music
 disc "cat" is `minecraft:records/cat`. Each track appears in exactly one album.
 
+## What the dataset describes
+
+- **Albums** are official releases: albums, EPs and singles. Each one takes the short name players know,
+  such as `Volume Alpha` or `Caves & Cliffs`, and its sources link the release with its full name. Music
+  that was never released outside the game goes in the `in-game-only` collection.
+- **Track titles** are the names players know from the game, with the capitalization of the release:
+  `Pigstep` for the mono mix on the disc, `Cat` for the disc "cat", `13` for "Thirteen". A title keeps the
+  lowercase its composer chose, such as `otherside` or `komorebi`.
+- **Game versions** name the release that first added the track to Java Edition, as the Minecraft Wiki
+  names it, even when its file was renamed later.
+- **Tags** describe the mood of a track. Where a track plays in the game, and whether it comes from
+  Minecraft or from a mod, is something Spoticraft reads from the game itself.
+
 ## Adding an album
 
 1. Add any missing composer to `composers.json`. Use an existing tag or propose a new one in `tags.json`.

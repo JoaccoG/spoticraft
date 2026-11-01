@@ -1,0 +1,150 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "tricky-trials",
+  "title": "Tricky Trials",
+  "year": 2024,
+  "composers": [
+    "aaron-cherof",
+    "kumi-tanioka",
+    "lena-raine"
+  ],
+  "sources": [
+    "https://www.deezer.com/album/572795381",
+    "https://minecraft.wiki/w/Minecraft:_Tricky_Trials_(Original_Game_Soundtrack)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:records/creator",
+      "title": "Creator",
+      "gameVersion": "1.21",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_Creator"
+      ]
+    },
+    {
+      "id": "minecraft:records/creator_music_box",
+      "title": "Creator (Music Box)",
+      "gameVersion": "1.21",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_Creator_(Music_Box)"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/deeper",
+      "title": "Deeper",
+      "gameVersion": "1.21",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Deeper"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/eld_unknown",
+      "title": "Eld Unknown",
+      "gameVersion": "1.21",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Eld_Unknown"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/endless",
+      "title": "Endless",
+      "gameVersion": "1.21",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Endless"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/featherfall",
+      "title": "Featherfall",
+      "gameVersion": "1.21",
+      "composers": [
+        "aaron-cherof"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Featherfall"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/komorebi",
+      "title": "komorebi",
+      "gameVersion": "1.21",
+      "composers": [
+        "kumi-tanioka"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Komorebi"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/pokopoko",
+      "title": "pokopoko",
+      "gameVersion": "1.21",
+      "composers": [
+        "kumi-tanioka"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Pokopoko"
+      ]
+    },
+    {
+      "id": "minecraft:records/precipice",
+      "title": "Precipice",
+      "gameVersion": "1.21",
+      "composers": [
+        "aaron-cherof"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_Precipice"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/puzzlebox",
+      "title": "Puzzlebox",
+      "gameVersion": "1.21",
+      "composers": [
+        "aaron-cherof"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Puzzlebox"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/watcher",
+      "title": "Watcher",
+      "gameVersion": "1.21",
+      "composers": [
+        "aaron-cherof"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Watcher"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/yakusoku",
+      "title": "yakusoku",
+      "gameVersion": "1.21",
+      "composers": [
+        "kumi-tanioka"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Yakusoku"
+      ]
+    }
+  ]
+}

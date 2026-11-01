@@ -1,0 +1,216 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "volume-beta",
+  "title": "Volume Beta",
+  "year": 2013,
+  "composers": [
+    "c418"
+  ],
+  "sources": [
+    "https://c418.bandcamp.com/album/minecraft-volume-beta",
+    "https://minecraft.wiki/w/Minecraft_-_Volume_Beta"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:music/game/end/alpha",
+      "title": "Alpha",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Alpha_(song)"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/creative/aria_math",
+      "title": "Aria Math",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Aria_Math"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/nether/ballad_of_the_cats",
+      "title": "Ballad of the Cats",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Ballad_of_the_Cats"
+      ]
+    },
+    {
+      "id": "minecraft:music/menu/beginning_2",
+      "title": "Beginning 2",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Beginning_2"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/creative/biome_fest",
+      "title": "Biome Fest",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Biome_Fest"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/creative/blind_spots",
+      "title": "Blind Spots",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Blind_Spots"
+      ]
+    },
+    {
+      "id": "minecraft:records/blocks",
+      "title": "Blocks",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_blocks"
+      ]
+    },
+    {
+      "id": "minecraft:records/chirp",
+      "title": "Chirp",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_chirp"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/nether/concrete_halls",
+      "title": "Concrete Halls",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Concrete_Halls"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/nether/dead_voxel",
+      "title": "Dead Voxel",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Dead_Voxel"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/creative/dreiton",
+      "title": "Dreiton",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Dreiton"
+      ]
+    },
+    {
+      "id": "minecraft:records/far",
+      "title": "Far",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_far"
+      ]
+    },
+    {
+      "id": "minecraft:music/menu/floating_trees",
+      "title": "Floating Trees",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Floating_Trees"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/creative/haunt_muskie",
+      "title": "Haunt Muskie",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Haunt_Muskie"
+      ]
+    },
+    {
+      "id": "minecraft:records/mall",
+      "title": "Mall",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_mall"
+      ]
+    },
+    {
+      "id": "minecraft:records/mellohi",
+      "title": "Mellohi",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_mellohi"
+      ]
+    },
+    {
+      "id": "minecraft:music/menu/moog_city_2",
+      "title": "Moog City 2",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Moog_City_2"
+      ]
+    },
+    {
+      "id": "minecraft:music/menu/mutation",
+      "title": "Mutation",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Mutation"
+      ]
+    },
+    {
+      "id": "minecraft:records/stal",
+      "title": "Stal",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_stal"
+      ]
+    },
+    {
+      "id": "minecraft:records/strad",
+      "title": "Strad",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_strad"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/creative/taswell",
+      "title": "Taswell",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Taswell"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/end/the_end",
+      "title": "The End",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/The_End_(song)"
+      ]
+    },
+    {
+      "id": "minecraft:records/wait",
+      "title": "Wait",
+      "gameVersion": "1.4.4",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_wait"
+      ]
+    },
+    {
+      "id": "minecraft:records/ward",
+      "title": "Ward",
+      "gameVersion": "1.0.0",
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_ward"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/nether/warmth",
+      "title": "Warmth",
+      "gameVersion": "2013 Music Update",
+      "sources": [
+        "https://minecraft.wiki/w/Warmth"
+      ]
+    }
+  ]
+}

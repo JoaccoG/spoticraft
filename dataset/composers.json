@@ -1,5 +1,38 @@
 {
   "$schema": "schemas/composers.schema.json",
   "schemaVersion": 1,
-  "composers": []
+  "composers": [
+    {
+      "id": "aaron-cherof",
+      "name": "Aaron Cherof"
+    },
+    {
+      "id": "amos-roddy",
+      "name": "Amos Roddy"
+    },
+    {
+      "id": "c418",
+      "name": "C418"
+    },
+    {
+      "id": "fingerspit",
+      "name": "fingerspit"
+    },
+    {
+      "id": "hyper-potions",
+      "name": "Hyper Potions"
+    },
+    {
+      "id": "kumi-tanioka",
+      "name": "Kumi Tanioka"
+    },
+    {
+      "id": "lena-raine",
+      "name": "Lena Raine"
+    },
+    {
+      "id": "samuel-aberg",
+      "name": "Samuel Åberg"
+    }
+  ]
 }

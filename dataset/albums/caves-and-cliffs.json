@@ -1,0 +1,127 @@
+{
+  "$schema": "../schemas/album.schema.json",
+  "schemaVersion": 1,
+  "id": "caves-and-cliffs",
+  "title": "Caves & Cliffs",
+  "year": 2021,
+  "composers": [
+    "lena-raine",
+    "kumi-tanioka"
+  ],
+  "sources": [
+    "https://www.deezer.com/album/265800432",
+    "https://minecraft.wiki/w/Minecraft:_Caves_%26_Cliffs_(Original_Game_Soundtrack)"
+  ],
+  "tracks": [
+    {
+      "id": "minecraft:music/game/an_ordinary_day",
+      "title": "An Ordinary Day",
+      "gameVersion": "1.18",
+      "composers": [
+        "kumi-tanioka"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/An_Ordinary_Day"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/ancestry",
+      "title": "Ancestry",
+      "gameVersion": "1.19",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Ancestry"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/comforting_memories",
+      "title": "Comforting Memories",
+      "gameVersion": "1.18",
+      "composers": [
+        "kumi-tanioka"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Comforting_Memories"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/floating_dream",
+      "title": "Floating Dream",
+      "gameVersion": "1.18",
+      "composers": [
+        "kumi-tanioka"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Floating_Dream"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/infinite_amethyst",
+      "title": "Infinite Amethyst",
+      "gameVersion": "1.18",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Infinite_Amethyst"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/left_to_bloom",
+      "title": "Left to Bloom",
+      "gameVersion": "1.18",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Left_to_Bloom"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/one_more_day",
+      "title": "One More Day",
+      "gameVersion": "1.18",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/One_More_Day"
+      ]
+    },
+    {
+      "id": "minecraft:records/otherside",
+      "title": "otherside",
+      "gameVersion": "1.18",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Music_Disc_otherside"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/stand_tall",
+      "title": "Stand Tall",
+      "gameVersion": "1.18",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Stand_Tall"
+      ]
+    },
+    {
+      "id": "minecraft:music/game/wending",
+      "title": "Wending",
+      "gameVersion": "1.18",
+      "composers": [
+        "lena-raine"
+      ],
+      "sources": [
+        "https://minecraft.wiki/w/Wending"
+      ]
+    }
+  ]
+}
