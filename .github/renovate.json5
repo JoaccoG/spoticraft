@@ -26,8 +26,8 @@
       enabled: false,
     },
     {
-      description: 'Gson comes from Minecraft at runtime, so it moves with a port (ADR-0001)',
-      matchPackageNames: ['com.google.code.gson:gson'],
+      description: 'Gson and JOrbis come from Minecraft at runtime, so they move with a port (ADR-0001)',
+      matchPackageNames: ['com.google.code.gson:gson', 'org.jcraft:jorbis'],
       enabled: false,
     },
     {
