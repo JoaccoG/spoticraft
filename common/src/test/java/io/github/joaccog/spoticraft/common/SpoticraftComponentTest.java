@@ -13,6 +13,7 @@ import io.github.joaccog.spoticraft.core.event.EventDelivery;
 import io.github.joaccog.spoticraft.core.event.EventFailureHandler;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import jakarta.inject.Singleton;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -55,7 +56,7 @@ class SpoticraftComponentTest {
     interface TestPlatformModule {
         @Provides
         static Platform platform() {
-            return () -> "Test";
+            return new TestPlatform(Path.of("build/test-run"));
         }
 
         @Provides
@@ -85,4 +86,21 @@ class SpoticraftComponentTest {
     }
 
     private record Ping(int number) implements Event {}
+
+    private record TestPlatform(Path gameDirectory) implements Platform {
+        @Override
+        public String name() {
+            return "Test";
+        }
+
+        @Override
+        public Path configDirectory() {
+            return gameDirectory.resolve("config");
+        }
+
+        @Override
+        public boolean development() {
+            return true;
+        }
+    }
 }
