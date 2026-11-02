@@ -1,4 +1,5 @@
 import io.github.joaccog.spoticraft.gradle.AddMissingManifest
+import io.github.joaccog.spoticraft.gradle.KeepMinecraftNatives
 import io.github.joaccog.spoticraft.gradle.catalog
 import io.github.joaccog.spoticraft.gradle.library
 import io.github.joaccog.spoticraft.gradle.version
@@ -36,6 +37,7 @@ dependencies {
     jarJar(catalog.library("dagger"))
     jarJar(catalog.library("jakarta-inject-api"))
     jarJar(catalog.library("javax-inject"))
+    jarJar(catalog.library("sqlite-jdbc"))
 }
 
 // javax.inject 1 ships without a manifest, which ModDevGradle's jar-in-jar cannot read.
@@ -52,6 +54,7 @@ dependencies {
 }
 configurations.named("jarJar") {
     attributes.attribute(hasManifest, true)
+    attributes.attribute(KeepMinecraftNatives.MINECRAFT_NATIVES, true)
 }
 
 tasks.processResources {

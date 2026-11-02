@@ -9,6 +9,7 @@ dependencies {
     // The same goes for JOrbis, the Ogg Vorbis decoder the game plays its own music with.
     compileOnly(libs.jorbis)
     compileOnly(libs.jakarta.inject.api)
+    implementation(libs.sqlite.jdbc)
     testImplementation(libs.gson)
     testImplementation(libs.jorbis)
 }

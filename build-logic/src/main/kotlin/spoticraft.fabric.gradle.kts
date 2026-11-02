@@ -1,3 +1,4 @@
+import io.github.joaccog.spoticraft.gradle.KeepMinecraftNatives
 import io.github.joaccog.spoticraft.gradle.catalog
 import io.github.joaccog.spoticraft.gradle.library
 
@@ -16,6 +17,12 @@ dependencies {
     include(catalog.library("dagger"))
     include(catalog.library("jakarta-inject-api"))
     include(catalog.library("javax-inject"))
+    include(catalog.library("sqlite-jdbc"))
+}
+
+// Loom resolves the jars to nest through its own includeInternal configuration.
+configurations.named("includeInternal") {
+    attributes.attribute(KeepMinecraftNatives.MINECRAFT_NATIVES, true)
 }
 
 tasks.processResources {
