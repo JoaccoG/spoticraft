@@ -13,4 +13,10 @@ public interface SpoticraftComponent {
 
     /** The reload listener each loader registers for the client's resources. */
     CatalogReloader catalogReloader();
+
+    /** What each loader asks before the game picks its music. */
+    GameMusic gameMusic();
+
+    /** The client commands each loader registers. */
+    PlayerCommands playerCommands();
 }

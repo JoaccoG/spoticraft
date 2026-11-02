@@ -33,6 +33,11 @@ class SpoticraftComponentTest {
     }
 
     @Test
+    void leavesTheGameMusicAloneWhileNothingPlays() {
+        assertThat(component.gameMusic().muted()).isFalse();
+    }
+
+    @Test
     void carriesEventsThroughTheGraph() {
         List<Ping> received = new ArrayList<>();
         component.eventBus().subscribe(Ping.class, received::add);
@@ -43,7 +48,7 @@ class SpoticraftComponentTest {
     }
 
     @Singleton
-    @Component(modules = {TestPlatformModule.class, TestEventModule.class, CatalogModule.class})
+    @Component(modules = {TestPlatformModule.class, TestEventModule.class, CatalogModule.class, AudioModule.class})
     interface TestComponent extends SpoticraftComponent {}
 
     @Module
@@ -51,6 +56,11 @@ class SpoticraftComponentTest {
         @Provides
         static Platform platform() {
             return () -> "Test";
+        }
+
+        @Provides
+        static PipelineSounds pipelineSounds() {
+            return PipelineSound::new;
         }
     }
 

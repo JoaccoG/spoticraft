@@ -17,6 +17,8 @@ javax-inject = "1"
 
 # JSON for infra. Minecraft ships and pins this version, so the mod uses the game's copy at runtime.
 gson = "2.14.0"
+# Ogg Vorbis decoding for infra. Minecraft ships and pins this version, so the mod uses the game's copy at runtime.
+jorbis = "0.0.17"
 
 # Code quality
 jspecify = "1.0.1"
@@ -50,6 +52,7 @@ jakarta-inject-api = { module = "jakarta.inject:jakarta.inject-api", version.ref
 javax-inject = { module = "javax.inject:javax.inject", version.ref = "javax-inject" }
 
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+jorbis = { module = "org.jcraft:jorbis", version.ref = "jorbis" }
 
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }

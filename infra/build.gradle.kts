@@ -6,6 +6,9 @@ dependencies {
     implementation(project(":core"))
     // Minecraft ships Gson, so the mod uses the game's copy at runtime and never bundles its own.
     compileOnly(libs.gson)
+    // The same goes for JOrbis, the Ogg Vorbis decoder the game plays its own music with.
+    compileOnly(libs.jorbis)
     compileOnly(libs.jakarta.inject.api)
     testImplementation(libs.gson)
+    testImplementation(libs.jorbis)
 }
