@@ -28,8 +28,9 @@ public final class Spoticraft {
         events.subscribe(
                 CatalogUpdated.class,
                 updated -> LOGGER.info(
-                        "The catalog has {} tracks, {} with curated metadata",
+                        "The catalog has {} tracks: {} with curated metadata, {} that the game plays somewhere",
                         updated.trackCount(),
-                        updated.curatedCount()));
+                        updated.curatedCount(),
+                        updated.placedCount()));
     }
 }

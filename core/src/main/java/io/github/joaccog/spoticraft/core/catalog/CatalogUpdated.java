@@ -5,5 +5,6 @@ package io.github.joaccog.spoticraft.core.catalog;
  *
  * @param trackCount how many tracks it holds now
  * @param curatedCount how many of them the dataset describes
+ * @param placedCount how many of them the game plays somewhere
  */
-public record CatalogUpdated(int trackCount, int curatedCount) implements CatalogEvent {}
+public record CatalogUpdated(int trackCount, int curatedCount, int placedCount) implements CatalogEvent {}
