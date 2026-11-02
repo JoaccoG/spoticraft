@@ -2,8 +2,13 @@ package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
+import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
+import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,5 +37,18 @@ public final class Spoticraft {
                         updated.trackCount(),
                         updated.curatedCount(),
                         updated.placedCount()));
+        events.subscribe(PlaybackEvent.class, Spoticraft::log);
+    }
+
+    private static void log(PlaybackEvent event) {
+        switch (event) {
+            case PlaybackStarted started -> LOGGER.info("Playing {} ({})", started.title(), started.trackId());
+            case PlaybackEnded ended ->
+                LOGGER.info(
+                        "Stopped playing {}: {}",
+                        ended.trackId(),
+                        ended.reason().name().toLowerCase(Locale.ROOT));
+            case PlaybackFailed failed -> LOGGER.warn("Could not play {}: {}", failed.trackId(), failed.problem());
+        }
     }
 }

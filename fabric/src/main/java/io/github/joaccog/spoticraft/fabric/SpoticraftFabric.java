@@ -11,6 +11,7 @@ public final class SpoticraftFabric implements ClientModInitializer {
     public void onInitializeClient() {
         FabricComponent spoticraft = DaggerFabricComponent.create();
         spoticraft.spoticraft().start();
+        GameMusicHook.use(spoticraft.gameMusic());
         ResourceLoader.get(PackType.CLIENT_RESOURCES)
                 .registerReloadListener(CatalogReloader.ID, spoticraft.catalogReloader());
     }
