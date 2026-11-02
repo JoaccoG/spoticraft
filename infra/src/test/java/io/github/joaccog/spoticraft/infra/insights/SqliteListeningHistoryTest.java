@@ -1,0 +1,58 @@
+package io.github.joaccog.spoticraft.infra.insights;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.joaccog.spoticraft.core.insights.Listen;
+import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class SqliteListeningHistoryTest {
+    private static final Instant NIGHT = Instant.parse("2026-11-02T23:00:00Z");
+    private static final Listen SWEDEN =
+            new Listen("minecraft:music/game/sweden", NIGHT, Duration.ofMillis(215_123), Listen.Outcome.FINISHED);
+    private static final Listen CAT =
+            new Listen("minecraft:records/cat", NIGHT.plusSeconds(300), Duration.ofSeconds(12), Listen.Outcome.STOPPED);
+    private static final Listen PIGSTEP =
+            new Listen("minecraft:records/pigstep", NIGHT.plusSeconds(600), Duration.ZERO, Listen.Outcome.FAILED);
+
+    @TempDir
+    Path folder;
+
+    @Test
+    void keepsEveryListenAndListsTheLatestFirst() throws IOException {
+        try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
+            SqliteListeningHistory history = new SqliteListeningHistory(library);
+
+            history.record(SWEDEN);
+            history.record(PIGSTEP);
+            history.record(CAT);
+
+            assertThat(history.recent(10)).containsExactly(PIGSTEP, CAT, SWEDEN);
+            assertThat(history.recent(1)).containsExactly(PIGSTEP);
+        }
+    }
+
+    @Test
+    void keepsTheHistoryInTheLibraryFile() throws IOException {
+        try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
+            new SqliteListeningHistory(library).record(SWEDEN);
+        }
+
+        try (LibraryDatabase reopened = new LibraryDatabase(() -> folder)) {
+            assertThat(reopened.path()).isEqualTo(folder.resolve("library.db"));
+            assertThat(new SqliteListeningHistory(reopened).recent(10)).containsExactly(SWEDEN);
+        }
+    }
+
+    @Test
+    void startsEmpty() throws IOException {
+        try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
+            assertThat(new SqliteListeningHistory(library).recent(10)).isEmpty();
+        }
+    }
+}

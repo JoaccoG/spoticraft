@@ -1,0 +1,124 @@
+package io.github.joaccog.spoticraft.core.insights;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.joaccog.spoticraft.api.event.Event;
+import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
+import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
+import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class HistoryRecorderTest {
+    private static final String SWEDEN = "minecraft:music/game/sweden";
+    private static final String CAT = "minecraft:records/cat";
+    private static final Instant START = Instant.parse("2026-11-02T22:00:00Z");
+
+    private final List<Throwable> failures = new ArrayList<>();
+    private final ExecutorEventBus events =
+            new ExecutorEventBus(Runnable::run, (event, failure) -> failures.add(failure));
+    private final FakeHistory history = new FakeHistory();
+    private final FakeClock clock = new FakeClock();
+
+    @BeforeEach
+    void start() {
+        new HistoryRecorder(events, history, clock).start();
+    }
+
+    @Test
+    void recordsATrackThatPlaysToItsEnd() {
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        clock.advance(Duration.ofSeconds(215));
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.FINISHED));
+
+        assertThat(history.listens)
+                .containsExactly(new Listen(SWEDEN, START, Duration.ofSeconds(215), Listen.Outcome.FINISHED));
+    }
+
+    @Test
+    void recordsATrackThatAnotherReplacedAsStopped() {
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        clock.advance(Duration.ofSeconds(40));
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.STOPPED));
+        publish(new PlaybackStarted(CAT, "Cat"));
+        clock.advance(Duration.ofSeconds(185));
+        publish(new PlaybackEnded(CAT, PlaybackEnded.Reason.FINISHED));
+
+        assertThat(history.listens)
+                .containsExactly(
+                        new Listen(SWEDEN, START, Duration.ofSeconds(40), Listen.Outcome.STOPPED),
+                        new Listen(CAT, START.plusSeconds(40), Duration.ofSeconds(185), Listen.Outcome.FINISHED));
+    }
+
+    @Test
+    void recordsATrackThatBrokeHalfwayAsFailed() {
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        clock.advance(Duration.ofSeconds(12));
+        publish(new PlaybackFailed(SWEDEN, "Corrupt frame"));
+
+        assertThat(history.listens)
+                .containsExactly(new Listen(SWEDEN, START, Duration.ofSeconds(12), Listen.Outcome.FAILED));
+    }
+
+    @Test
+    void ignoresATrackThatNeverStarted() {
+        publish(new PlaybackFailed(SWEDEN, "No audio found"));
+        publish(new PlaybackEnded(CAT, PlaybackEnded.Reason.STOPPED));
+
+        assertThat(history.listens).isEmpty();
+    }
+
+    @Test
+    void reportsAListenItCannotSave() {
+        history.broken = true;
+
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.FINISHED));
+
+        assertThat(failures)
+                .singleElement()
+                .satisfies(failure -> assertThat(failure).hasMessage("Could not save the listen of " + SWEDEN));
+    }
+
+    private void publish(Event event) {
+        events.publish(event);
+    }
+
+    private static final class FakeHistory implements ListeningHistory {
+        private final List<Listen> listens = new ArrayList<>();
+        private boolean broken;
+
+        @Override
+        public void record(Listen listen) throws IOException {
+            if (broken) {
+                throw new IOException("Disk full");
+            }
+            listens.add(listen);
+        }
+
+        @Override
+        public List<Listen> recent(int limit) {
+            return listens.reversed().stream().limit(limit).toList();
+        }
+    }
+
+    private static final class FakeClock implements InstantSource {
+        private Instant now = START;
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+    }
+}
