@@ -16,4 +16,7 @@ public interface SpoticraftComponent {
 
     /** What each loader asks before the game picks its music. */
     GameMusic gameMusic();
+
+    /** The client commands each loader registers. */
+    PlayerCommands playerCommands();
 }

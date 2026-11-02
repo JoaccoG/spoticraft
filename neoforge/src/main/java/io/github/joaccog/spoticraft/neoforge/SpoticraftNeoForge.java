@@ -7,6 +7,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -19,6 +20,8 @@ public final class SpoticraftNeoForge {
         modBus.addListener((AddClientReloadListenersEvent event) ->
                 event.addListener(CatalogReloader.ID, spoticraft.catalogReloader()));
         GameMusic gameMusic = spoticraft.gameMusic();
+        NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
+                event.getDispatcher().register(spoticraft.playerCommands().tree(new NeoForgeCommandFeedback())));
         NeoForge.EVENT_BUS.addListener((SelectMusicEvent event) -> {
             if (gameMusic.muted()) {
                 event.setMusic(null);
