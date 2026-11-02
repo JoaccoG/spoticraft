@@ -66,8 +66,19 @@ and maintain.
 - A Minecraft update breaks the stream hook in a way that is hard to adapt.
 - Users strongly demand formats that lack good pure-Java decoders, such as M4A/AAC or Opus.
 
+## How it reaches the sound engine on 26.3
+
+- **Stream hook.** The sound engine opens a sound file for every sound it plays. Each loader lets a sound
+  hand over its own stream instead: Fabric API through `FabricSoundInstance.getAudioStream`, and NeoForge
+  through `SoundInstance.getStream`. Neither loader needs a mixin for it.
+- **Game music.** The game's own music stays quiet while a Spoticraft track plays. The game picks no
+  music while the moment has none, so each loader reports no music for the moment: NeoForge through
+  `SelectMusicEvent`, and Fabric through a mixin on `Minecraft.getSituationalMusic`.
+- **Ogg Vorbis.** Every sound file of the game is Ogg Vorbis. Spoticraft decodes it with JOrbis, the
+  library the game ships, so the jar carries no copy of it.
+
 ## Open follow-ups
 
-- A spike to confirm the stream hook on 26.3 for both loaders.
-- Choosing the decoder libraries. They need a license compatible with
-  [ADR-0010](0010-license-under-lgpl-and-never-bundle-downloaders.md), streaming decode and accurate seek.
+- Choosing the decoder libraries for MP3, FLAC and WAV, which arrive with file import. They need a
+  license compatible with [ADR-0010](0010-license-under-lgpl-and-never-bundle-downloaders.md), streaming
+  decode and accurate seek.

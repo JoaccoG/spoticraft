@@ -40,8 +40,7 @@ is decided.
 | Follow-up | From |
 |---|---|
 | Kotlin formatter for tooling | 0001 |
-| Spike: stream hook on 26.3 for both loaders | 0006 |
-| Decoder libraries | 0006 |
+| Decoder libraries for MP3, FLAC and WAV | 0006 |
 | Global data directory per OS; per-instance override | 0007 |
 | Manual release checklist for `common` | 0008 |
 | Renovate automerge policy | 0009 |
