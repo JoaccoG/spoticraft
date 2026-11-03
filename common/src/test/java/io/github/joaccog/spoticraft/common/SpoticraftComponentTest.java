@@ -49,7 +49,14 @@ class SpoticraftComponentTest {
     }
 
     @Singleton
-    @Component(modules = {TestPlatformModule.class, TestEventModule.class, CatalogModule.class, AudioModule.class})
+    @Component(
+            modules = {
+                TestPlatformModule.class,
+                TestEventModule.class,
+                CatalogModule.class,
+                AudioModule.class,
+                StorageModule.class
+            })
     interface TestComponent extends SpoticraftComponent {}
 
     @Module
