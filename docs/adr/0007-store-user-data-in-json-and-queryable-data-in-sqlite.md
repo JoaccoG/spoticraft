@@ -62,8 +62,20 @@ The library is global across launcher instances. A per-instance library is optio
 - Jar size becomes a real complaint. Reconsider a pure-Java store.
 - Users need to sync libraries across machines.
 
+## Where the library lives
+
+- **Global by default**, in the folder where each operating system expects an application's data:
+  `%APPDATA%\Spoticraft` on Windows, `~/Library/Application Support/Spoticraft` on macOS, and
+  `$XDG_DATA_HOME/spoticraft` (by default `~/.local/share/spoticraft`) on Linux and others.
+- **Per instance on request.** `config/spoticraft.json` in the instance sets `"library": "global"` or
+  `"instance"`. With `"instance"`, the library lives in the instance's `spoticraft` folder. The game writes
+  the file with the defaults on its first start, so the player can find it.
+- **Development runs** keep the library in their own run folder, so testing never touches a player's
+  library.
+- The SQLite file is `library.db`. The driver keeps only its natives for Windows, macOS and Linux on x64 and
+  ARM64, the platforms Minecraft Java runs on, which brings it to about 4 MB.
+
 ## Open follow-ups
 
-- The global data directory per OS, and how the per-instance override is selected.
 - The dataset schema and a track identifier scheme that stays stable across Minecraft versions. Resolved
   in [ADR-0011](0011-identify-tracks-by-their-sound-resource-location.md).

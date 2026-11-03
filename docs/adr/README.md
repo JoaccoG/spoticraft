@@ -41,6 +41,5 @@ is decided.
 |---|---|
 | Kotlin formatter for tooling | 0001 |
 | Decoder libraries for MP3, FLAC and WAV | 0006 |
-| Global data directory per OS; per-instance override | 0007 |
 | Manual release checklist for `common` | 0008 |
 | Renovate automerge policy | 0009 |

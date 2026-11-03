@@ -1,3 +1,4 @@
+import io.github.joaccog.spoticraft.gradle.KeepMinecraftNatives
 import io.github.joaccog.spoticraft.gradle.catalog
 import io.github.joaccog.spoticraft.gradle.library
 import io.github.joaccog.spoticraft.gradle.version
@@ -40,9 +41,26 @@ dependencies {
     implementation(catalog.library("dagger"))
     annotationProcessor(catalog.library("dagger-compiler"))
 
+    // The SQLite driver is the one dependency of the merged modules the game does not ship. Each loader nests it.
+    implementation(catalog.library("sqlite-jdbc"))
+
     compileOnly(project(":common"))
     commonJava(project(path = ":common", configuration = "commonJava"))
     commonResources(project(path = ":common", configuration = "commonResources"))
+}
+
+// The SQLite driver carries natives for about twenty platforms. Each loader asks for this attribute on the
+// configuration it nests jars from, so the jar keeps only those for the platforms Minecraft runs on.
+val minecraftNatives = KeepMinecraftNatives.MINECRAFT_NATIVES
+dependencies {
+    attributesSchema.attribute(minecraftNatives)
+    artifactTypes.named("jar") {
+        attributes.attribute(minecraftNatives, false)
+    }
+    registerTransform(KeepMinecraftNatives::class) {
+        from.attribute(minecraftNatives, false)
+        to.attribute(minecraftNatives, true)
+    }
 }
 
 tasks.named<JavaCompile>("compileJava") {

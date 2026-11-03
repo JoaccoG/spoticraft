@@ -2,12 +2,15 @@ package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
+import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.io.IOException;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,11 +24,15 @@ public final class Spoticraft {
 
     private final Platform platform;
     private final EventBus events;
+    private final LibraryDatabase library;
+    private final HistoryRecorder history;
 
     @Inject
-    Spoticraft(Platform platform, EventBus events) {
+    Spoticraft(Platform platform, EventBus events, LibraryDatabase library, HistoryRecorder history) {
         this.platform = platform;
         this.events = events;
+        this.library = library;
+        this.history = history;
     }
 
     public void start() {
@@ -38,6 +45,19 @@ public final class Spoticraft {
                         updated.curatedCount(),
                         updated.placedCount()));
         events.subscribe(PlaybackEvent.class, Spoticraft::log);
+        LOGGER.info("The library is in {}", library.path().getParent());
+        history.start();
+        Runtime.getRuntime()
+                .addShutdownHook(Thread.ofPlatform().name("spoticraft-shutdown").unstarted(this::close));
+    }
+
+    /** Closes the library when the game exits, which folds its write-ahead log into the file. */
+    private void close() {
+        try {
+            library.close();
+        } catch (IOException e) {
+            LOGGER.warn("Could not close the library: {}", e.getMessage());
+        }
     }
 
     private static void log(PlaybackEvent event) {
