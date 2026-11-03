@@ -10,11 +10,9 @@ import org.jspecify.annotations.Nullable;
  * to the {@link LibraryStore} as intents (ADR-0005). Closing it returns to the screen it was opened from.
  */
 public final class PlayerScreen extends Screen {
-    private static final int TITLE_TOP = 12;
-    private static final int WHITE = 0xFFFFFFFF;
-
     private final LibraryStore store;
     private final @Nullable Screen parent;
+    private PlayerLayout layout = PlayerLayout.of(0, 0);
 
     PlayerScreen(LibraryStore store, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
@@ -23,9 +21,18 @@ public final class PlayerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(font, title, width / 2, TITLE_TOP, WHITE);
+    protected void init() {
+        layout = PlayerLayout.of(width, height);
+    }
+
+    /** The blurred game, dimmed, with the player's panels over it. Widgets draw on top. */
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.fill(0, 0, width, height, Theme.BACKDROP);
+        panel(graphics, layout.sidebar(), Theme.PANEL);
+        panel(graphics, layout.main(), Theme.PANEL);
+        panel(graphics, layout.bar(), Theme.BAR);
     }
 
     @Override
@@ -35,5 +42,9 @@ public final class PlayerScreen extends Screen {
 
     LibraryState state() {
         return store.state();
+    }
+
+    private static void panel(GuiGraphicsExtractor graphics, Box box, int fill) {
+        Paint.panel(graphics, box.x(), box.y(), box.width(), box.height(), fill);
     }
 }
