@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.neoforge;
 import io.github.joaccog.spoticraft.common.CatalogReloader;
 import io.github.joaccog.spoticraft.common.GameMusic;
 import io.github.joaccog.spoticraft.common.Spoticraft;
+import io.github.joaccog.spoticraft.common.ui.MenuButtons;
 import io.github.joaccog.spoticraft.common.ui.PlayerKeys;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -11,6 +12,7 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -28,6 +30,9 @@ public final class SpoticraftNeoForge {
             keys.mappings().forEach(event::register);
         });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> keys.tick());
+        MenuButtons buttons = spoticraft.menuButtons();
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) ->
+                buttons.forScreen(event.getScreen()).ifPresent(event::addListener));
         GameMusic gameMusic = spoticraft.gameMusic();
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
                 event.getDispatcher().register(spoticraft.playerCommands().tree(new NeoForgeCommandFeedback())));
