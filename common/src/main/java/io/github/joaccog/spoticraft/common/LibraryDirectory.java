@@ -46,11 +46,13 @@ final class LibraryDirectory implements DataDirectory {
     }
 
     private Path choose() {
+        // The settings are read even in development, so the run writes the same settings file a player gets.
+        Settings.Library library = settings.load().library();
         Path instance = platform.gameDirectory().resolve(Spoticraft.MOD_ID);
         if (platform.development()) {
             return instance;
         }
-        return switch (settings.load().library()) {
+        return switch (library) {
             case GLOBAL -> shared.get();
             case INSTANCE -> instance;
         };

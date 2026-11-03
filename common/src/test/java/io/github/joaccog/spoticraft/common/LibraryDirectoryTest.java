@@ -31,6 +31,9 @@ class LibraryDirectoryTest {
     @Test
     void keepsTheLibraryOfADevelopmentRunInItsOwnFolder() {
         assertThat(directory(true).path()).isEqualTo(game.resolve("spoticraft"));
+        assertThat(game.resolve("config/spoticraft.json"))
+                .as("written like a player's")
+                .exists();
     }
 
     @Test
