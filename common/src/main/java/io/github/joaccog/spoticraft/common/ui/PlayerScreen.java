@@ -24,6 +24,7 @@ public final class PlayerScreen extends Screen {
     protected void init() {
         layout = PlayerLayout.of(width, height);
         addRenderableWidget(new Sidebar(layout.sidebar(), font));
+        addRenderableWidget(new TrackList(layout.main().inset(6), font, store::state));
     }
 
     /** The blurred game, dimmed, with the player's panels over it. Widgets draw on top. */
