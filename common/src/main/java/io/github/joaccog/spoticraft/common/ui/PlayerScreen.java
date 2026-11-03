@@ -23,6 +23,7 @@ public final class PlayerScreen extends Screen {
     @Override
     protected void init() {
         layout = PlayerLayout.of(width, height);
+        addRenderableWidget(new Sidebar(layout.sidebar(), font));
     }
 
     /** The blurred game, dimmed, with the player's panels over it. Widgets draw on top. */
