@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
+import io.github.joaccog.spoticraft.common.ui.PlayerKeys;
 import io.github.joaccog.spoticraft.common.ui.PlayerScreens;
 
 /**
@@ -23,4 +24,7 @@ public interface SpoticraftComponent {
 
     /** Opens the player from the key and the menu buttons each loader adds. */
     PlayerScreens playerScreens();
+
+    /** The keys each loader registers and ticks. */
+    PlayerKeys playerKeys();
 }

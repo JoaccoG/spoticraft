@@ -1,5 +1,7 @@
 {
   "spoticraft.player.title": "Spoticraft",
+  "key.category.spoticraft.main": "Spoticraft",
+  "key.spoticraft.open_player": "Open Spoticraft",
   "commands.spoticraft.play.success": "♪ Playing %s",
   "commands.spoticraft.play.unknown": "Spoticraft has no track called %s",
   "commands.spoticraft.stop.success": "♪ Stopped the music",
