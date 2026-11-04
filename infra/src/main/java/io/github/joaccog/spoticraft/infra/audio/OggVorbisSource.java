@@ -111,6 +111,21 @@ final class OggVorbisSource implements PcmSource {
         return written == 0 ? -1 : written * channels;
     }
 
+    /**
+     * Jumps to the last page that ends before the target, when that is ahead of where decoding is, and decodes the
+     * rest of the way. The decoder starts over at that page: its first packets only prime it, and the first packet
+     * that carries a position tells where the samples after it stand.
+     */
+    @Override
+    public void skip(long frames) throws IOException {
+        long target = Math.min(decodedFrames + Math.max(frames, 0), lengthFrames);
+        int page = pages.lastEndingBy(target);
+        if (page >= 0 && pages.granule(page) > decodedFrames) {
+            restartAt(pages.offset(page));
+        }
+        PcmSource.super.skip(target - decodedFrames);
+    }
+
     @Override
     public void close() {
         block.clear();
@@ -118,6 +133,29 @@ final class OggVorbisSource implements PcmSource {
         info.clear();
         stream.clear();
         sync.clear();
+    }
+
+    private void restartAt(int pageOffset) throws IOException {
+        sync.reset();
+        stream.reset();
+        cursor = pageOffset;
+        lastPageRead = false;
+        dsp.synthesis_init(info);
+        block.init(dsp);
+        while (nextPacket()) {
+            if (block.synthesis(packet) == 0) {
+                dsp.synthesis_blockin(block);
+            }
+            int primed;
+            while ((primed = dsp.synthesis_pcmout(pcm, index)) > 0) {
+                dsp.synthesis_read(primed);
+            }
+            if (packet.granulepos >= 0) {
+                decodedFrames = packet.granulepos;
+                return;
+            }
+        }
+        decodedFrames = lengthFrames;
     }
 
     /** Moves to the next packet of the stream, reading pages as needed. False once the stream is over. */
