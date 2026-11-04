@@ -26,6 +26,7 @@ public final class PlayerScreen extends Screen {
     private Box search = new Box(0, 0, 0, 0);
     private Box heading = new Box(0, 0, 0, 0);
     private String query = "";
+    private @Nullable PlaybackBar bar;
 
     PlayerScreen(LibraryStore store, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
@@ -47,6 +48,9 @@ public final class PlayerScreen extends Screen {
                 Math.max(0, content.bottom() - heading.bottom() - 2));
         addRenderableWidget(new Sidebar(layout.sidebar(), font));
         addRenderableWidget(searchField());
+        PlaybackBar playback = new PlaybackBar(layout.bar(), font, store::state, store::dispatch);
+        playback.widgets().forEach(this::addRenderableWidget);
+        bar = playback;
         addRenderableWidget(new TrackList(
                 list,
                 font,
@@ -85,7 +89,14 @@ public final class PlayerScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        PlaybackBar playback = bar;
+        if (playback != null) {
+            playback.update();
+        }
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (playback != null) {
+            playback.draw(graphics, mouseX, mouseY);
+        }
         drawFilters(graphics, mouseX, mouseY);
         drawHeading(graphics);
     }
