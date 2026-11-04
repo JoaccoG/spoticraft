@@ -10,6 +10,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +49,19 @@ class OggVorbisDecoderTest {
 
             assertThat(samples).hasSize(11025);
             assertThat(frequency(samples, 1, 0, 22050)).isCloseTo(440, within(5.0));
+        }
+    }
+
+    @Test
+    void knowsTheLengthBeforeDecoding() throws IOException {
+        for (String name : List.of("tone-440-880.ogg", "tone-440-mono.ogg")) {
+            try (PcmSource source = decoder.decode(fixture(name))) {
+                long length = source.length().orElseThrow();
+
+                assertThat(readAll(source, 1000))
+                        .as(name)
+                        .hasSize((int) length * source.format().channels());
+            }
         }
     }
 
