@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Track;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -9,21 +10,26 @@ import org.jspecify.annotations.Nullable;
  * and never changes it.
  *
  * @param albums every track, grouped by album
- * @param playing the ID of the track that is playing, or null when nothing plays
+ * @param nowPlaying the track that is playing, or null when nothing plays
  */
 public record LibraryState(
-        List<AlbumGroup> albums, @Nullable String playing) {
+        List<AlbumGroup> albums, @Nullable Track nowPlaying) {
     public static final LibraryState EMPTY = new LibraryState(List.of(), null);
 
     public LibraryState {
         albums = List.copyOf(albums);
     }
 
-    LibraryState withAlbums(List<AlbumGroup> albums) {
-        return new LibraryState(albums, playing);
+    /** The ID of the track that is playing, or null when nothing plays. */
+    public @Nullable String playing() {
+        return nowPlaying == null ? null : nowPlaying.id();
     }
 
-    LibraryState withPlaying(@Nullable String playing) {
-        return new LibraryState(albums, playing);
+    LibraryState withAlbums(List<AlbumGroup> albums) {
+        return new LibraryState(albums, nowPlaying);
+    }
+
+    LibraryState withNowPlaying(@Nullable Track nowPlaying) {
+        return new LibraryState(albums, nowPlaying);
     }
 }

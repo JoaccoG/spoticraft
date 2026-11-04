@@ -25,13 +25,15 @@ class TrackRowsTest {
     private static final Tag CALM = new Tag("calm", TagKind.MOOD, "Calm", "Quiet");
     private static final Tag FAVORITES = new Tag("community-favorites", TagKind.COLLECTION, "Favorites", "Loved");
 
+    private static final Track SWEDEN = track("minecraft:music/game/sweden", "Sweden", ALPHA, C418, CALM);
+
     private final LibraryState state = new LibraryState(
             AlbumGroup.of(List.of(
-                    track("minecraft:music/game/sweden", "Sweden", ALPHA, C418, CALM),
+                    SWEDEN,
                     track("minecraft:music/game/key", "Key", ALPHA, C418, CALM),
                     track("minecraft:records/pigstep", "Pigstep", NETHER, LENA, FAVORITES),
                     track("othermod:music/storm", "Storm", null, null))),
-            "minecraft:music/game/sweden");
+            SWEDEN);
 
     @Test
     void putsEachAlbumsTracksUnderItsHeader() {

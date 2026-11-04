@@ -240,7 +240,7 @@ final class TrackList extends AbstractWidget {
         String typed = query.get();
         if (stale || current != shownState || !typed.equals(shownQuery)) {
             boolean searching = !typed.isBlank();
-            LibraryState matching = new LibraryState(SearchFilter.apply(current.albums(), typed), current.playing());
+            LibraryState matching = new LibraryState(SearchFilter.apply(current.albums(), typed), current.nowPlaying());
             rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
             if (!typed.equals(shownQuery)) {
                 scroll = 0;

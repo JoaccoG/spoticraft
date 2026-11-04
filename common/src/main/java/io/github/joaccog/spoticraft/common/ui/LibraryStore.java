@@ -54,9 +54,10 @@ public final class LibraryStore {
         }
     }
 
-    private static LibraryState follow(LibraryState current, PlaybackEvent event) {
+    private LibraryState follow(LibraryState current, PlaybackEvent event) {
         return switch (event) {
-            case PlaybackStarted started -> current.withPlaying(started.trackId());
+            case PlaybackStarted started ->
+                current.withNowPlaying(catalog.track(started.trackId()).orElse(null));
             case PlaybackEnded ended -> stopped(current, ended.trackId());
             case PlaybackFailed failed -> stopped(current, failed.trackId());
         };
@@ -64,6 +65,6 @@ public final class LibraryStore {
 
     /** Clears the playing track, unless another one started meanwhile. */
     private static LibraryState stopped(LibraryState current, String trackId) {
-        return Objects.equals(current.playing(), trackId) ? current.withPlaying(null) : current;
+        return Objects.equals(current.playing(), trackId) ? current.withNowPlaying(null) : current;
     }
 }
