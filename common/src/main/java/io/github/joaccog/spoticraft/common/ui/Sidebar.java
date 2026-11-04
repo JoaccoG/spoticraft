@@ -53,7 +53,13 @@ final class Sidebar extends AbstractWidget {
         Icon.NOTE.draw(graphics, x, y + 1, Theme.ACCENT);
         graphics.text(font, Component.translatable("spoticraft.player.title"), x + 11, y + 1, Theme.TEXT, false);
         y += ROW + SECTION_GAP;
+        int bottom = getY() + height - PADDING;
         for (Line line : lines) {
+            // On a short screen the lines that do not fit are left out instead of spilling past the panel.
+            int needed = line.kind() == Kind.HEADER ? ROW + SECTION_GAP / 2 : ROW;
+            if (y + needed > bottom) {
+                return;
+            }
             if (line.kind() == Kind.HEADER) {
                 y += SECTION_GAP / 2;
                 graphics.text(font, line.label(), x, y, Theme.TEXT_FAINT, false);
