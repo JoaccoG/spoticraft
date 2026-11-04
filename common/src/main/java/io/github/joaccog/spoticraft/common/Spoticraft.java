@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
+import io.github.joaccog.spoticraft.common.ui.LibraryStore;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
@@ -26,13 +27,20 @@ public final class Spoticraft {
     private final EventBus events;
     private final LibraryDatabase library;
     private final HistoryRecorder history;
+    private final LibraryStore libraryScreen;
 
     @Inject
-    Spoticraft(Platform platform, EventBus events, LibraryDatabase library, HistoryRecorder history) {
+    Spoticraft(
+            Platform platform,
+            EventBus events,
+            LibraryDatabase library,
+            HistoryRecorder history,
+            LibraryStore libraryScreen) {
         this.platform = platform;
         this.events = events;
         this.library = library;
         this.history = history;
+        this.libraryScreen = libraryScreen;
     }
 
     public void start() {
@@ -47,6 +55,7 @@ public final class Spoticraft {
         events.subscribe(PlaybackEvent.class, Spoticraft::log);
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
+        libraryScreen.start();
         Runtime.getRuntime()
                 .addShutdownHook(Thread.ofPlatform().name("spoticraft-shutdown").unstarted(this::close));
     }

@@ -1,0 +1,155 @@
+package io.github.joaccog.spoticraft.common.ui;
+
+import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Spoticraft's full-screen player. It draws the current {@link LibraryState} every frame and sends what the player does
+ * to the {@link LibraryStore} as intents (ADR-0005). Closing it returns to the screen it was opened from.
+ */
+public final class PlayerScreen extends Screen {
+    private static final int PADDING = 6;
+    private static final int SEARCH_HEIGHT = 16;
+    private static final int SEARCH_MAX_WIDTH = 220;
+    private static final int HEADING_HEIGHT = 20;
+    private static final float HEADING_SCALE = 1.5f;
+    private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
+
+    private final LibraryStore store;
+    private final @Nullable Screen parent;
+    private PlayerLayout layout = PlayerLayout.of(0, 0);
+    private Box search = new Box(0, 0, 0, 0);
+    private Box heading = new Box(0, 0, 0, 0);
+    private String query = "";
+    private @Nullable PlaybackBar bar;
+
+    PlayerScreen(LibraryStore store, @Nullable Screen parent) {
+        super(Component.translatable("spoticraft.player.title"));
+        this.store = store;
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        layout = PlayerLayout.of(width, height);
+        Box content = layout.main().inset(PADDING);
+        search = new Box(
+                content.x(), content.y(), Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100), SEARCH_HEIGHT);
+        heading = new Box(content.x(), search.bottom() + 6, content.width(), HEADING_HEIGHT);
+        Box list = new Box(
+                content.x(),
+                heading.bottom() + 2,
+                content.width(),
+                Math.max(0, content.bottom() - heading.bottom() - 2));
+        addRenderableWidget(new Sidebar(layout.sidebar(), font));
+        addRenderableWidget(searchField());
+        PlaybackBar playback = new PlaybackBar(layout.bar(), font, store::state, store::dispatch);
+        playback.widgets().forEach(this::addRenderableWidget);
+        bar = playback;
+        addRenderableWidget(new TrackList(
+                list,
+                font,
+                store::state,
+                () -> query,
+                trackId -> store.dispatch(new LibraryIntent.PlayTrack(trackId))));
+    }
+
+    private EditBox searchField() {
+        EditBox field = new EditBox(
+                font,
+                search.x() + 16,
+                search.y() + (SEARCH_HEIGHT - font.lineHeight) / 2 + 1,
+                search.width() - 20,
+                font.lineHeight,
+                Component.translatable("spoticraft.player.search"));
+        field.setBordered(false);
+        field.setMaxLength(64);
+        // The game draws the hint past the field's edge, so it is cut to fit.
+        String hint = Component.translatable("spoticraft.player.search.hint").getString();
+        field.setHint(Component.literal(Paint.fit(font, hint, field.getWidth())));
+        field.setValue(query);
+        field.setResponder(value -> query = value);
+        return field;
+    }
+
+    /** The blurred game, dimmed, with the player's panels over it. Widgets draw on top. */
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.fill(0, 0, width, height, Theme.BACKDROP);
+        panel(graphics, layout.sidebar(), Theme.PANEL);
+        panel(graphics, layout.main(), Theme.PANEL);
+        panel(graphics, layout.bar(), Theme.BAR);
+        panel(graphics, search, Theme.FIELD);
+        Icon.SEARCH.drawCentered(graphics, search.x() + 2, search.y(), 12, search.height(), Theme.TEXT_MUTED);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        PlaybackBar playback = bar;
+        if (playback != null) {
+            playback.update();
+        }
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (playback != null) {
+            playback.draw(graphics, mouseX, mouseY);
+        }
+        drawFilters(graphics, mouseX, mouseY);
+        drawHeading(graphics);
+    }
+
+    /** The kinds of result the search will narrow to. Only "All" works until the library search lands. */
+    private void drawFilters(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        int x = search.right() + 8;
+        int right = layout.main().right() - PADDING;
+        for (String filter : FILTERS) {
+            Component label = Component.translatable("spoticraft.player.filter." + filter);
+            Box chip = new Box(x, search.y() + 1, font.width(label) + 10, SEARCH_HEIGHT - 2);
+            if (chip.right() > right) {
+                return;
+            }
+            boolean on = filter.equals("all");
+            if (on) {
+                graphics.fill(chip.x(), chip.y(), chip.right(), chip.bottom(), Theme.LIGHT);
+            } else {
+                graphics.outline(chip.x(), chip.y(), chip.width(), chip.height(), Theme.BORDER);
+                if (chip.contains(mouseX, mouseY)) {
+                    graphics.setTooltipForNextFrame(
+                            font, Component.translatable("spoticraft.player.soon", label), mouseX, mouseY);
+                }
+            }
+            int textY = chip.y() + (chip.height() - font.lineHeight) / 2 + 1;
+            graphics.text(font, label, chip.x() + 5, textY, on ? Theme.ON_LIGHT : Theme.TEXT_MUTED, false);
+            x = chip.right() + 4;
+        }
+    }
+
+    private void drawHeading(GuiGraphicsExtractor graphics) {
+        Component title = Component.translatable("spoticraft.player.library");
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(heading.x(), heading.y() + 2);
+        graphics.pose().scale(HEADING_SCALE, HEADING_SCALE);
+        graphics.text(font, title, 0, 0, Theme.TEXT, false);
+        graphics.pose().popMatrix();
+        List<AlbumGroup> albums = store.state().albums();
+        int tracks = albums.stream().mapToInt(group -> group.tracks().size()).sum();
+        long releases = albums.stream().filter(group -> group.album() != null).count();
+        Component counts = Component.translatable("spoticraft.player.counts", tracks, releases);
+        int x = heading.x() + (int) (font.width(title) * HEADING_SCALE) + 8;
+        graphics.text(font, counts, x, heading.y() + 6, Theme.TEXT_FAINT, false);
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
+
+    private static void panel(GuiGraphicsExtractor graphics, Box box, int fill) {
+        Paint.panel(graphics, box.x(), box.y(), box.width(), box.height(), fill);
+    }
+}

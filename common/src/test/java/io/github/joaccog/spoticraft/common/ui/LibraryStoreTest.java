@@ -1,0 +1,153 @@
+package io.github.joaccog.spoticraft.common.ui;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.joaccog.spoticraft.api.source.SourceTrack;
+import io.github.joaccog.spoticraft.api.source.TrackSource;
+import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Catalog;
+import io.github.joaccog.spoticraft.core.catalog.Dataset;
+import io.github.joaccog.spoticraft.core.catalog.Placements;
+import io.github.joaccog.spoticraft.core.catalog.Track;
+import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
+import io.github.joaccog.spoticraft.core.playback.AudioFile;
+import io.github.joaccog.spoticraft.core.playback.AudioFormat;
+import io.github.joaccog.spoticraft.core.playback.AudioOutput;
+import io.github.joaccog.spoticraft.core.playback.AudioPipeline;
+import io.github.joaccog.spoticraft.core.playback.DspChain;
+import io.github.joaccog.spoticraft.core.playback.PcmSource;
+import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
+import io.github.joaccog.spoticraft.core.playback.Player;
+import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class LibraryStoreTest {
+    private static final String SWEDEN = "minecraft:music/game/sweden";
+    private static final String CAT = "minecraft:records/cat";
+
+    private final ExecutorEventBus events = new ExecutorEventBus(Runnable::run, (event, failure) -> {
+        throw new AssertionError("A handler failed on " + event, failure);
+    });
+    private final Tracks source = new Tracks(new ArrayList<>(List.of(SWEDEN)));
+    private final Catalog catalog = new Catalog(Set.of(source), events);
+    private final Player player = new Player(catalog, instantPipeline(), new SilentOutput(), events);
+    private final LibraryStore store = new LibraryStore(catalog, player, events);
+
+    @Test
+    void startsFromTheCatalogAsItIs() {
+        catalog.refresh(Dataset.empty(), Placements.none());
+
+        store.start();
+
+        assertThat(titles(store.state())).containsExactly("Sweden");
+        assertThat(store.state().playing()).isNull();
+    }
+
+    @Test
+    void followsTheCatalogWhenItChanges() {
+        store.start();
+        assertThat(store.state().albums()).isEmpty();
+
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+
+        assertThat(titles(store.state())).containsExactly("Cat", "Sweden");
+    }
+
+    @Test
+    void playsAndStopsWhatThePlayerAsksFor() {
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN));
+        assertThat(store.state().playing()).isEqualTo(SWEDEN);
+
+        store.dispatch(new LibraryIntent.Stop());
+        assertThat(store.state().playing()).isNull();
+    }
+
+    @Test
+    void keepsTheNewTrackWhenOneReplacesAnother() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN));
+        store.dispatch(new LibraryIntent.PlayTrack(CAT));
+
+        assertThat(store.state().playing()).isEqualTo(CAT);
+    }
+
+    private static List<String> titles(LibraryState state) {
+        return state.albums().stream()
+                .map(AlbumGroup::tracks)
+                .flatMap(List::stream)
+                .map(Track::title)
+                .toList();
+    }
+
+    /** Opens every track at once on the calling thread, as a second of silence. */
+    private static AudioPipeline instantPipeline() {
+        TrackDecoder silence = new TrackDecoder() {
+            @Override
+            public String format() {
+                return "test";
+            }
+
+            @Override
+            public PcmSource decode(InputStream content) {
+                return new PcmSource() {
+                    private boolean done;
+
+                    @Override
+                    public AudioFormat format() {
+                        return new AudioFormat(8000, 1);
+                    }
+
+                    @Override
+                    public int read(float[] samples, int offset, int length) {
+                        if (done) {
+                            return -1;
+                        }
+                        done = true;
+                        return Math.min(length, 8000);
+                    }
+
+                    @Override
+                    public void close() {}
+                };
+            }
+        };
+        return new AudioPipeline(
+                Set.of(trackId -> Optional.of(new AudioFile("test", new ByteArrayInputStream(new byte[0])))),
+                Set.of(silence),
+                new DspChain(Set.of()),
+                Runnable::run);
+    }
+
+    private static final class SilentOutput implements AudioOutput {
+        @Override
+        public void start(Track track, PlaybackStream stream) {}
+
+        @Override
+        public void stop() {}
+    }
+
+    private record Tracks(List<String> ids) implements TrackSource {
+        @Override
+        public String id() {
+            return "minecraft";
+        }
+
+        @Override
+        public List<SourceTrack> tracks() {
+            return ids.stream().map(SourceTrack::new).toList();
+        }
+    }
+}

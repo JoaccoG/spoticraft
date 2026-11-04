@@ -1,0 +1,70 @@
+package io.github.joaccog.spoticraft.common.ui;
+
+import io.github.joaccog.spoticraft.api.event.EventBus;
+import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Catalog;
+import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
+import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
+import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
+import io.github.joaccog.spoticraft.core.playback.Player;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Keeps the library screen's {@link LibraryState} and carries out its {@link LibraryIntent}s (ADR-0005). It follows
+ * the catalog and the player on the event bus and swaps in a new snapshot on every change, so the render thread
+ * always reads a whole, consistent state.
+ */
+@Singleton
+public final class LibraryStore {
+    private final Catalog catalog;
+    private final Player player;
+    private final EventBus events;
+    private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
+
+    @Inject
+    public LibraryStore(Catalog catalog, Player player, EventBus events) {
+        this.catalog = catalog;
+        this.player = player;
+        this.events = events;
+    }
+
+    /** Starts following the catalog and the player. Call it once. */
+    public void start() {
+        state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks())));
+        events.subscribe(
+                CatalogUpdated.class,
+                updated -> state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))));
+        events.subscribe(PlaybackEvent.class, event -> state.updateAndGet(current -> follow(current, event)));
+    }
+
+    /** The current snapshot. */
+    public LibraryState state() {
+        return state.get();
+    }
+
+    public void dispatch(LibraryIntent intent) {
+        switch (intent) {
+            case LibraryIntent.PlayTrack play -> player.play(play.trackId());
+            case LibraryIntent.Stop stop -> player.stop();
+        }
+    }
+
+    private LibraryState follow(LibraryState current, PlaybackEvent event) {
+        return switch (event) {
+            case PlaybackStarted started ->
+                current.withNowPlaying(catalog.track(started.trackId()).orElse(null));
+            case PlaybackEnded ended -> stopped(current, ended.trackId());
+            case PlaybackFailed failed -> stopped(current, failed.trackId());
+        };
+    }
+
+    /** Clears the playing track, unless another one started meanwhile. */
+    private static LibraryState stopped(LibraryState current, String trackId) {
+        return Objects.equals(current.playing(), trackId) ? current.withNowPlaying(null) : current;
+    }
+}
