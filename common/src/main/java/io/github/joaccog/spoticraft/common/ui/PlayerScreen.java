@@ -69,7 +69,9 @@ public final class PlayerScreen extends Screen {
                 Component.translatable("spoticraft.player.search"));
         field.setBordered(false);
         field.setMaxLength(64);
-        field.setHint(Component.translatable("spoticraft.player.search.hint"));
+        // The game draws the hint past the field's edge, so it is cut to fit.
+        String hint = Component.translatable("spoticraft.player.search.hint").getString();
+        field.setHint(Component.literal(Paint.fit(font, hint, field.getWidth())));
         field.setValue(query);
         field.setResponder(value -> query = value);
         return field;
