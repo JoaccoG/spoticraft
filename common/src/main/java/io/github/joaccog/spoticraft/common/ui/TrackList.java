@@ -6,6 +6,7 @@ import io.github.joaccog.spoticraft.common.ui.TrackRows.TrackRow;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,8 +18,8 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The library's tracks, grouped by album, in a scrolling list that draws only the rows in view (ADR-0005). Clicking an
- * album's header folds its tracks away or brings them back.
+ * The library's tracks, grouped by album, in a scrolling list that draws only the rows in view (ADR-0005). Clicking a
+ * track plays it, and clicking an album's header folds its tracks away or brings them back.
  */
 final class TrackList extends AbstractWidget {
     private static final int HEADER = 14;
@@ -28,6 +29,7 @@ final class TrackList extends AbstractWidget {
 
     private final Font font;
     private final Supplier<LibraryState> state;
+    private final Consumer<String> play;
     private final Set<String> collapsed = new HashSet<>();
     private double scroll;
 
@@ -35,10 +37,14 @@ final class TrackList extends AbstractWidget {
     private TrackRows rows = new TrackRows(List.of());
     private boolean stale = true;
 
-    TrackList(Box box, Font font, Supplier<LibraryState> state) {
+    /**
+     * @param play what to do with the ID of a track the player clicks
+     */
+    TrackList(Box box, Font font, Supplier<LibraryState> state, Consumer<String> play) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
+        this.play = play;
     }
 
     @Override
@@ -181,10 +187,20 @@ final class TrackList extends AbstractWidget {
     @Override
     public void onClick(MouseButtonEvent event, boolean doubleClick) {
         Row row = rowAt(event.y());
-        if (row instanceof AlbumRow album && !collapsed.remove(album.key())) {
-            collapsed.add(album.key());
+        switch (row) {
+            case AlbumRow album -> {
+                if (!collapsed.remove(album.key())) {
+                    collapsed.add(album.key());
+                }
+                stale = true;
+            }
+            case TrackRow track -> {
+                if (!track.playing()) {
+                    play.accept(track.trackId());
+                }
+            }
+            case null -> {}
         }
-        stale = true;
     }
 
     /** The row under a height on the screen, if any. */
