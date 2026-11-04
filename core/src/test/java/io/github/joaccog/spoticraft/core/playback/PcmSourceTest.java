@@ -10,7 +10,22 @@ class PcmSourceTest {
 
     @Test
     void knowsNoLengthByDefault() {
-        assertThat(new RampSource(STEREO, 100).length()).isEmpty();
+        PcmSource silence = new PcmSource() {
+            @Override
+            public AudioFormat format() {
+                return STEREO;
+            }
+
+            @Override
+            public int read(float[] samples, int offset, int length) {
+                return -1;
+            }
+
+            @Override
+            public void close() {}
+        };
+
+        assertThat(silence.length()).isEmpty();
     }
 
     @Test

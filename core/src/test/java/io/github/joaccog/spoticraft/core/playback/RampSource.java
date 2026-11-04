@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.core.playback;
 
 import java.io.IOException;
+import java.util.OptionalLong;
 
 /** Decoded audio whose sample number {@code i} is {@code i}, handed out in small, uneven reads like a real decoder. */
 final class RampSource implements PcmSource {
@@ -24,6 +25,11 @@ final class RampSource implements PcmSource {
     @Override
     public AudioFormat format() {
         return format;
+    }
+
+    @Override
+    public OptionalLong length() {
+        return OptionalLong.of(total / format.channels());
     }
 
     @Override

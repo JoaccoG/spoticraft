@@ -37,15 +37,21 @@ public final class AudioPipeline {
         this.worker = worker;
     }
 
-    /**
-     * Starts decoding a track on an audio thread. The future fails with an {@link IOException} when no locator has the
-     * track's audio, no decoder reads its format, or the decoder cannot read it.
-     */
+    /** Starts decoding a track from its beginning, like {@link #open(String, Duration)}. */
     public CompletableFuture<PlaybackStream> open(String trackId) {
+        return open(trackId, Duration.ZERO);
+    }
+
+    /**
+     * Starts decoding a track on an audio thread, from a position in it. A position past the end opens a stream that
+     * is already over. The future fails with an {@link IOException} when no locator has the track's audio, no decoder
+     * reads its format, or the decoder cannot read it.
+     */
+    public CompletableFuture<PlaybackStream> open(String trackId, Duration from) {
         return CompletableFuture.supplyAsync(
                 () -> {
                     try {
-                        return start(trackId);
+                        return start(trackId, from);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
@@ -53,7 +59,7 @@ public final class AudioPipeline {
                 worker);
     }
 
-    private PlaybackStream start(String trackId) throws IOException {
+    private PlaybackStream start(String trackId, Duration from) throws IOException {
         AudioFile file = locate(trackId);
         TrackDecoder decoder = decoders.get(file.format());
         if (decoder == null) {
@@ -68,11 +74,19 @@ public final class AudioPipeline {
             throw e;
         }
         try {
-            AudioStage.Processor processor = dsp.start(source.format());
-            PlaybackStream stream = new PlaybackStream(trackId, source.format(), PATIENCE);
+            AudioFormat format = source.format();
+            long length = source.length().orElse(-1);
+            long first = format.frames(from.isNegative() ? Duration.ZERO : from);
+            if (length >= 0) {
+                first = Math.min(first, length);
+            }
+            source.skip(first);
+            AudioStage.Processor processor = dsp.start(format);
+            PlaybackStream stream = new PlaybackStream(
+                    trackId, format, format.duration(first), length < 0 ? null : format.duration(length), PATIENCE);
             worker.execute(() -> stream.fill(source, processor));
             return stream;
-        } catch (RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             source.close();
             throw e;
         }
