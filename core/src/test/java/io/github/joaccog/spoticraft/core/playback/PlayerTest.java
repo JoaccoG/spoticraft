@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,6 +73,17 @@ class PlayerTest {
                 .containsExactly(
                         new PlaybackStarted(SWEDEN, "Sweden"),
                         new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.FINISHED));
+    }
+
+    @Test
+    void waitsUntilTheReadAudioIsHeard() {
+        player.play(SWEDEN);
+        worker.runAll();
+
+        output.read();
+
+        assertThat(player.playing()).map(Track::id).contains(SWEDEN);
+        assertThat(published).containsExactly(new PlaybackStarted(SWEDEN, "Sweden"));
     }
 
     @Test
@@ -181,11 +193,14 @@ class PlayerTest {
         private final List<String> started = new ArrayList<>();
         private int stops;
         private @Nullable PlaybackStream stream;
+        private CompletableFuture<Void> heard = new CompletableFuture<>();
 
         @Override
-        public void start(Track track, PlaybackStream stream) {
+        public CompletableFuture<Void> start(Track track, PlaybackStream stream) {
             started.add(track.id());
             this.stream = stream;
+            this.heard = new CompletableFuture<>();
+            return heard;
         }
 
         @Override
@@ -200,9 +215,12 @@ class PlayerTest {
             return stream;
         }
 
-        /** Reads the stream like the sound engine, and returns the problem that stopped it, if any. */
+        /**
+         * Reads the stream like the sound engine, and returns the problem that stopped it, if any. The read samples
+         * are still to be heard.
+         */
         @Nullable
-        String drain() {
+        String read() {
             float[] samples = new float[256];
             try {
                 int read;
@@ -213,6 +231,14 @@ class PlayerTest {
             } catch (IOException e) {
                 return e.getMessage();
             }
+        }
+
+        /** Reads the stream to its end and plays it out. */
+        @Nullable
+        String drain() {
+            String problem = read();
+            heard.complete(null);
+            return problem;
         }
     }
 

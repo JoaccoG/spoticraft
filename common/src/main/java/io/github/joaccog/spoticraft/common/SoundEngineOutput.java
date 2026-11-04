@@ -5,6 +5,7 @@ import io.github.joaccog.spoticraft.core.playback.AudioOutput;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import org.jspecify.annotations.Nullable;
 
@@ -25,7 +26,7 @@ final class SoundEngineOutput implements AudioOutput {
     }
 
     @Override
-    public void start(Track track, PlaybackStream stream) {
+    public CompletableFuture<Void> start(Track track, PlaybackStream stream) {
         Minecraft client = Minecraft.getInstance();
         client.execute(() -> {
             stopPlaying(client);
@@ -34,6 +35,7 @@ final class SoundEngineOutput implements AudioOutput {
             playing = sound;
             client.getSoundManager().play(sound);
         });
+        return stream.whenEnded();
     }
 
     @Override

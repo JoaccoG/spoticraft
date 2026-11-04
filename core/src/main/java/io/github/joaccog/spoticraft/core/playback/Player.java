@@ -7,6 +7,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.UncheckedIOException;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.jspecify.annotations.Nullable;
 
@@ -92,8 +93,9 @@ public final class Player {
             stream.close();
             return;
         }
+        CompletableFuture<Void> heard;
         try {
-            output.start(track, stream);
+            heard = output.start(track, stream);
         } catch (RuntimeException e) {
             stream.close();
             events.publish(new PlaybackFailed(track.id(), describe(e)));
@@ -101,18 +103,25 @@ public final class Player {
         }
         playing = new Playing(track, stream);
         events.publish(new PlaybackStarted(track.id(), track.title()));
-        var _ = stream.whenEnded().whenComplete((ignored, problem) -> ended(current, track, problem));
+        var _ = heard.whenComplete((ignored, problem) -> ended(current, track, stream, problem));
     }
 
-    private synchronized void ended(long current, Track track, @Nullable Throwable problem) {
+    private synchronized void ended(long current, Track track, PlaybackStream stream, @Nullable Throwable problem) {
         if (current != request) {
             return;
         }
         playing = null;
+        Throwable failure = problem == null ? failure(stream) : problem;
         events.publish(
-                problem == null
+                failure == null
                         ? new PlaybackEnded(track.id(), PlaybackEnded.Reason.FINISHED)
-                        : new PlaybackFailed(track.id(), describe(problem)));
+                        : new PlaybackFailed(track.id(), describe(failure)));
+    }
+
+    /** Why the stream could not be read to its end, if it could not. */
+    private static @Nullable Throwable failure(PlaybackStream stream) {
+        CompletableFuture<Void> ended = stream.whenEnded();
+        return ended.isCompletedExceptionally() ? ended.exceptionNow() : null;
     }
 
     private static String describe(@Nullable Throwable failure) {

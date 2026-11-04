@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeEach;
@@ -106,7 +107,9 @@ class PlayerCommandsTest {
 
     private static final class SilentOutput implements AudioOutput {
         @Override
-        public void start(Track track, PlaybackStream stream) {}
+        public CompletableFuture<Void> start(Track track, PlaybackStream stream) {
+            return new CompletableFuture<>();
+        }
 
         @Override
         public void stop() {}
