@@ -29,21 +29,24 @@ final class TrackList extends AbstractWidget {
 
     private final Font font;
     private final Supplier<LibraryState> state;
+    private final Supplier<String> query;
     private final Consumer<String> play;
     private final Set<String> collapsed = new HashSet<>();
     private double scroll;
 
     private @Nullable LibraryState shownState;
+    private String shownQuery = "";
     private TrackRows rows = new TrackRows(List.of());
     private boolean stale = true;
 
     /**
      * @param play what to do with the ID of a track the player clicks
      */
-    TrackList(Box box, Font font, Supplier<LibraryState> state, Consumer<String> play) {
+    TrackList(Box box, Font font, Supplier<LibraryState> state, Supplier<String> query, Consumer<String> play) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
+        this.query = query;
         this.play = play;
     }
 
@@ -67,6 +70,14 @@ final class TrackList extends AbstractWidget {
         }
         graphics.disableScissor();
         drawScrollbar(graphics, list, current.height());
+        if (current.rows().isEmpty() && !shownQuery.isBlank()) {
+            graphics.centeredText(
+                    font,
+                    Component.translatable("spoticraft.player.search.none", shownQuery.strip()),
+                    list.x() + list.width() / 2,
+                    list.y() + 20,
+                    Theme.TEXT_MUTED);
+        }
     }
 
     private void drawHeader(GuiGraphicsExtractor graphics, Columns columns) {
@@ -219,15 +230,23 @@ final class TrackList extends AbstractWidget {
     }
 
     /**
-     * The rows for the current state, rebuilt only when the state or the folded albums change. The store swaps in a
-     * new snapshot on every change, so comparing references tells a change apart without walking the whole library.
+     * The rows for the current state and search, rebuilt only when one of them or the folded albums change. The store
+     * swaps in a new snapshot on every change, so comparing references tells a change apart without walking the whole
+     * library. While searching, every album with a match shows its tracks.
      */
     @SuppressWarnings("ReferenceEquality")
     private TrackRows rows() {
         LibraryState current = state.get();
-        if (stale || current != shownState) {
-            rows = TrackRows.of(current, Set.copyOf(collapsed));
+        String typed = query.get();
+        if (stale || current != shownState || !typed.equals(shownQuery)) {
+            boolean searching = !typed.isBlank();
+            LibraryState matching = new LibraryState(SearchFilter.apply(current.albums(), typed), current.playing());
+            rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
+            if (!typed.equals(shownQuery)) {
+                scroll = 0;
+            }
             shownState = current;
+            shownQuery = typed;
             stale = false;
         }
         return rows;
