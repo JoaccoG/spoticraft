@@ -56,7 +56,7 @@ public final class PlayerScreen extends Screen {
                 font,
                 store::state,
                 () -> query,
-                trackId -> store.dispatch(new LibraryIntent.PlayTrack(trackId))));
+                trackId -> store.dispatch(new LibraryIntent.PlayTrack(trackId, List.of(trackId)))));
     }
 
     private EditBox searchField() {

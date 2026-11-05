@@ -136,7 +136,7 @@ final class PlaybackBar {
                 .map(AlbumGroup::tracks)
                 .flatMap(List::stream)
                 .findFirst()
-                .ifPresent(track -> dispatch.accept(new LibraryIntent.PlayTrack(track.id())));
+                .ifPresent(track -> dispatch.accept(new LibraryIntent.PlayTrack(track.id(), List.of(track.id()))));
     }
 
     private static String detail(Track track) {

@@ -61,8 +61,29 @@ public final class LibraryStore {
 
     public void dispatch(LibraryIntent intent) {
         switch (intent) {
-            case LibraryIntent.PlayTrack play -> player.play(play.trackId());
+            case LibraryIntent.PlayTrack play -> queue.play(play.list(), play.trackId());
             case LibraryIntent.Stop stop -> player.stop();
+            case LibraryIntent.TogglePause toggle -> togglePause();
+            case LibraryIntent.Next next -> queue.next();
+            case LibraryIntent.Previous previous -> queue.previous();
+            case LibraryIntent.Seek seek -> player.seek(seek.position());
+            case LibraryIntent.ToggleShuffle toggle -> {
+                queue.shuffle(!queue.modes().shuffle());
+                state.updateAndGet(current -> current.withModes(queue.modes()));
+            }
+            case LibraryIntent.CycleRepeat cycle -> {
+                queue.repeat(queue.modes().repeat().next());
+                state.updateAndGet(current -> current.withModes(queue.modes()));
+            }
+        }
+    }
+
+    private void togglePause() {
+        boolean paused = player.progress().map(PlaybackProgress::paused).orElse(false);
+        if (paused) {
+            player.resume();
+        } else {
+            player.pause();
         }
     }
 

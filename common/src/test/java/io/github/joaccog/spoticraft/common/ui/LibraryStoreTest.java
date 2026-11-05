@@ -18,6 +18,7 @@ import io.github.joaccog.spoticraft.core.playback.DspChain;
 import io.github.joaccog.spoticraft.core.playback.PcmSource;
 import io.github.joaccog.spoticraft.core.playback.PlayModeStore;
 import io.github.joaccog.spoticraft.core.playback.PlayModes;
+import io.github.joaccog.spoticraft.core.playback.PlaybackProgress;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
@@ -25,6 +26,7 @@ import io.github.joaccog.spoticraft.core.playback.Repeat;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.time.Duration;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,7 +75,7 @@ class LibraryStoreTest {
         catalog.refresh(Dataset.empty(), Placements.none());
         store.start();
 
-        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN));
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
         assertThat(store.state().playing()).isEqualTo(SWEDEN);
 
         store.dispatch(new LibraryIntent.Stop());
@@ -85,15 +87,46 @@ class LibraryStoreTest {
         catalog.refresh(Dataset.empty(), Placements.none());
         store.start();
 
-        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN));
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
         assertThat(store.state().progress()).isNotNull();
         assertThat(store.state().paused()).isFalse();
 
-        player.pause();
+        store.dispatch(new LibraryIntent.TogglePause());
         assertThat(store.state().paused()).isTrue();
 
-        player.resume();
+        store.dispatch(new LibraryIntent.TogglePause());
         assertThat(store.state().paused()).isFalse();
+
+        store.dispatch(new LibraryIntent.Seek(Duration.ofMillis(250)));
+        assertThat(store.state().progress())
+                .extracting(PlaybackProgress::position)
+                .isEqualTo(Duration.ofMillis(250));
+    }
+
+    @Test
+    void goesThroughTheListTheTrackWasChosenFrom() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        queue.start();
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
+        store.dispatch(new LibraryIntent.Next());
+        assertThat(store.state().playing()).isEqualTo(CAT);
+
+        store.dispatch(new LibraryIntent.Previous());
+        assertThat(store.state().playing()).isEqualTo(SWEDEN);
+    }
+
+    @Test
+    void changesTheModesWhenAsked() {
+        store.start();
+
+        store.dispatch(new LibraryIntent.ToggleShuffle());
+        store.dispatch(new LibraryIntent.CycleRepeat());
+        store.dispatch(new LibraryIntent.CycleRepeat());
+
+        assertThat(store.state().modes()).isEqualTo(new PlayModes(true, Repeat.ONE));
     }
 
     @Test
@@ -115,8 +148,8 @@ class LibraryStoreTest {
         catalog.refresh(Dataset.empty(), Placements.none());
         store.start();
 
-        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN));
-        store.dispatch(new LibraryIntent.PlayTrack(CAT));
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
+        store.dispatch(new LibraryIntent.PlayTrack(CAT, List.of(SWEDEN, CAT)));
 
         assertThat(store.state().playing()).isEqualTo(CAT);
     }
