@@ -21,7 +21,8 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class SpoticraftNeoForge {
     public SpoticraftNeoForge(IEventBus modBus) {
         NeoForgeComponent spoticraft = DaggerNeoForgeComponent.create();
-        spoticraft.spoticraft().start();
+        Spoticraft mod = spoticraft.spoticraft();
+        mod.start();
         modBus.addListener((AddClientReloadListenersEvent event) ->
                 event.addListener(CatalogReloader.ID, spoticraft.catalogReloader()));
         PlayerKeys keys = spoticraft.playerKeys();
@@ -29,7 +30,7 @@ public final class SpoticraftNeoForge {
             event.registerCategory(keys.category());
             keys.mappings().forEach(event::register);
         });
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> keys.tick());
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> mod.tick());
         MenuButtons buttons = spoticraft.menuButtons();
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) ->
                 buttons.forScreen(event.getScreen()).ifPresent(event::addListener));
