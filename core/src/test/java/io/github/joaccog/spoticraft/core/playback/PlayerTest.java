@@ -164,6 +164,57 @@ class PlayerTest {
     }
 
     @Test
+    void seeksWithinThePlayingTrack() throws IOException {
+        player.play(SWEDEN);
+        worker.runAll();
+        Duration target = STEREO.duration(300);
+
+        assertThat(player.seek(target)).isTrue();
+        worker.runAll();
+
+        float[] first = new float[2];
+        output.stream().read(first, 0, 2);
+        assertThat(first).containsExactly(600, 601);
+        assertThat(player.progress().orElseThrow().positionAt(clock.instant())).isEqualTo(target);
+        assertThat(published)
+                .containsExactly(new PlaybackStarted(SWEDEN, "Sweden"), new PlaybackSeeked(SWEDEN, target));
+    }
+
+    @Test
+    void seeksAPausedTrackAndLeavesItPaused() {
+        player.play(SWEDEN);
+        worker.runAll();
+        player.pause();
+
+        player.seek(STEREO.duration(300));
+        worker.runAll();
+
+        assertThat(output.started).containsExactly(SWEDEN);
+        assertThat(player.progress().orElseThrow().paused()).isTrue();
+        assertThat(published).endsWith(new PlaybackSeeked(SWEDEN, STEREO.duration(300)));
+
+        player.resume();
+        worker.runAll();
+
+        assertThat(published).endsWith(new PlaybackResumed(SWEDEN, STEREO.duration(300)));
+    }
+
+    @Test
+    void seeksNoFurtherThanTheEnd() {
+        player.play(SWEDEN);
+        worker.runAll();
+
+        player.seek(Duration.ofHours(1));
+
+        assertThat(player.progress().orElseThrow().positionAt(clock.instant())).isEqualTo(STEREO.duration(500));
+    }
+
+    @Test
+    void seeksNothingWithoutATrack() {
+        assertThat(player.seek(Duration.ofSeconds(1))).isFalse();
+    }
+
+    @Test
     void stopsAPausedTrack() {
         player.play(SWEDEN);
         worker.runAll();

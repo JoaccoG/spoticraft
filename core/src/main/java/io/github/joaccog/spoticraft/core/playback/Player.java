@@ -18,8 +18,9 @@ import org.jspecify.annotations.Nullable;
  * Plays one track at a time through the audio pipeline and announces what happens with {@link PlaybackEvent}s and
  * {@link TransportEvent}s. Safe to use from any thread: a later call always wins over a track that is still opening.
  *
- * <p>Pausing lets go of the track's stream and keeps its position, and resuming opens the track again from there. The
- * sound engine reads a few seconds ahead, so letting go stops the sound at once where pausing the engine could not.
+ * <p>Pausing lets go of the track's stream and keeps its position, and resuming opens the track again from there.
+ * Seeking opens it again from the new position. The sound engine reads a few seconds ahead, so letting go of the
+ * stream changes the sound at once where pausing or moving the engine's sound could not.
  */
 @Singleton
 public final class Player {
@@ -104,6 +105,34 @@ public final class Player {
             return false;
         }
         current.paused = false;
+        current.seeking = false;
+        open(current);
+        return true;
+    }
+
+    /**
+     * Moves the track the player holds to a position, no further than its end when its length is known. A paused
+     * track stays paused there, and a playing one opens again from there, so it carries on a moment later.
+     *
+     * @return false when there is no track to move
+     */
+    public synchronized boolean seek(Duration to) {
+        Held current = held;
+        if (current == null) {
+            return false;
+        }
+        Duration length = current.length;
+        Duration target = to.isNegative() ? Duration.ZERO : to;
+        current.position = length == null || target.compareTo(length) < 0 ? target : length;
+        current.since = null;
+        if (current.paused) {
+            if (current.started) {
+                events.publish(new PlaybackSeeked(current.track().id(), current.position));
+            }
+            return true;
+        }
+        silence(current);
+        current.seeking = true;
         open(current);
         return true;
     }
@@ -176,7 +205,11 @@ public final class Player {
         target.length = stream.length().orElse(null);
         target.since = clock.instant();
         if (target.started) {
-            events.publish(new PlaybackResumed(target.track().id(), target.position));
+            String id = target.track().id();
+            events.publish(
+                    target.seeking
+                            ? new PlaybackSeeked(id, target.position)
+                            : new PlaybackResumed(id, target.position));
         } else {
             target.started = true;
             events.publish(
@@ -225,6 +258,8 @@ public final class Player {
         private boolean started;
         /** Whether the listener paused it. */
         private boolean paused;
+        /** Whether it opens again because the listener moved it. */
+        private boolean seeking;
         /** Where the track stood when it started playing, or where it stands while it does not play. */
         private Duration position = Duration.ZERO;
         /** When the track started playing from {@link #position}, or null while it does not play. */
