@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.fabric;
 
 import io.github.joaccog.spoticraft.common.CatalogReloader;
+import io.github.joaccog.spoticraft.common.Spoticraft;
 import io.github.joaccog.spoticraft.common.ui.MenuButtons;
 import io.github.joaccog.spoticraft.common.ui.PlayerKeys;
 import net.fabricmc.api.ClientModInitializer;
@@ -17,11 +18,12 @@ public final class SpoticraftFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FabricComponent spoticraft = DaggerFabricComponent.create();
-        spoticraft.spoticraft().start();
+        Spoticraft mod = spoticraft.spoticraft();
+        mod.start();
         GameMusicHook.use(spoticraft.gameMusic());
         PlayerKeys keys = spoticraft.playerKeys();
         keys.mappings().forEach(KeyMappingHelper::registerKeyMapping);
-        ClientTickEvents.END_CLIENT_TICK.register(client -> keys.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> mod.tick());
         MenuButtons buttons = spoticraft.menuButtons();
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) ->
                 buttons.forScreen(screen).ifPresent(Screens.getWidgets(screen)::add));
