@@ -33,6 +33,7 @@ public final class Spoticraft {
     private final HistoryRecorder history;
     private final LibraryStore libraryScreen;
     private final PlayerKeys keys;
+    private final SoundEngineOutput output;
 
     @Inject
     Spoticraft(
@@ -41,13 +42,15 @@ public final class Spoticraft {
             LibraryDatabase library,
             HistoryRecorder history,
             LibraryStore libraryScreen,
-            PlayerKeys keys) {
+            PlayerKeys keys,
+            SoundEngineOutput output) {
         this.platform = platform;
         this.events = events;
         this.library = library;
         this.history = history;
         this.libraryScreen = libraryScreen;
         this.keys = keys;
+        this.output = output;
     }
 
     public void start() {
@@ -70,6 +73,7 @@ public final class Spoticraft {
     /** Acts on what happened during the client tick that just ended. */
     public void tick() {
         keys.tick();
+        output.tick();
     }
 
     /** Closes the library when the game exits, which folds its write-ahead log into the file. */
