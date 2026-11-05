@@ -1,0 +1,64 @@
+package io.github.joaccog.spoticraft.core.playback;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.IntStream;
+
+/**
+ * The order in which the player goes through a list of tracks, such as the library as it is listed or the results of
+ * a search, and where in it the player is.
+ *
+ * @param tracks the IDs of the list's tracks, as listed
+ * @param order the places in {@code tracks} in the order they play
+ * @param index where in {@code order} the current track is
+ */
+public record PlayOrder(List<String> tracks, List<Integer> order, int index) {
+    public PlayOrder {
+        tracks = List.copyOf(tracks);
+        order = List.copyOf(order);
+        if (order.size() != tracks.size()) {
+            throw new IllegalArgumentException("The order must place each of the " + tracks.size() + " tracks");
+        }
+        if (index < 0 || index >= order.size()) {
+            throw new IllegalArgumentException("No track at " + index + " of " + order.size());
+        }
+    }
+
+    /**
+     * The list as listed, at one of its tracks.
+     *
+     * @throws IllegalArgumentException when the list does not have the track
+     */
+    public static PlayOrder of(List<String> tracks, String trackId) {
+        int index = tracks.indexOf(trackId);
+        if (index < 0) {
+            throw new IllegalArgumentException("The list does not have " + trackId);
+        }
+        return new PlayOrder(tracks, IntStream.range(0, tracks.size()).boxed().toList(), index);
+    }
+
+    /** The ID of the current track. */
+    public String current() {
+        return tracks.get(order.get(index));
+    }
+
+    /** The order at the track after this one, starting over when {@code repeat} asks. Empty after the last. */
+    public Optional<PlayOrder> next(Repeat repeat) {
+        if (index + 1 < order.size()) {
+            return Optional.of(at(index + 1));
+        }
+        return repeat == Repeat.OFF ? Optional.empty() : Optional.of(at(0));
+    }
+
+    /** The order at the track before this one, going round to the last when {@code repeat} asks. Empty at the first. */
+    public Optional<PlayOrder> previous(Repeat repeat) {
+        if (index > 0) {
+            return Optional.of(at(index - 1));
+        }
+        return repeat == Repeat.OFF ? Optional.empty() : Optional.of(at(order.size() - 1));
+    }
+
+    private PlayOrder at(int place) {
+        return new PlayOrder(tracks, order, place);
+    }
+}
