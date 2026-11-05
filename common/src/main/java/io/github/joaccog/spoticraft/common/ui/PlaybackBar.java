@@ -4,6 +4,7 @@ import io.github.joaccog.spoticraft.core.catalog.Album;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
+import io.github.joaccog.spoticraft.core.playback.Repeat;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -16,8 +17,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The playback bar along the bottom of the player: the playing track on the left, the controls in the middle and the
- * queue and volume on the right. The main button plays and stops today. The other controls stay in place, disabled,
- * until the player can pause, seek, follow a queue, shuffle and repeat.
+ * queue and volume on the right. The main button plays and pauses, and the buttons around it shuffle, go back, skip
+ * and repeat. The queue, volume and like buttons stay in place, disabled, until those features land.
  */
 final class PlaybackBar {
     private static final int BUTTON = 14;
@@ -33,6 +34,10 @@ final class PlaybackBar {
     private final Supplier<LibraryState> state;
     private final Consumer<LibraryIntent> dispatch;
     private final IconButton main;
+    private final IconButton shuffle;
+    private final IconButton previous;
+    private final IconButton next;
+    private final IconButton repeat;
     private final List<IconButton> buttons;
     private final Box progress;
     private final int infoWidth;
@@ -49,12 +54,14 @@ final class PlaybackBar {
         int infoRight = progress.x() - 6 - font.width(TIME) - 6;
         this.infoWidth = Math.max(24, infoRight - textX - BUTTON - 4);
         this.main = IconButton.primary(MAIN, Icon.PLAY, label("play"), this::pressMain);
-        List<IconButton> controls = List.of(
-                IconButton.soon(BUTTON, Icon.SHUFFLE, label("shuffle")),
-                IconButton.soon(BUTTON, Icon.PREVIOUS, label("previous")),
-                main,
-                IconButton.soon(BUTTON, Icon.NEXT, label("next")),
-                IconButton.soon(BUTTON, Icon.REPEAT, label("repeat")));
+        this.shuffle = IconButton.plain(
+                BUTTON, Icon.SHUFFLE, label("shuffle.on"), () -> dispatch.accept(new LibraryIntent.ToggleShuffle()));
+        this.previous = IconButton.plain(
+                BUTTON, Icon.PREVIOUS, label("previous"), () -> dispatch.accept(new LibraryIntent.Previous()));
+        this.next = IconButton.plain(BUTTON, Icon.NEXT, label("next"), () -> dispatch.accept(new LibraryIntent.Next()));
+        this.repeat = IconButton.plain(
+                BUTTON, Icon.REPEAT, label("repeat.all"), () -> dispatch.accept(new LibraryIntent.CycleRepeat()));
+        List<IconButton> controls = List.of(shuffle, previous, main, next, repeat);
         int controlsWidth = controls.stream().mapToInt(AbstractWidget::getWidth).sum() + GAP * (controls.size() - 1);
         int x = box.x() + (box.width() - controlsWidth) / 2;
         for (IconButton control : controls) {
@@ -68,18 +75,31 @@ final class PlaybackBar {
         volume.setPosition(box.right() - 8 - BUTTON, middle);
         queue.setPosition(volume.getX() - GAP - BUTTON, middle);
         like.setPosition(textX + infoWidth + 2, middle);
-        this.buttons =
-                List.of(controls.get(0), controls.get(1), main, controls.get(3), controls.get(4), queue, volume, like);
+        this.buttons = List.of(shuffle, previous, main, next, repeat, queue, volume, like);
     }
 
     List<IconButton> widgets() {
         return buttons;
     }
 
-    /** Shows the main button as play or stop. Call it before the buttons draw. */
+    /** Shows the buttons as the current state asks. Call it before the buttons draw. */
     void update() {
-        boolean playing = state.get().nowPlaying() != null;
-        main.show(playing ? Icon.STOP : Icon.PLAY, label(playing ? "stop" : "play"));
+        LibraryState current = state.get();
+        boolean holding = current.nowPlaying() != null;
+        boolean playing = holding && !current.paused();
+        main.show(playing ? Icon.PAUSE : Icon.PLAY, label(playing ? "pause" : "play"));
+        previous.active = holding;
+        next.active = holding;
+        boolean shuffled = current.modes().shuffle();
+        shuffle.setToggled(shuffled);
+        shuffle.show(Icon.SHUFFLE, label(shuffled ? "shuffle.off" : "shuffle.on"));
+        Repeat mode = current.modes().repeat();
+        repeat.setToggled(mode != Repeat.OFF);
+        switch (mode) {
+            case OFF -> repeat.show(Icon.REPEAT, label("repeat.all"));
+            case ALL -> repeat.show(Icon.REPEAT, label("repeat.one"));
+            case ONE -> repeat.show(Icon.REPEAT_ONE, label("repeat.off"));
+        }
     }
 
     /** Draws the playing track and the progress bar. */
@@ -126,17 +146,21 @@ final class PlaybackBar {
         }
     }
 
+    /** Pauses or resumes the track, and with none plays the library from its first track. */
     private void pressMain() {
         LibraryState current = state.get();
         if (current.nowPlaying() != null) {
-            dispatch.accept(new LibraryIntent.Stop());
+            dispatch.accept(new LibraryIntent.TogglePause());
             return;
         }
-        current.albums().stream()
+        List<String> library = current.albums().stream()
                 .map(AlbumGroup::tracks)
                 .flatMap(List::stream)
-                .findFirst()
-                .ifPresent(track -> dispatch.accept(new LibraryIntent.PlayTrack(track.id(), List.of(track.id()))));
+                .map(Track::id)
+                .toList();
+        if (!library.isEmpty()) {
+            dispatch.accept(new LibraryIntent.PlayTrack(library.getFirst(), library));
+        }
     }
 
     private static String detail(Track track) {
