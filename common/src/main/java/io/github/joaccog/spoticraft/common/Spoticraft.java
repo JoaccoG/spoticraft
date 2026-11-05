@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.common.ui.LibraryStore;
+import io.github.joaccog.spoticraft.common.ui.PlayerKeys;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
@@ -16,7 +17,10 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Loader-independent entry point. Each loader builds its component and calls {@link #start()} once. */
+/**
+ * Loader-independent entry point. Each loader builds its component, calls {@link #start()} once and {@link #tick()} at
+ * the end of every client tick.
+ */
 @Singleton
 public final class Spoticraft {
     public static final String MOD_ID = "spoticraft";
@@ -28,6 +32,7 @@ public final class Spoticraft {
     private final LibraryDatabase library;
     private final HistoryRecorder history;
     private final LibraryStore libraryScreen;
+    private final PlayerKeys keys;
 
     @Inject
     Spoticraft(
@@ -35,12 +40,14 @@ public final class Spoticraft {
             EventBus events,
             LibraryDatabase library,
             HistoryRecorder history,
-            LibraryStore libraryScreen) {
+            LibraryStore libraryScreen,
+            PlayerKeys keys) {
         this.platform = platform;
         this.events = events;
         this.library = library;
         this.history = history;
         this.libraryScreen = libraryScreen;
+        this.keys = keys;
     }
 
     public void start() {
@@ -58,6 +65,11 @@ public final class Spoticraft {
         libraryScreen.start();
         Runtime.getRuntime()
                 .addShutdownHook(Thread.ofPlatform().name("spoticraft-shutdown").unstarted(this::close));
+    }
+
+    /** Acts on what happened during the client tick that just ended. */
+    public void tick() {
+        keys.tick();
     }
 
     /** Closes the library when the game exits, which folds its write-ahead log into the file. */

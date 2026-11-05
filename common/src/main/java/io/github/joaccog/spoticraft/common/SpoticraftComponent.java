@@ -26,7 +26,7 @@ public interface SpoticraftComponent {
     /** Opens the player from the key and the menu buttons each loader adds. */
     PlayerScreens playerScreens();
 
-    /** The keys each loader registers and ticks. */
+    /** The keys each loader registers. */
     PlayerKeys playerKeys();
 
     /** The button each loader adds to the title screen and the pause menu. */
