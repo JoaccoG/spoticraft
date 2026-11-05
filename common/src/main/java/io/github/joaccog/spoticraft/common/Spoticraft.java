@@ -9,6 +9,7 @@ import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
+import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -31,6 +32,7 @@ public final class Spoticraft {
     private final EventBus events;
     private final LibraryDatabase library;
     private final HistoryRecorder history;
+    private final PlayerQueue queue;
     private final LibraryStore libraryScreen;
     private final PlayerKeys keys;
     private final SoundEngineOutput output;
@@ -41,6 +43,7 @@ public final class Spoticraft {
             EventBus events,
             LibraryDatabase library,
             HistoryRecorder history,
+            PlayerQueue queue,
             LibraryStore libraryScreen,
             PlayerKeys keys,
             SoundEngineOutput output) {
@@ -48,6 +51,7 @@ public final class Spoticraft {
         this.events = events;
         this.library = library;
         this.history = history;
+        this.queue = queue;
         this.libraryScreen = libraryScreen;
         this.keys = keys;
         this.output = output;
@@ -65,6 +69,7 @@ public final class Spoticraft {
         events.subscribe(PlaybackEvent.class, Spoticraft::log);
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
+        queue.start();
         libraryScreen.start();
         Runtime.getRuntime()
                 .addShutdownHook(Thread.ofPlatform().name("spoticraft-shutdown").unstarted(this::close));

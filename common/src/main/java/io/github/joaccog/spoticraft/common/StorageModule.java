@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.common;
 import dagger.Binds;
 import dagger.Module;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
+import io.github.joaccog.spoticraft.core.playback.PlayModeStore;
 import io.github.joaccog.spoticraft.infra.insights.SqliteListeningHistory;
 import io.github.joaccog.spoticraft.infra.storage.DataDirectory;
 import java.time.InstantSource;
@@ -18,4 +19,7 @@ public interface StorageModule {
 
     @Binds
     InstantSource clock(SystemClock clock);
+
+    @Binds
+    PlayModeStore playModes(SettingsPlayModes modes);
 }
