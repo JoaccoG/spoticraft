@@ -12,6 +12,9 @@ import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +33,7 @@ class PlayerTest {
     private static final String SILENT = "minecraft:music/game/silent";
     private static final String BROKEN = "minecraft:music/game/broken";
     private static final AudioFormat STEREO = new AudioFormat(44100, 2);
+    private static final Instant START = Instant.parse("2026-11-04T23:00:00Z");
 
     private final ManualExecutor worker = new ManualExecutor();
     private final ExecutorEventBus events = new ExecutorEventBus(Runnable::run, (event, failure) -> {
@@ -43,7 +47,8 @@ class PlayerTest {
             Set.of(new RampDecoder("ramp", -1), new RampDecoder("broken", 500)),
             new DspChain(Set.of()),
             worker);
-    private final Player player = new Player(catalog, pipeline, output, events);
+    private final FakeClock clock = new FakeClock();
+    private final Player player = new Player(catalog, pipeline, output, events, clock);
 
     @BeforeEach
     void setUp() {
@@ -59,6 +64,40 @@ class PlayerTest {
         assertThat(output.started).containsExactly(SWEDEN);
         assertThat(player.playing()).map(Track::id).contains(SWEDEN);
         assertThat(published).containsExactly(new PlaybackStarted(SWEDEN, "Sweden"));
+    }
+
+    @Test
+    void tellsWhereItStandsInTheTrack() {
+        player.play(SWEDEN);
+        worker.runAll();
+        clock.advance(Duration.ofMillis(5));
+
+        PlaybackProgress progress = player.progress().orElseThrow();
+
+        assertThat(progress.trackId()).isEqualTo(SWEDEN);
+        assertThat(progress.playing()).isTrue();
+        assertThat(progress.length()).isEqualTo(STEREO.duration(500));
+        assertThat(progress.positionAt(clock.instant())).isEqualTo(Duration.ofMillis(5));
+        assertThat(progress.positionAt(clock.instant().plusSeconds(60)))
+                .as("never past the end")
+                .isEqualTo(STEREO.duration(500));
+    }
+
+    @Test
+    void standsStillAtTheStartWhileTheTrackOpens() {
+        player.play(SWEDEN);
+        clock.advance(Duration.ofSeconds(1));
+
+        PlaybackProgress progress = player.progress().orElseThrow();
+
+        assertThat(progress.playing()).isFalse();
+        assertThat(progress.positionAt(clock.instant())).isZero();
+        assertThat(player.playing()).map(Track::id).contains(SWEDEN);
+    }
+
+    @Test
+    void holdsNoProgressWithoutATrack() {
+        assertThat(player.progress()).isEmpty();
     }
 
     @Test
@@ -161,6 +200,20 @@ class PlayerTest {
 
     private static AudioFile file(String trackId) {
         return new AudioFile(trackId.equals(BROKEN) ? "broken" : "ramp", new ByteArrayInputStream(new byte[0]));
+    }
+
+    /** A clock that moves only when the test moves it. */
+    private static final class FakeClock implements InstantSource {
+        private Instant now = START;
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
     }
 
     /** Runs tasks only when the test asks, so it decides what happens while a track opens. */

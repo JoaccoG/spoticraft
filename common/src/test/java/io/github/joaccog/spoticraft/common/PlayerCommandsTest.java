@@ -17,6 +17,7 @@ import io.github.joaccog.spoticraft.core.playback.AudioPipeline;
 import io.github.joaccog.spoticraft.core.playback.DspChain;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import io.github.joaccog.spoticraft.core.playback.Player;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +39,7 @@ class PlayerCommandsTest {
     private final AudioPipeline pipeline =
             new AudioPipeline(Set.of(trackId -> Optional.empty()), Set.of(), new DspChain(Set.of()), task -> {});
 
-    private final Player player = new Player(catalog, pipeline, new SilentOutput(), events);
+    private final Player player = new Player(catalog, pipeline, new SilentOutput(), events, InstantSource.system());
     private final CommandDispatcher<Source> dispatcher = new CommandDispatcher<>();
     private final Source source = new Source();
 

@@ -21,6 +21,7 @@ import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +38,8 @@ class LibraryStoreTest {
     });
     private final Tracks source = new Tracks(new ArrayList<>(List.of(SWEDEN)));
     private final Catalog catalog = new Catalog(Set.of(source), events);
-    private final Player player = new Player(catalog, instantPipeline(), new SilentOutput(), events);
+    private final Player player =
+            new Player(catalog, instantPipeline(), new SilentOutput(), events, InstantSource.system());
     private final LibraryStore store = new LibraryStore(catalog, player, events);
 
     @Test
