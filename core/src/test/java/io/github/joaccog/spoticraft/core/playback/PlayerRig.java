@@ -27,7 +27,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A {@link Player} over test doubles: tracks whose audio is a short stereo ramp, an audio thread and a clock that move
  * only when the test asks, and an output that plays nothing. The track whose ID ends in {@code silent} has no audio,
- * and the one that ends in {@code broken} breaks halfway. Everything the player announces lands in {@link #published}.
+ * the one that ends in {@code broken} breaks halfway, and the decoder of the one that ends in {@code unknown} cannot
+ * tell its length, so its position goes on with the clock. Everything the player announces lands in {@link #published}.
  */
 final class PlayerRig {
     static final AudioFormat STEREO = new AudioFormat(44100, 2);
@@ -47,7 +48,10 @@ final class PlayerRig {
         catalog = new Catalog(Set.of(new Tracks(List.of(trackIds))), events);
         AudioPipeline pipeline = new AudioPipeline(
                 Set.of(trackId -> trackId.endsWith("silent") ? Optional.empty() : Optional.of(file(trackId))),
-                Set.of(new RampDecoder("ramp", -1), new RampDecoder("broken", 500)),
+                Set.of(
+                        new RampDecoder("ramp", -1, true),
+                        new RampDecoder("broken", 500, true),
+                        new RampDecoder("unknown", -1, false)),
                 new DspChain(Set.of()),
                 worker);
         player = new Player(catalog, pipeline, output, events, clock);
@@ -57,7 +61,8 @@ final class PlayerRig {
     }
 
     private static AudioFile file(String trackId) {
-        return new AudioFile(trackId.endsWith("broken") ? "broken" : "ramp", new ByteArrayInputStream(new byte[0]));
+        String format = trackId.endsWith("broken") ? "broken" : trackId.endsWith("unknown") ? "unknown" : "ramp";
+        return new AudioFile(format, new ByteArrayInputStream(new byte[0]));
     }
 
     /** A clock that moves only when the test moves it. */
@@ -91,11 +96,32 @@ final class PlayerRig {
         }
     }
 
-    /** Decodes every file of its format to a short ramp, which fails at {@code failAt} unless it is negative. */
-    private record RampDecoder(String format, int failAt) implements TrackDecoder {
+    /**
+     * Decodes every file of its format to a short ramp, which fails at {@code failAt} unless it is negative, and which
+     * tells its length when {@code knowsLength}.
+     */
+    private record RampDecoder(String format, int failAt, boolean knowsLength) implements TrackDecoder {
         @Override
         public PcmSource decode(InputStream content) {
-            return new RampSource(STEREO, 1000, failAt);
+            RampSource ramp = new RampSource(STEREO, 1000, failAt);
+            return knowsLength
+                    ? ramp
+                    : new PcmSource() {
+                        @Override
+                        public AudioFormat format() {
+                            return ramp.format();
+                        }
+
+                        @Override
+                        public int read(float[] samples, int offset, int length) throws IOException {
+                            return ramp.read(samples, offset, length);
+                        }
+
+                        @Override
+                        public void close() {
+                            ramp.close();
+                        }
+                    };
         }
     }
 
