@@ -1,7 +1,10 @@
 package io.github.joaccog.spoticraft.core.playback;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.random.RandomGenerator;
 import java.util.stream.IntStream;
 
 /**
@@ -56,6 +59,26 @@ public record PlayOrder(List<String> tracks, List<Integer> order, int index) {
             return Optional.of(at(index - 1));
         }
         return repeat == Repeat.OFF ? Optional.empty() : Optional.of(at(order.size() - 1));
+    }
+
+    /**
+     * The same list in a random order that starts at the current track, so the track playing keeps playing and the
+     * rest follow it shuffled.
+     */
+    public PlayOrder shuffled(RandomGenerator random) {
+        int current = order.get(index);
+        List<Integer> rest = new ArrayList<>(IntStream.range(0, tracks.size())
+                .filter(place -> place != current)
+                .boxed()
+                .toList());
+        Collections.shuffle(rest, random);
+        rest.addFirst(current);
+        return new PlayOrder(tracks, rest, 0);
+    }
+
+    /** The same list as listed, at the current track. */
+    public PlayOrder unshuffled() {
+        return new PlayOrder(tracks, IntStream.range(0, tracks.size()).boxed().toList(), order.get(index));
     }
 
     private PlayOrder at(int place) {
