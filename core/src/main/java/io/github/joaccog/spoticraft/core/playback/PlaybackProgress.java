@@ -12,12 +12,14 @@ import org.jspecify.annotations.Nullable;
  * @param position where the track stood at {@code since}, or where it stands while it does not play
  * @param since when the track started playing from {@code position}, or null while it does not play
  * @param length how long the track lasts, or null until its decoder tells
+ * @param paused whether the listener paused the track
  */
 public record PlaybackProgress(
         String trackId,
         Duration position,
         @Nullable Instant since,
-        @Nullable Duration length) {
+        @Nullable Duration length,
+        boolean paused) {
     /** Whether the track is playing, as opposed to opening or paused. */
     public boolean playing() {
         return since != null;

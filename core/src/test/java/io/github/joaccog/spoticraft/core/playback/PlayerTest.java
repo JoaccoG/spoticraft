@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.core.playback;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.joaccog.spoticraft.api.event.Event;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
 import io.github.joaccog.spoticraft.core.catalog.Catalog;
@@ -39,7 +40,7 @@ class PlayerTest {
     private final ExecutorEventBus events = new ExecutorEventBus(Runnable::run, (event, failure) -> {
         throw new AssertionError("A handler failed on " + event, failure);
     });
-    private final List<PlaybackEvent> published = new ArrayList<>();
+    private final List<Event> published = new ArrayList<>();
     private final FakeOutput output = new FakeOutput();
     private final Catalog catalog = new Catalog(Set.of(new Tracks(List.of(SWEDEN, CAT, SILENT, BROKEN))), events);
     private final AudioPipeline pipeline = new AudioPipeline(
@@ -54,6 +55,7 @@ class PlayerTest {
     void setUp() {
         catalog.refresh(Dataset.empty(), Placements.none());
         events.subscribe(PlaybackEvent.class, Runnable::run, published::add);
+        events.subscribe(TransportEvent.class, Runnable::run, published::add);
     }
 
     @Test
@@ -98,6 +100,79 @@ class PlayerTest {
     @Test
     void holdsNoProgressWithoutATrack() {
         assertThat(player.progress()).isEmpty();
+    }
+
+    @Test
+    void pausesWhereTheTrackIs() throws IOException {
+        player.play(SWEDEN);
+        worker.runAll();
+        PlaybackStream stream = output.stream();
+        clock.advance(Duration.ofMillis(4));
+
+        assertThat(player.pause()).isTrue();
+        clock.advance(Duration.ofSeconds(30));
+
+        PlaybackProgress progress = player.progress().orElseThrow();
+        assertThat(progress.paused()).isTrue();
+        assertThat(progress.playing()).isFalse();
+        assertThat(progress.positionAt(clock.instant())).isEqualTo(Duration.ofMillis(4));
+        assertThat(stream.read(new float[2], 0, 2)).as("the stream is let go").isEqualTo(-1);
+        assertThat(output.stops).isEqualTo(1);
+        assertThat(player.playing()).as("still held").map(Track::id).contains(SWEDEN);
+        assertThat(published).endsWith(new PlaybackPaused(SWEDEN, Duration.ofMillis(4)));
+        assertThat(player.pause()).as("already paused").isFalse();
+    }
+
+    @Test
+    void resumesFromWhereItPaused() throws IOException {
+        player.play(SWEDEN);
+        worker.runAll();
+        clock.advance(Duration.ofMillis(4));
+        player.pause();
+
+        assertThat(player.resume()).isTrue();
+        worker.runAll();
+
+        Duration resumedAt = STEREO.duration(STEREO.frames(Duration.ofMillis(4)));
+        float[] first = new float[2];
+        output.stream().read(first, 0, 2);
+        assertThat(first).containsExactly(352, 353);
+        assertThat(output.started).containsExactly(SWEDEN, SWEDEN);
+        assertThat(player.progress().orElseThrow().playing()).isTrue();
+        assertThat(published)
+                .containsExactly(
+                        new PlaybackStarted(SWEDEN, "Sweden"),
+                        new PlaybackPaused(SWEDEN, Duration.ofMillis(4)),
+                        new PlaybackResumed(SWEDEN, resumedAt));
+        assertThat(player.resume()).as("already playing").isFalse();
+    }
+
+    @Test
+    void startsAPausedTrackThatHadNotOpenedYetOnResume() {
+        player.play(SWEDEN);
+        player.pause();
+        worker.runAll();
+
+        assertThat(output.started).isEmpty();
+        assertThat(published).isEmpty();
+
+        player.resume();
+        worker.runAll();
+
+        assertThat(output.started).containsExactly(SWEDEN);
+        assertThat(published).containsExactly(new PlaybackStarted(SWEDEN, "Sweden"));
+    }
+
+    @Test
+    void stopsAPausedTrack() {
+        player.play(SWEDEN);
+        worker.runAll();
+        player.pause();
+
+        assertThat(player.stop()).isTrue();
+
+        assertThat(player.playing()).isEmpty();
+        assertThat(published).endsWith(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.STOPPED));
     }
 
     @Test

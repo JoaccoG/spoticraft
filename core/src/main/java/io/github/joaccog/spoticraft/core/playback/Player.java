@@ -15,8 +15,11 @@ import java.util.concurrent.CompletionException;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Plays one track at a time through the audio pipeline and announces what happens with {@link PlaybackEvent}s. Safe to
- * use from any thread: a later call always wins over a track that is still opening.
+ * Plays one track at a time through the audio pipeline and announces what happens with {@link PlaybackEvent}s and
+ * {@link TransportEvent}s. Safe to use from any thread: a later call always wins over a track that is still opening.
+ *
+ * <p>Pausing lets go of the track's stream and keeps its position, and resuming opens the track again from there. The
+ * sound engine reads a few seconds ahead, so letting go stops the sound at once where pausing the engine could not.
  */
 @Singleton
 public final class Player {
@@ -70,6 +73,41 @@ public final class Player {
         return wasPlaying;
     }
 
+    /**
+     * Pauses the track the player holds. It keeps its place, and the game's music stays quiet while it waits.
+     *
+     * @return false when there is no track to pause
+     */
+    public synchronized boolean pause() {
+        Held current = held;
+        if (current == null || current.paused) {
+            return false;
+        }
+        current.position = current.positionAt(clock.instant());
+        current.since = null;
+        current.paused = true;
+        silence(current);
+        if (current.started) {
+            events.publish(new PlaybackPaused(current.track().id(), current.position));
+        }
+        return true;
+    }
+
+    /**
+     * Plays the paused track again from where it stopped. It opens again first, so it resumes a moment later.
+     *
+     * @return false when no track is paused
+     */
+    public synchronized boolean resume() {
+        Held current = held;
+        if (current == null || !current.paused) {
+            return false;
+        }
+        current.paused = false;
+        open(current);
+        return true;
+    }
+
     /** The track the player holds, if any. */
     public synchronized Optional<Track> playing() {
         return Optional.ofNullable(held).map(Held::track);
@@ -80,8 +118,8 @@ public final class Player {
         Held current = held;
         return current == null
                 ? Optional.empty()
-                : Optional.of(
-                        new PlaybackProgress(current.track().id(), current.position, current.since, current.length));
+                : Optional.of(new PlaybackProgress(
+                        current.track().id(), current.position, current.since, current.length, current.paused));
     }
 
     private void open(Held target) {
@@ -137,7 +175,9 @@ public final class Player {
         target.position = stream.start();
         target.length = stream.length().orElse(null);
         target.since = clock.instant();
-        if (!target.started) {
+        if (target.started) {
+            events.publish(new PlaybackResumed(target.track().id(), target.position));
+        } else {
             target.started = true;
             events.publish(
                     new PlaybackStarted(target.track().id(), target.track().title()));
@@ -183,6 +223,8 @@ public final class Player {
         private final Track track;
         /** Whether the track has started, so it was announced. */
         private boolean started;
+        /** Whether the listener paused it. */
+        private boolean paused;
         /** Where the track stood when it started playing, or where it stands while it does not play. */
         private Duration position = Duration.ZERO;
         /** When the track started playing from {@link #position}, or null while it does not play. */
@@ -198,6 +240,12 @@ public final class Player {
 
         Track track() {
             return track;
+        }
+
+        Duration positionAt(Instant now) {
+            Instant start = since;
+            Duration moved = start == null ? position : position.plus(Duration.between(start, now));
+            return length == null || moved.compareTo(length) < 0 ? moved : length;
         }
     }
 }
