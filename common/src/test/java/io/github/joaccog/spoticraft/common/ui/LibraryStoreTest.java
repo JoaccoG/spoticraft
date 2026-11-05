@@ -16,8 +16,12 @@ import io.github.joaccog.spoticraft.core.playback.AudioOutput;
 import io.github.joaccog.spoticraft.core.playback.AudioPipeline;
 import io.github.joaccog.spoticraft.core.playback.DspChain;
 import io.github.joaccog.spoticraft.core.playback.PcmSource;
+import io.github.joaccog.spoticraft.core.playback.PlayModeStore;
+import io.github.joaccog.spoticraft.core.playback.PlayModes;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import io.github.joaccog.spoticraft.core.playback.Player;
+import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
+import io.github.joaccog.spoticraft.core.playback.Repeat;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -40,7 +44,8 @@ class LibraryStoreTest {
     private final Catalog catalog = new Catalog(Set.of(source), events);
     private final Player player =
             new Player(catalog, instantPipeline(), new SilentOutput(), events, InstantSource.system());
-    private final LibraryStore store = new LibraryStore(catalog, player, events);
+    private final PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), new SavedModes());
+    private final LibraryStore store = new LibraryStore(catalog, player, queue, events);
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -73,6 +78,35 @@ class LibraryStoreTest {
 
         store.dispatch(new LibraryIntent.Stop());
         assertThat(store.state().playing()).isNull();
+    }
+
+    @Test
+    void followsWhereThePlayerStandsInTheTrack() {
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN));
+        assertThat(store.state().progress()).isNotNull();
+        assertThat(store.state().paused()).isFalse();
+
+        player.pause();
+        assertThat(store.state().paused()).isTrue();
+
+        player.resume();
+        assertThat(store.state().paused()).isFalse();
+    }
+
+    @Test
+    void startsWithTheSavedModes() {
+        SavedModes saved = new SavedModes();
+        saved.save(new PlayModes(true, Repeat.ALL));
+        PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved);
+        queue.start();
+        LibraryStore store = new LibraryStore(catalog, player, queue, events);
+
+        store.start();
+
+        assertThat(store.state().modes()).isEqualTo(new PlayModes(true, Repeat.ALL));
     }
 
     @Test
@@ -153,6 +187,20 @@ class LibraryStoreTest {
         @Override
         public List<SourceTrack> tracks() {
             return ids.stream().map(SourceTrack::new).toList();
+        }
+    }
+
+    private static final class SavedModes implements PlayModeStore {
+        private PlayModes modes = PlayModes.DEFAULT;
+
+        @Override
+        public PlayModes load() {
+            return modes;
+        }
+
+        @Override
+        public void save(PlayModes modes) {
+            this.modes = modes;
         }
     }
 }

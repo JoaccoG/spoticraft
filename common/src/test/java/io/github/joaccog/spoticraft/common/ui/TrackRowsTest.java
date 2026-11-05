@@ -27,13 +27,13 @@ class TrackRowsTest {
 
     private static final Track SWEDEN = track("minecraft:music/game/sweden", "Sweden", ALPHA, C418, CALM);
 
-    private final LibraryState state = new LibraryState(
-            AlbumGroup.of(List.of(
+    private final LibraryState state = LibraryState.EMPTY
+            .withAlbums(AlbumGroup.of(List.of(
                     SWEDEN,
                     track("minecraft:music/game/key", "Key", ALPHA, C418, CALM),
                     track("minecraft:records/pigstep", "Pigstep", NETHER, LENA, FAVORITES),
-                    track("othermod:music/storm", "Storm", null, null))),
-            SWEDEN);
+                    track("othermod:music/storm", "Storm", null, null))))
+            .withNowPlaying(SWEDEN, null);
 
     @Test
     void putsEachAlbumsTracksUnderItsHeader() {
@@ -79,7 +79,7 @@ class TrackRowsTest {
         for (int i = 0; i < 10_000; i++) {
             many.add(track("othermod:music/track_" + i, "Track " + i, ALPHA, C418));
         }
-        TrackRows rows = TrackRows.of(new LibraryState(AlbumGroup.of(many), null), Set.of());
+        TrackRows rows = TrackRows.of(LibraryState.EMPTY.withAlbums(AlbumGroup.of(many)), Set.of());
 
         List<Row> visible = rows.between(14 * 5000, 14 * 5000 + 200);
 

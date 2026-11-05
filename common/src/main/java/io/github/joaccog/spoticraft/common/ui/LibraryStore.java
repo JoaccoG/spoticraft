@@ -7,39 +7,51 @@ import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackProgress;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
 import io.github.joaccog.spoticraft.core.playback.Player;
+import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
+import io.github.joaccog.spoticraft.core.playback.TransportEvent;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Keeps the library screen's {@link LibraryState} and carries out its {@link LibraryIntent}s (ADR-0005). It follows
  * the catalog and the player on the event bus and swaps in a new snapshot on every change, so the render thread
- * always reads a whole, consistent state.
+ * always reads a whole, consistent state. Between changes the screen works out the position from the progress.
  */
 @Singleton
 public final class LibraryStore {
     private final Catalog catalog;
     private final Player player;
+    private final PlayerQueue queue;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
     @Inject
-    public LibraryStore(Catalog catalog, Player player, EventBus events) {
+    public LibraryStore(Catalog catalog, Player player, PlayerQueue queue, EventBus events) {
         this.catalog = catalog;
         this.player = player;
+        this.queue = queue;
         this.events = events;
     }
 
     /** Starts following the catalog and the player. Call it once. */
     public void start() {
-        state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks())));
+        state.updateAndGet(
+                current -> current.withAlbums(AlbumGroup.of(catalog.tracks())).withModes(queue.modes()));
         events.subscribe(
                 CatalogUpdated.class,
                 updated -> state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))));
         events.subscribe(PlaybackEvent.class, event -> state.updateAndGet(current -> follow(current, event)));
+        events.subscribe(
+                TransportEvent.class,
+                event -> state.updateAndGet(current -> Objects.equals(current.playing(), event.trackId())
+                        ? current.withProgress(progress(event.trackId()))
+                        : current));
     }
 
     /** The current snapshot. */
@@ -57,14 +69,21 @@ public final class LibraryStore {
     private LibraryState follow(LibraryState current, PlaybackEvent event) {
         return switch (event) {
             case PlaybackStarted started ->
-                current.withNowPlaying(catalog.track(started.trackId()).orElse(null));
+                current.withNowPlaying(catalog.track(started.trackId()).orElse(null), progress(started.trackId()));
             case PlaybackEnded ended -> stopped(current, ended.trackId());
             case PlaybackFailed failed -> stopped(current, failed.trackId());
         };
     }
 
+    /** Where the player stands in a track, unless it has moved on to another one meanwhile. */
+    private @Nullable PlaybackProgress progress(String trackId) {
+        return player.progress()
+                .filter(progress -> progress.trackId().equals(trackId))
+                .orElse(null);
+    }
+
     /** Clears the playing track, unless another one started meanwhile. */
     private static LibraryState stopped(LibraryState current, String trackId) {
-        return Objects.equals(current.playing(), trackId) ? current.withNowPlaying(null) : current;
+        return Objects.equals(current.playing(), trackId) ? current.withNowPlaying(null, null) : current;
     }
 }
