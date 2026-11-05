@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.core.playback;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,7 +18,8 @@ class PlayerQueueTest {
     private static final List<String> LIST = List.of(KEY, SWEDEN, CAT);
 
     private final PlayerRig rig = new PlayerRig(KEY, SWEDEN, CAT, WARD, LONG);
-    private final PlayerQueue queue = new PlayerQueue(rig.player, rig.events, rig.clock, new Random(3));
+    private final SavedModes saved = new SavedModes();
+    private final PlayerQueue queue = new PlayerQueue(rig.player, rig.events, rig.clock, saved, new Random(3));
 
     @BeforeEach
     void start() {
@@ -163,7 +165,27 @@ class PlayerQueueTest {
         rig.worker.runAll();
 
         assertThat(rig.output.started).containsExactly(KEY, SWEDEN);
-        assertThat(queue.shuffle()).isFalse();
+        assertThat(queue.modes().shuffle()).isFalse();
+    }
+
+    @Test
+    void takesBackTheSavedModes() {
+        SavedModes earlier = new SavedModes();
+        earlier.modes = new PlayModes(true, Repeat.ONE);
+        PlayerQueue later = new PlayerQueue(rig.player, rig.events, rig.clock, earlier, new Random(3));
+
+        later.start();
+
+        assertThat(later.modes()).isEqualTo(new PlayModes(true, Repeat.ONE));
+    }
+
+    @Test
+    void savesTheModesWhenTheyChange() {
+        queue.shuffle(true);
+        queue.repeat(Repeat.ALL);
+        queue.repeat(Repeat.ALL);
+
+        assertThat(saved.saves).containsExactly(new PlayModes(true, Repeat.OFF), new PlayModes(true, Repeat.ALL));
     }
 
     @Test
@@ -175,5 +197,21 @@ class PlayerQueueTest {
         rig.worker.runAll();
 
         assertThat(rig.output.started).containsExactly(WARD);
+    }
+
+    private static final class SavedModes implements PlayModeStore {
+        private final List<PlayModes> saves = new ArrayList<>();
+        private PlayModes modes = PlayModes.DEFAULT;
+
+        @Override
+        public PlayModes load() {
+            return modes;
+        }
+
+        @Override
+        public void save(PlayModes modes) {
+            saves.add(modes);
+            this.modes = modes;
+        }
     }
 }

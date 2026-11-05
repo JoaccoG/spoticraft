@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Plays a list of tracks one after another through the {@link Player}: the list the listener chose a track from, in
- * order or shuffled, and repeated as they ask. Safe to use from any thread.
+ * order or shuffled, and repeated as they ask. The modes are kept for the next game. Safe to use from any thread.
  */
 @Singleton
 public final class PlayerQueue {
@@ -22,28 +22,33 @@ public final class PlayerQueue {
     private final Player player;
     private final EventBus events;
     private final InstantSource clock;
+    private final PlayModeStore store;
     private final RandomGenerator random;
 
     /** Where the player is in the list it goes through, or null when it goes through none. */
     private @Nullable PlayOrder order;
 
-    private boolean shuffle;
-    private Repeat repeat = Repeat.OFF;
+    private PlayModes modes = PlayModes.DEFAULT;
 
     @Inject
-    public PlayerQueue(Player player, EventBus events, InstantSource clock) {
-        this(player, events, clock, RandomGenerator.getDefault());
+    public PlayerQueue(Player player, EventBus events, InstantSource clock, PlayModeStore store) {
+        this(player, events, clock, store, RandomGenerator.getDefault());
     }
 
-    PlayerQueue(Player player, EventBus events, InstantSource clock, RandomGenerator random) {
+    PlayerQueue(Player player, EventBus events, InstantSource clock, PlayModeStore store, RandomGenerator random) {
         this.player = player;
         this.events = events;
         this.clock = clock;
+        this.store = store;
         this.random = random;
     }
 
-    /** Starts following the player, to go on to the next track when one ends. Call it once. */
+    /** Takes back the saved modes and starts following the player, to go on when a track ends. Call it once. */
     public void start() {
+        PlayModes saved = store.load();
+        synchronized (this) {
+            modes = saved;
+        }
         events.subscribe(PlaybackEnded.class, this::ended);
     }
 
@@ -55,7 +60,7 @@ public final class PlayerQueue {
      */
     public synchronized boolean play(List<String> tracks, String trackId) {
         PlayOrder chosen = PlayOrder.of(tracks.contains(trackId) ? tracks : List.of(trackId), trackId);
-        return playAt(shuffle ? chosen.shuffled(random) : chosen);
+        return playAt(modes.shuffle() ? chosen.shuffled(random) : chosen);
     }
 
     /**
@@ -65,7 +70,7 @@ public final class PlayerQueue {
      */
     public synchronized boolean next() {
         PlayOrder current = order;
-        return current != null && current.next(repeat).map(this::playAt).orElse(false);
+        return current != null && current.next(modes.repeat()).map(this::playAt).orElse(false);
     }
 
     /**
@@ -83,33 +88,36 @@ public final class PlayerQueue {
         if (current == null || progress.get().positionAt(clock.instant()).compareTo(RESTART_AFTER) > 0) {
             return player.seek(Duration.ZERO);
         }
-        Optional<PlayOrder> before = current.previous(repeat);
+        Optional<PlayOrder> before = current.previous(modes.repeat());
         return before.isPresent() ? playAt(before.get()) : player.seek(Duration.ZERO);
     }
 
-    /** Whether the list plays shuffled. */
-    public synchronized boolean shuffle() {
-        return shuffle;
+    /** How the player goes through the list. */
+    public synchronized PlayModes modes() {
+        return modes;
     }
 
     /**
      * Shuffles the rest of the list after the playing track, or puts it back as listed. The playing track goes on.
      */
     public synchronized void shuffle(boolean on) {
-        shuffle = on;
+        change(modes.withShuffle(on));
         PlayOrder current = order;
         if (current != null) {
             order = on ? current.shuffled(random) : current.unshuffled();
         }
     }
 
-    /** What the player does at the end of a track or of the list. */
-    public synchronized Repeat repeat() {
-        return repeat;
+    /** Sets what the player does at the end of a track or of the list. */
+    public synchronized void repeat(Repeat mode) {
+        change(modes.withRepeat(mode));
     }
 
-    public synchronized void repeat(Repeat mode) {
-        repeat = mode;
+    private void change(PlayModes changed) {
+        if (!changed.equals(modes)) {
+            modes = changed;
+            store.save(changed);
+        }
     }
 
     private boolean playAt(PlayOrder next) {
@@ -125,10 +133,10 @@ public final class PlayerQueue {
                 || !ended.trackId().equals(current.current())) {
             return;
         }
-        if (repeat == Repeat.ONE) {
+        if (modes.repeat() == Repeat.ONE) {
             player.play(current.current());
             return;
         }
-        current.next(repeat).ifPresent(this::playAt);
+        current.next(modes.repeat()).ifPresent(this::playAt);
     }
 }
