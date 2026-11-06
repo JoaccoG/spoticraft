@@ -113,6 +113,21 @@ public final class PlayerQueue {
     }
 
     /**
+     * Moves a queued track to another place in the queue, shifting the tracks in between.
+     *
+     * @param from where the track is, from 0
+     * @param to where it goes, as a place in the queue once it is out of the way
+     * @return false when that track is no longer there or the place is past the end
+     */
+    public synchronized boolean move(int from, int to, String trackId) {
+        if (!queuedAt(from, trackId) || to < 0 || to >= queued.size()) {
+            return false;
+        }
+        queued.add(to, queued.remove(from));
+        return true;
+    }
+
+    /**
      * Starts the track over once it has played for a few seconds, and otherwise plays the track before it: for a
      * queued track, the list's track it came after. The first track of a list that does not repeat starts over.
      *
