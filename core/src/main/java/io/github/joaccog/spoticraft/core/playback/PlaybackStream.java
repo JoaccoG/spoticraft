@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -30,6 +31,8 @@ public final class PlaybackStream implements Closeable {
 
     private final String trackId;
     private final AudioFormat format;
+    private final Duration start;
+    private final @Nullable Duration length;
     private final Duration patience;
     private final BlockingQueue<float[]> chunks = new ArrayBlockingQueue<>(BUFFERED_CHUNKS);
     private final CompletableFuture<Void> ended = new CompletableFuture<>();
@@ -41,11 +44,15 @@ public final class PlaybackStream implements Closeable {
     private boolean drained;
 
     /**
+     * @param start where in the track the stream starts
+     * @param length how long the whole track lasts, or null when its decoder cannot tell
      * @param patience how long a read waits for the audio thread before it gives up on the track
      */
-    PlaybackStream(String trackId, AudioFormat format, Duration patience) {
+    PlaybackStream(String trackId, AudioFormat format, Duration start, @Nullable Duration length, Duration patience) {
         this.trackId = trackId;
         this.format = format;
+        this.start = start;
+        this.length = length;
         this.patience = patience;
     }
 
@@ -55,6 +62,16 @@ public final class PlaybackStream implements Closeable {
 
     public AudioFormat format() {
         return format;
+    }
+
+    /** Where in the track the stream starts. */
+    public Duration start() {
+        return start;
+    }
+
+    /** How long the whole track lasts, when its decoder can tell. */
+    public Optional<Duration> length() {
+        return Optional.ofNullable(length);
     }
 
     /**

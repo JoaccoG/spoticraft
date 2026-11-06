@@ -2,12 +2,18 @@ package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.common.ui.LibraryStore;
+import io.github.joaccog.spoticraft.common.ui.PlayerKeys;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackPaused;
+import io.github.joaccog.spoticraft.core.playback.PlaybackResumed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackSeeked;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
+import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
+import io.github.joaccog.spoticraft.core.playback.TransportEvent;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -16,7 +22,10 @@ import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Loader-independent entry point. Each loader builds its component and calls {@link #start()} once. */
+/**
+ * Loader-independent entry point. Each loader builds its component, calls {@link #start()} once and {@link #tick()} at
+ * the end of every client tick.
+ */
 @Singleton
 public final class Spoticraft {
     public static final String MOD_ID = "spoticraft";
@@ -27,7 +36,10 @@ public final class Spoticraft {
     private final EventBus events;
     private final LibraryDatabase library;
     private final HistoryRecorder history;
+    private final PlayerQueue queue;
     private final LibraryStore libraryScreen;
+    private final PlayerKeys keys;
+    private final SoundEngineOutput output;
 
     @Inject
     Spoticraft(
@@ -35,12 +47,18 @@ public final class Spoticraft {
             EventBus events,
             LibraryDatabase library,
             HistoryRecorder history,
-            LibraryStore libraryScreen) {
+            PlayerQueue queue,
+            LibraryStore libraryScreen,
+            PlayerKeys keys,
+            SoundEngineOutput output) {
         this.platform = platform;
         this.events = events;
         this.library = library;
         this.history = history;
+        this.queue = queue;
         this.libraryScreen = libraryScreen;
+        this.keys = keys;
+        this.output = output;
     }
 
     public void start() {
@@ -53,11 +71,19 @@ public final class Spoticraft {
                         updated.curatedCount(),
                         updated.placedCount()));
         events.subscribe(PlaybackEvent.class, Spoticraft::log);
+        events.subscribe(TransportEvent.class, Spoticraft::log);
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
+        queue.start();
         libraryScreen.start();
         Runtime.getRuntime()
                 .addShutdownHook(Thread.ofPlatform().name("spoticraft-shutdown").unstarted(this::close));
+    }
+
+    /** Acts on what happened during the client tick that just ended. */
+    public void tick() {
+        keys.tick();
+        output.tick();
     }
 
     /** Closes the library when the game exits, which folds its write-ahead log into the file. */
@@ -79,5 +105,14 @@ public final class Spoticraft {
                         ended.reason().name().toLowerCase(Locale.ROOT));
             case PlaybackFailed failed -> LOGGER.warn("Could not play {}: {}", failed.trackId(), failed.problem());
         }
+    }
+
+    private static void log(TransportEvent event) {
+        String action = switch (event) {
+            case PlaybackPaused paused -> "Paused";
+            case PlaybackResumed resumed -> "Resumed";
+            case PlaybackSeeked seeked -> "Moved";
+        };
+        LOGGER.info("{} {} at {} ms", action, event.trackId(), event.position().toMillis());
     }
 }

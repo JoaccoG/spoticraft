@@ -68,7 +68,8 @@ class PlaybackStreamTest {
     @Test
     void stopsTheAudioThreadAndReadsNothingOnceClosed() throws Exception {
         RampSource source = new RampSource(STEREO, Integer.MAX_VALUE - 1);
-        PlaybackStream stream = new PlaybackStream("minecraft:music/game/sweden", STEREO, Duration.ofSeconds(5));
+        PlaybackStream stream =
+                new PlaybackStream("minecraft:music/game/sweden", STEREO, Duration.ZERO, null, Duration.ofSeconds(5));
         CompletableFuture<Void> filling = CompletableFuture.runAsync(() -> stream.fill(source, UNCHANGED));
         assertThat(stream.read(new float[8], 0, 8)).isEqualTo(8);
 
@@ -82,7 +83,8 @@ class PlaybackStreamTest {
 
     @Test
     void givesUpWhenTheAudioThreadFallsBehind() {
-        PlaybackStream stream = new PlaybackStream("minecraft:music/game/sweden", STEREO, Duration.ofMillis(50));
+        PlaybackStream stream =
+                new PlaybackStream("minecraft:music/game/sweden", STEREO, Duration.ZERO, null, Duration.ofMillis(50));
 
         assertThatThrownBy(() -> stream.read(new float[8], 0, 8))
                 .isInstanceOf(IOException.class)
@@ -91,8 +93,8 @@ class PlaybackStreamTest {
     }
 
     private static PlaybackStream filling(PcmSource source, AudioStage.Processor dsp) {
-        PlaybackStream stream =
-                new PlaybackStream("minecraft:music/game/sweden", source.format(), Duration.ofSeconds(5));
+        PlaybackStream stream = new PlaybackStream(
+                "minecraft:music/game/sweden", source.format(), Duration.ZERO, null, Duration.ofSeconds(5));
         Thread.ofPlatform().daemon().start(() -> stream.fill(source, dsp));
         return stream;
     }

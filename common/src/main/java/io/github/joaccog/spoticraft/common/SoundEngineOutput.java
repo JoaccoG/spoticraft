@@ -5,19 +5,26 @@ import io.github.joaccog.spoticraft.core.playback.AudioOutput;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.SoundManager;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Plays streams through the game's sound engine, on the client's main thread as the engine requires. Starting a track
  * also stops the game's own music, so the two never play over each other.
+ *
+ * <p>The engine reads a stream a few seconds ahead of what it plays, so a track is over only once the engine lets go of
+ * its sound. The entry point asks about that on every client tick.
  */
 @Singleton
 final class SoundEngineOutput implements AudioOutput {
     private final PipelineSounds sounds;
 
     /** The sound playing now. Only the main thread touches it. */
-    private @Nullable PipelineSound playing;
+    private @Nullable Playing playing;
 
     @Inject
     SoundEngineOutput(PipelineSounds sounds) {
@@ -25,15 +32,21 @@ final class SoundEngineOutput implements AudioOutput {
     }
 
     @Override
-    public void start(Track track, PlaybackStream stream) {
+    public CompletableFuture<Void> start(Track track, PlaybackStream stream) {
+        CompletableFuture<Void> heard = new CompletableFuture<>();
         Minecraft client = Minecraft.getInstance();
         client.execute(() -> {
             stopPlaying(client);
             client.getMusicManager().stopPlaying();
             PipelineSound sound = sounds.create(stream);
-            playing = sound;
-            client.getSoundManager().play(sound);
+            if (client.getSoundManager().play(sound) == SoundEngine.PlayResult.NOT_STARTED) {
+                stream.close();
+                heard.completeExceptionally(new IOException("The sound engine did not start the track"));
+                return;
+            }
+            playing = new Playing(sound, heard);
         });
+        return heard;
     }
 
     @Override
@@ -42,11 +55,25 @@ final class SoundEngineOutput implements AudioOutput {
         client.execute(() -> stopPlaying(client));
     }
 
-    private void stopPlaying(Minecraft client) {
-        PipelineSound sound = playing;
-        if (sound != null) {
+    /** Notices when the engine has played the sound out. Runs on the main thread once per client tick. */
+    void tick() {
+        Playing current = playing;
+        SoundManager manager = Minecraft.getInstance().getSoundManager();
+        if (current != null && !manager.isActive(current.sound())) {
             playing = null;
-            client.getSoundManager().stop(sound);
+            current.heard().complete(null);
         }
     }
+
+    private void stopPlaying(Minecraft client) {
+        Playing current = playing;
+        if (current != null) {
+            playing = null;
+            client.getSoundManager().stop(current.sound());
+            current.heard().complete(null);
+        }
+    }
+
+    /** A sound in the engine, and what completes once it has played out. */
+    private record Playing(PipelineSound sound, CompletableFuture<Void> heard) {}
 }

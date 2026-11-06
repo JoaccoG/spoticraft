@@ -21,6 +21,8 @@ public final class OggVorbisDecoder implements TrackDecoder {
 
     @Override
     public PcmSource decode(InputStream content) throws IOException {
-        return new OggVorbisSource(content);
+        try (content) {
+            return new OggVorbisSource(content.readAllBytes());
+        }
     }
 }

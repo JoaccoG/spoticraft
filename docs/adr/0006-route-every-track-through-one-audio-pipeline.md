@@ -75,7 +75,17 @@ and maintain.
   music while the moment has none, so each loader reports no music for the moment: NeoForge through
   `SelectMusicEvent`, and Fabric through a mixin on `Minecraft.getSituationalMusic`.
 - **Ogg Vorbis.** Every sound file of the game is Ogg Vorbis. Spoticraft decodes it with JOrbis, the
-  library the game ships, so the jar carries no copy of it.
+  library the game ships, so the jar carries no copy of it. The decoder keeps the file in memory, a few
+  megabytes, so it knows the track's length from the last page and jumps close to a position by the
+  page headers alone.
+- **Pause and seek.** The sound engine reads a stream about four seconds ahead of what plays, so a
+  change made to the stream would be heard seconds late. Pausing lets go of the stream and keeps the
+  position, and resuming or seeking opens the track again from that position, which takes a moment.
+  Pausing the sound in the engine instead would need an accessor into its private channels on each
+  loader.
+- **The end of a track.** For the same reason, a track is over once the engine lets go of its sound,
+  a few seconds after its last sample was read. Spoticraft asks the engine about it on every client
+  tick, and only then goes on to the next track.
 
 ## Open follow-ups
 

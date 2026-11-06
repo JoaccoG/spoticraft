@@ -17,10 +17,12 @@ import io.github.joaccog.spoticraft.core.playback.AudioPipeline;
 import io.github.joaccog.spoticraft.core.playback.DspChain;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import io.github.joaccog.spoticraft.core.playback.Player;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +39,7 @@ class PlayerCommandsTest {
     private final AudioPipeline pipeline =
             new AudioPipeline(Set.of(trackId -> Optional.empty()), Set.of(), new DspChain(Set.of()), task -> {});
 
-    private final Player player = new Player(catalog, pipeline, new SilentOutput(), events);
+    private final Player player = new Player(catalog, pipeline, new SilentOutput(), events, InstantSource.system());
     private final CommandDispatcher<Source> dispatcher = new CommandDispatcher<>();
     private final Source source = new Source();
 
@@ -106,7 +108,9 @@ class PlayerCommandsTest {
 
     private static final class SilentOutput implements AudioOutput {
         @Override
-        public void start(Track track, PlaybackStream stream) {}
+        public CompletableFuture<Void> start(Track track, PlaybackStream stream) {
+            return new CompletableFuture<>();
+        }
 
         @Override
         public void stop() {}

@@ -6,6 +6,9 @@ import io.github.joaccog.spoticraft.api.event.Event;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackPaused;
+import io.github.joaccog.spoticraft.core.playback.PlaybackResumed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackSeeked;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
 import java.io.IOException;
 import java.time.Duration;
@@ -65,6 +68,34 @@ class HistoryRecorderTest {
 
         assertThat(history.listens)
                 .containsExactly(new Listen(SWEDEN, START, Duration.ofSeconds(12), Listen.Outcome.FAILED));
+    }
+
+    @Test
+    void leavesThePausedTimeOutOfTheListen() {
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        clock.advance(Duration.ofSeconds(10));
+        publish(new PlaybackPaused(SWEDEN, Duration.ofSeconds(10)));
+        clock.advance(Duration.ofMinutes(3));
+        publish(new PlaybackResumed(SWEDEN, Duration.ofSeconds(10)));
+        clock.advance(Duration.ofSeconds(5));
+        publish(new PlaybackSeeked(SWEDEN, Duration.ofSeconds(90)));
+        clock.advance(Duration.ofSeconds(20));
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.FINISHED));
+
+        assertThat(history.listens)
+                .containsExactly(new Listen(SWEDEN, START, Duration.ofSeconds(35), Listen.Outcome.FINISHED));
+    }
+
+    @Test
+    void endsAListenThatWasStoppedWhilePaused() {
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        clock.advance(Duration.ofSeconds(10));
+        publish(new PlaybackPaused(SWEDEN, Duration.ofSeconds(10)));
+        clock.advance(Duration.ofMinutes(3));
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.STOPPED));
+
+        assertThat(history.listens)
+                .containsExactly(new Listen(SWEDEN, START, Duration.ofSeconds(10), Listen.Outcome.STOPPED));
     }
 
     @Test

@@ -1,0 +1,217 @@
+package io.github.joaccog.spoticraft.core.playback;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class PlayerQueueTest {
+    private static final String KEY = "minecraft:music/game/key";
+    private static final String SWEDEN = "minecraft:music/game/sweden";
+    private static final String CAT = "minecraft:records/cat";
+    private static final String WARD = "minecraft:records/ward";
+    private static final String LONG = "othermod:music/unknown";
+    private static final List<String> LIST = List.of(KEY, SWEDEN, CAT);
+
+    private final PlayerRig rig = new PlayerRig(KEY, SWEDEN, CAT, WARD, LONG);
+    private final SavedModes saved = new SavedModes();
+    private final PlayerQueue queue = new PlayerQueue(rig.player, rig.events, rig.clock, saved, new Random(3));
+
+    @BeforeEach
+    void start() {
+        queue.start();
+    }
+
+    @Test
+    void goesOnToTheNextTrackOfTheListWhenOneEnds() {
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, CAT);
+    }
+
+    @Test
+    void stopsAfterTheLastTrackWithoutRepeat() {
+        queue.play(LIST, CAT);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT);
+        assertThat(rig.player.playing()).isEmpty();
+    }
+
+    @Test
+    void startsTheListOverWhenRepeatingIt() {
+        queue.repeat(Repeat.ALL);
+        queue.play(LIST, CAT);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT, KEY);
+    }
+
+    @Test
+    void playsTheSameTrackAgainWhenRepeatingOne() {
+        queue.repeat(Repeat.ONE);
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, SWEDEN);
+    }
+
+    @Test
+    void leavesATrackStoppedByHandStopped() {
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+
+        rig.player.stop();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN);
+    }
+
+    @Test
+    void skipsToTheNextTrack() {
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+
+        assertThat(queue.next()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, CAT);
+        assertThat(queue.next()).as("the last track").isFalse();
+    }
+
+    @Test
+    void goesBackToTheTrackBeforeInItsFirstSeconds() {
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+        rig.clock.advance(Duration.ofSeconds(2));
+
+        assertThat(queue.previous()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, KEY);
+    }
+
+    @Test
+    void startsTheTrackOverLaterOn() {
+        queue.play(List.of(KEY, LONG), LONG);
+        rig.worker.runAll();
+        rig.clock.advance(Duration.ofSeconds(5));
+
+        assertThat(queue.previous()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(LONG, LONG);
+        assertThat(rig.published).endsWith(new PlaybackSeeked(LONG, Duration.ZERO));
+    }
+
+    @Test
+    void startsTheFirstTrackOverWithoutRepeat() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+
+        assertThat(queue.previous()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, KEY);
+        assertThat(rig.published).endsWith(new PlaybackSeeked(KEY, Duration.ZERO));
+    }
+
+    @Test
+    void doesNothingOnPreviousWhenNothingPlays() {
+        assertThat(queue.previous()).isFalse();
+        assertThat(queue.next()).isFalse();
+    }
+
+    @Test
+    void playsEveryTrackOnceWhenShuffled() {
+        queue.shuffle(true);
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+
+        for (int i = 0; i < LIST.size(); i++) {
+            rig.output.drain();
+            rig.worker.runAll();
+        }
+
+        assertThat(rig.output.started).first().isEqualTo(SWEDEN);
+        assertThat(rig.output.started).containsExactlyInAnyOrderElementsOf(LIST);
+    }
+
+    @Test
+    void putsTheListBackInOrderWhenShuffleTurnsOff() {
+        queue.shuffle(true);
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+
+        queue.shuffle(false);
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, SWEDEN);
+        assertThat(queue.modes().shuffle()).isFalse();
+    }
+
+    @Test
+    void takesBackTheSavedModes() {
+        SavedModes earlier = new SavedModes();
+        earlier.modes = new PlayModes(true, Repeat.ONE);
+        PlayerQueue later = new PlayerQueue(rig.player, rig.events, rig.clock, earlier, new Random(3));
+
+        later.start();
+
+        assertThat(later.modes()).isEqualTo(new PlayModes(true, Repeat.ONE));
+    }
+
+    @Test
+    void savesTheModesWhenTheyChange() {
+        queue.shuffle(true);
+        queue.repeat(Repeat.ALL);
+        queue.repeat(Repeat.ALL);
+
+        assertThat(saved.saves).containsExactly(new PlayModes(true, Repeat.OFF), new PlayModes(true, Repeat.ALL));
+    }
+
+    @Test
+    void playsATrackOutsideItsListAlone() {
+        queue.play(LIST, WARD);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(WARD);
+    }
+
+    private static final class SavedModes implements PlayModeStore {
+        private final List<PlayModes> saves = new ArrayList<>();
+        private PlayModes modes = PlayModes.DEFAULT;
+
+        @Override
+        public PlayModes load() {
+            return modes;
+        }
+
+        @Override
+        public void save(PlayModes modes) {
+            saves.add(modes);
+            this.modes = modes;
+        }
+    }
+}

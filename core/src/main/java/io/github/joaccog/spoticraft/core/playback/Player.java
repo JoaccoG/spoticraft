@@ -6,13 +6,21 @@ import io.github.joaccog.spoticraft.core.catalog.Track;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.UncheckedIOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.InstantSource;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Plays one track at a time through the audio pipeline and announces what happens with {@link PlaybackEvent}s. Safe to
- * use from any thread: a later call always wins over a track that is still opening.
+ * Plays one track at a time through the audio pipeline and announces what happens with {@link PlaybackEvent}s and
+ * {@link TransportEvent}s. Safe to use from any thread: a later call always wins over a track that is still opening.
+ *
+ * <p>Pausing lets go of the track's stream and keeps its position, and resuming opens the track again from there.
+ * Seeking opens it again from the new position. The sound engine reads a few seconds ahead, so letting go of the
+ * stream changes the sound at once where pausing or moving the engine's sound could not.
  */
 @Singleton
 public final class Player {
@@ -20,18 +28,21 @@ public final class Player {
     private final AudioPipeline pipeline;
     private final AudioOutput output;
     private final EventBus events;
+    private final InstantSource clock;
 
-    /** Counts every play and stop, so a track that finishes opening late knows it was replaced. */
+    /** Counts every stream the player opens or lets go of, so a stream that opens late knows it was replaced. */
     private long request;
 
-    private @Nullable Playing playing;
+    /** The track the player holds, or null when it holds none. */
+    private @Nullable Held held;
 
     @Inject
-    public Player(Catalog catalog, AudioPipeline pipeline, AudioOutput output, EventBus events) {
+    public Player(Catalog catalog, AudioPipeline pipeline, AudioOutput output, EventBus events, InstantSource clock) {
         this.catalog = catalog;
         this.pipeline = pipeline;
         this.output = output;
         this.events = events;
+        this.clock = clock;
     }
 
     /**
@@ -45,9 +56,10 @@ public final class Player {
         if (track.isEmpty()) {
             return false;
         }
-        long current = replace();
-        // The handlers deal with every outcome themselves, so the future they return carries nothing.
-        var _ = pipeline.open(trackId).whenComplete((stream, failure) -> opened(current, track.get(), stream, failure));
+        letGo();
+        Held next = new Held(track.get());
+        held = next;
+        open(next);
         return true;
     }
 
@@ -57,62 +69,176 @@ public final class Player {
      * @return false when nothing was playing
      */
     public synchronized boolean stop() {
-        boolean wasPlaying = playing != null;
-        replace();
+        boolean wasPlaying = held != null;
+        letGo();
         return wasPlaying;
     }
 
-    /** The track that is playing, if any. */
-    public synchronized Optional<Track> playing() {
-        return Optional.ofNullable(playing).map(Playing::track);
+    /**
+     * Pauses the track the player holds. It keeps its place, and the game's music stays quiet while it waits.
+     *
+     * @return false when there is no track to pause
+     */
+    public synchronized boolean pause() {
+        Held current = held;
+        if (current == null || current.paused) {
+            return false;
+        }
+        current.position = current.positionAt(clock.instant());
+        current.since = null;
+        current.paused = true;
+        silence(current);
+        if (current.started) {
+            events.publish(new PlaybackPaused(current.track().id(), current.position));
+        }
+        return true;
     }
 
-    /** Starts a new request and stops the current track. The count goes up first, so the stopped track's end is ignored. */
-    private long replace() {
-        long current = ++request;
-        Playing previous = playing;
-        playing = null;
-        if (previous != null) {
-            output.stop();
-            previous.stream().close();
-            events.publish(new PlaybackEnded(previous.track().id(), PlaybackEnded.Reason.STOPPED));
+    /**
+     * Plays the paused track again from where it stopped. It opens again first, so it resumes a moment later.
+     *
+     * @return false when no track is paused
+     */
+    public synchronized boolean resume() {
+        Held current = held;
+        if (current == null || !current.paused) {
+            return false;
         }
-        return current;
+        current.paused = false;
+        current.seeking = false;
+        open(current);
+        return true;
+    }
+
+    /**
+     * Moves the track the player holds to a position, no further than its end when its length is known. A paused
+     * track stays paused there, and a playing one opens again from there, so it carries on a moment later.
+     *
+     * @return false when there is no track to move
+     */
+    public synchronized boolean seek(Duration to) {
+        Held current = held;
+        if (current == null) {
+            return false;
+        }
+        Duration length = current.length;
+        Duration target = to.isNegative() ? Duration.ZERO : to;
+        current.position = length == null || target.compareTo(length) < 0 ? target : length;
+        current.since = null;
+        if (current.paused) {
+            if (current.started) {
+                events.publish(new PlaybackSeeked(current.track().id(), current.position));
+            }
+            return true;
+        }
+        silence(current);
+        current.seeking = true;
+        open(current);
+        return true;
+    }
+
+    /** The track the player holds, if any. */
+    public synchronized Optional<Track> playing() {
+        return Optional.ofNullable(held).map(Held::track);
+    }
+
+    /** Where the player stands in the track it holds, if it holds one. */
+    public synchronized Optional<PlaybackProgress> progress() {
+        Held current = held;
+        return current == null
+                ? Optional.empty()
+                : Optional.of(new PlaybackProgress(
+                        current.track().id(), current.position, current.since, current.length, current.paused));
+    }
+
+    private void open(Held target) {
+        long ticket = ++request;
+        var _ = pipeline.open(target.track().id(), target.position)
+                .whenComplete((stream, failure) -> opened(ticket, target, stream, failure));
+    }
+
+    /** Lets go of the track the player holds. A track that had started announces that it was stopped. */
+    private void letGo() {
+        Held previous = held;
+        held = null;
+        if (previous != null) {
+            silence(previous);
+            if (previous.started) {
+                events.publish(new PlaybackEnded(previous.track().id(), PlaybackEnded.Reason.STOPPED));
+            }
+        }
+    }
+
+    /** Stops the track's sound. The count goes up first, so the stopped stream's end is ignored. */
+    private void silence(Held target) {
+        request++;
+        PlaybackStream stream = target.stream;
+        target.stream = null;
+        if (stream != null) {
+            output.stop();
+            stream.close();
+        }
     }
 
     private synchronized void opened(
-            long current, Track track, @Nullable PlaybackStream stream, @Nullable Throwable failure) {
-        if (stream == null) {
-            if (current == request) {
-                events.publish(new PlaybackFailed(track.id(), describe(failure)));
+            long ticket, Held target, @Nullable PlaybackStream stream, @Nullable Throwable failure) {
+        if (ticket != request) {
+            if (stream != null) {
+                stream.close();
             }
             return;
         }
-        if (current != request) {
-            stream.close();
+        if (stream == null) {
+            fail(target, failure);
             return;
         }
+        CompletableFuture<Void> heard;
         try {
-            output.start(track, stream);
+            heard = output.start(target.track(), stream);
         } catch (RuntimeException e) {
             stream.close();
-            events.publish(new PlaybackFailed(track.id(), describe(e)));
+            fail(target, e);
             return;
         }
-        playing = new Playing(track, stream);
-        events.publish(new PlaybackStarted(track.id(), track.title()));
-        var _ = stream.whenEnded().whenComplete((ignored, problem) -> ended(current, track, problem));
+        target.stream = stream;
+        target.position = stream.start();
+        target.length = stream.length().orElse(null);
+        target.since = clock.instant();
+        if (target.started) {
+            String id = target.track().id();
+            events.publish(
+                    target.seeking
+                            ? new PlaybackSeeked(id, target.position)
+                            : new PlaybackResumed(id, target.position));
+        } else {
+            target.started = true;
+            events.publish(
+                    new PlaybackStarted(target.track().id(), target.track().title()));
+        }
+        var _ = heard.whenComplete((ignored, problem) -> ended(ticket, target, stream, problem));
     }
 
-    private synchronized void ended(long current, Track track, @Nullable Throwable problem) {
-        if (current != request) {
+    private synchronized void ended(long ticket, Held target, PlaybackStream stream, @Nullable Throwable problem) {
+        if (ticket != request) {
             return;
         }
-        playing = null;
+        held = null;
+        Throwable failure = problem == null ? failure(stream) : problem;
         events.publish(
-                problem == null
-                        ? new PlaybackEnded(track.id(), PlaybackEnded.Reason.FINISHED)
-                        : new PlaybackFailed(track.id(), describe(problem)));
+                failure == null
+                        ? new PlaybackEnded(target.track().id(), PlaybackEnded.Reason.FINISHED)
+                        : new PlaybackFailed(target.track().id(), describe(failure)));
+    }
+
+    private void fail(Held target, @Nullable Throwable failure) {
+        held = null;
+        events.publish(new PlaybackFailed(target.track().id(), describe(failure)));
+    }
+
+    /** Why the stream could not be read to its end, if it could not. */
+    private static @Nullable Throwable failure(PlaybackStream stream) {
+        CompletableFuture<Void> ended = stream.whenEnded();
+        return ended.isCompletedExceptionally() ? ended.exceptionNow() : null;
     }
 
     private static String describe(@Nullable Throwable failure) {
@@ -125,5 +251,36 @@ public final class Player {
         return message == null ? "Unknown problem" : message;
     }
 
-    private record Playing(Track track, PlaybackStream stream) {}
+    /** The track the player holds and where it stands in it. Only touched while holding the player's lock. */
+    private static final class Held {
+        private final Track track;
+        /** Whether the track has started, so it was announced. */
+        private boolean started;
+        /** Whether the listener paused it. */
+        private boolean paused;
+        /** Whether it opens again because the listener moved it. */
+        private boolean seeking;
+        /** Where the track stood when it started playing, or where it stands while it does not play. */
+        private Duration position = Duration.ZERO;
+        /** When the track started playing from {@link #position}, or null while it does not play. */
+        private @Nullable Instant since;
+
+        private @Nullable Duration length;
+        /** The stream that plays the track, or null while it opens. */
+        private @Nullable PlaybackStream stream;
+
+        Held(Track track) {
+            this.track = track;
+        }
+
+        Track track() {
+            return track;
+        }
+
+        Duration positionAt(Instant now) {
+            Instant start = since;
+            Duration moved = start == null ? position : position.plus(Duration.between(start, now));
+            return length == null || moved.compareTo(length) < 0 ? moved : length;
+        }
+    }
 }

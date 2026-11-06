@@ -43,7 +43,11 @@ final class IconButton extends AbstractWidget {
         return button;
     }
 
+    /** Changes the icon and the label. Showing what it already shows changes nothing. */
     void show(Icon icon, Component label) {
+        if (icon == this.icon && label.equals(getMessage())) {
+            return;
+        }
         this.icon = icon;
         setMessage(label);
         setTooltip(Tooltip.create(label));

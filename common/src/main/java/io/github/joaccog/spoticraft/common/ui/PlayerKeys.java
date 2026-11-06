@@ -36,7 +36,7 @@ public final class PlayerKeys {
         return List.of(openPlayer);
     }
 
-    /** Acts on the keys pressed since the last tick. Each loader calls it once per client tick. */
+    /** Acts on the keys pressed since the last tick. The entry point calls it once per client tick. */
     public void tick() {
         while (openPlayer.consumeClick()) {
             screens.open();

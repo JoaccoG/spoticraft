@@ -3,10 +3,12 @@ package io.github.joaccog.spoticraft.common.ui;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.AlbumRow;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.Row;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.TrackRow;
+import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Track;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,7 +21,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The library's tracks, grouped by album, in a scrolling list that draws only the rows in view (ADR-0005). Clicking a
- * track plays it, and clicking an album's header folds its tracks away or brings them back.
+ * track plays it and goes on through the tracks listed, the search's results while searching, folded albums included.
+ * Clicking an album's header folds its tracks away or brings them back.
  */
 final class TrackList extends AbstractWidget {
     private static final int HEADER = 14;
@@ -30,19 +33,27 @@ final class TrackList extends AbstractWidget {
     private final Font font;
     private final Supplier<LibraryState> state;
     private final Supplier<String> query;
-    private final Consumer<String> play;
+    private final BiConsumer<String, List<String>> play;
     private final Set<String> collapsed = new HashSet<>();
     private double scroll;
 
     private @Nullable LibraryState shownState;
     private String shownQuery = "";
     private TrackRows rows = new TrackRows(List.of());
+    /** The IDs of the tracks listed, in the order they show. */
+    private List<String> listed = List.of();
+
     private boolean stale = true;
 
     /**
-     * @param play what to do with the ID of a track the player clicks
+     * @param play what to do with the ID of a track the player clicks and the IDs of the tracks listed
      */
-    TrackList(Box box, Font font, Supplier<LibraryState> state, Supplier<String> query, Consumer<String> play) {
+    TrackList(
+            Box box,
+            Font font,
+            Supplier<LibraryState> state,
+            Supplier<String> query,
+            BiConsumer<String, List<String>> play) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
@@ -207,7 +218,8 @@ final class TrackList extends AbstractWidget {
             }
             case TrackRow track -> {
                 if (!track.playing()) {
-                    play.accept(track.trackId());
+                    rows();
+                    play.accept(track.trackId(), listed);
                 }
             }
             case null -> {}
@@ -240,8 +252,13 @@ final class TrackList extends AbstractWidget {
         String typed = query.get();
         if (stale || current != shownState || !typed.equals(shownQuery)) {
             boolean searching = !typed.isBlank();
-            LibraryState matching = new LibraryState(SearchFilter.apply(current.albums(), typed), current.nowPlaying());
+            LibraryState matching = current.withAlbums(SearchFilter.apply(current.albums(), typed));
             rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
+            listed = matching.albums().stream()
+                    .map(AlbumGroup::tracks)
+                    .flatMap(List::stream)
+                    .map(Track::id)
+                    .toList();
             if (!typed.equals(shownQuery)) {
                 scroll = 0;
             }

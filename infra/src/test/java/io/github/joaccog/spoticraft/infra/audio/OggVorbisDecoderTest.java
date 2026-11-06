@@ -10,12 +10,14 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
 /**
  * Decodes tones made for these tests with ffmpeg: one second of stereo at 44.1 kHz with 440 Hz on the left and 880 Hz
- * on the right, and half a second of 440 Hz mono at 22.05 kHz. Both have an amplitude of 1/8.
+ * on the right, half a second of 440 Hz mono at 22.05 kHz, and eight seconds of mono at 22.05 kHz that sweeps up from
+ * 200 Hz in pages of a quarter second. All have an amplitude of 1/8.
  */
 class OggVorbisDecoderTest {
     private final OggVorbisDecoder decoder = new OggVorbisDecoder();
@@ -48,6 +50,66 @@ class OggVorbisDecoderTest {
 
             assertThat(samples).hasSize(11025);
             assertThat(frequency(samples, 1, 0, 22050)).isCloseTo(440, within(5.0));
+        }
+    }
+
+    @Test
+    void knowsTheLengthBeforeDecoding() throws IOException {
+        for (String name : List.of("tone-440-880.ogg", "tone-440-mono.ogg", "sweep-mono.ogg")) {
+            try (PcmSource source = decoder.decode(fixture(name))) {
+                long length = source.length().orElseThrow();
+
+                assertThat(readAll(source, 1000))
+                        .as(name)
+                        .hasSize((int) length * source.format().channels());
+            }
+        }
+    }
+
+    @Test
+    void skipsToTheSameSamplesItWouldDecode() throws IOException {
+        float[] whole;
+        try (PcmSource source = decoder.decode(fixture("sweep-mono.ogg"))) {
+            whole = readAll(source, 4096);
+        }
+        for (int frame : List.of(0, 100, 30_000, 88_200, 100_001, 176_000)) {
+            try (PcmSource source = decoder.decode(fixture("sweep-mono.ogg"))) {
+                source.skip(frame);
+
+                float[] rest = readAll(source, 4096);
+
+                assertThat(rest).as("after skipping %d frames", frame).hasSize(whole.length - frame);
+                for (int i = 0; i < rest.length; i++) {
+                    assertThat(rest[i]).as("frame %d", frame + i).isCloseTo(whole[frame + i], within(1e-6f));
+                }
+            }
+        }
+    }
+
+    @Test
+    void skipsAgainFromWhereItIs() throws IOException {
+        float[] whole;
+        try (PcmSource source = decoder.decode(fixture("sweep-mono.ogg"))) {
+            whole = readAll(source, 4096);
+        }
+        try (PcmSource source = decoder.decode(fixture("sweep-mono.ogg"))) {
+            source.skip(20_000);
+            source.read(new float[500], 0, 500);
+            source.skip(60_000);
+
+            float[] next = new float[10];
+            source.read(next, 0, 10);
+
+            assertThat(next).containsExactly(Arrays.copyOfRange(whole, 80_500, 80_510), within(1e-6f));
+        }
+    }
+
+    @Test
+    void skipsNoFurtherThanTheEnd() throws IOException {
+        try (PcmSource source = decoder.decode(fixture("sweep-mono.ogg"))) {
+            source.skip(10_000_000);
+
+            assertThat(source.read(new float[10], 0, 10)).isEqualTo(-1);
         }
     }
 

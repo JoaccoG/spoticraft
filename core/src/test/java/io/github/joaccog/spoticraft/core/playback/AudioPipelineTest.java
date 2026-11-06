@@ -44,6 +44,31 @@ class AudioPipelineTest {
     }
 
     @Test
+    void opensATrackFromAPosition() throws Exception {
+        AudioPipeline pipeline =
+                new AudioPipeline(Set.of(locator(Map.of(SWEDEN, "ogg"))), Set.of(ramp("ogg", 1000)), dsp(), worker);
+
+        PlaybackStream stream = pipeline.open(SWEDEN, STEREO.duration(100)).get(5, TimeUnit.SECONDS);
+
+        float[] samples = new float[2];
+        assertThat(stream.read(samples, 0, 2)).isEqualTo(2);
+        assertThat(samples).containsExactly(200, 201);
+        assertThat(stream.start()).isEqualTo(STEREO.duration(100));
+        assertThat(stream.length()).contains(STEREO.duration(500));
+    }
+
+    @Test
+    void opensATrackPastItsEndAsOver() throws Exception {
+        AudioPipeline pipeline =
+                new AudioPipeline(Set.of(locator(Map.of(SWEDEN, "ogg"))), Set.of(ramp("ogg", 1000)), dsp(), worker);
+
+        PlaybackStream stream = pipeline.open(SWEDEN, Duration.ofMinutes(5)).get(5, TimeUnit.SECONDS);
+
+        assertThat(stream.read(new float[2], 0, 2)).isEqualTo(-1);
+        assertThat(stream.start()).isEqualTo(STEREO.duration(500));
+    }
+
+    @Test
     void failsWhenNoLocatorHasTheTrack() {
         AudioPipeline pipeline = new AudioPipeline(Set.of(locator(Map.of())), Set.of(ramp("ogg", 10)), dsp(), worker);
 
