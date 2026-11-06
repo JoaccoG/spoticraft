@@ -177,6 +177,20 @@ public final class PlayerQueue {
         }
     }
 
+    /**
+     * Plays a queued track now. The tracks queued before it are dropped, as if they had played.
+     *
+     * @param place where in the queue the track is, from 0
+     * @return false when that track is no longer there
+     */
+    public synchronized boolean jumpToQueued(int place, String trackId) {
+        if (!queuedAt(place, trackId)) {
+            return false;
+        }
+        queued.subList(0, place + 1).clear();
+        return playQueued(trackId);
+    }
+
     private boolean queuedAt(int place, String trackId) {
         return place >= 0 && place < queued.size() && queued.get(place).equals(trackId);
     }

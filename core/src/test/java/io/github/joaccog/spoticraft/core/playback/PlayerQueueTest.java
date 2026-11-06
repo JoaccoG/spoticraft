@@ -321,6 +321,21 @@ class PlayerQueueTest {
         assertThat(rig.output.started).containsExactly(KEY, WARD, CAT);
     }
 
+    @Test
+    void jumpsToAQueuedTrackDroppingTheOnesBefore() {
+        queue.add(WARD);
+        queue.add(CAT);
+        queue.add(KEY);
+
+        assertThat(queue.jumpToQueued(1, CAT)).isTrue();
+        rig.worker.runAll();
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT, KEY);
+        assertThat(queue.jumpToQueued(0, WARD)).as("dropped").isFalse();
+    }
+
     private static final class SavedModes implements PlayModeStore {
         private final List<PlayModes> saves = new ArrayList<>();
         private PlayModes modes = PlayModes.DEFAULT;
