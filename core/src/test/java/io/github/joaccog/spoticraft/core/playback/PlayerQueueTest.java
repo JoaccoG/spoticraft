@@ -199,6 +199,83 @@ class PlayerQueueTest {
         assertThat(rig.output.started).containsExactly(WARD);
     }
 
+    @Test
+    void playsQueuedTracksBeforeGoingOnWithTheList() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+        queue.add(WARD);
+        queue.add(LONG);
+
+        for (int i = 0; i < 3; i++) {
+            rig.output.drain();
+            rig.worker.runAll();
+        }
+
+        assertThat(rig.output.started).containsExactly(KEY, WARD, LONG, SWEDEN);
+    }
+
+    @Test
+    void playsATrackAddedNextBeforeTheOthersQueued() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+        queue.add(WARD);
+        queue.addNext(CAT);
+
+        assertThat(queue.next()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, CAT);
+    }
+
+    @Test
+    void keepsTheQueueWhenAnotherTrackIsChosen() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+        queue.add(WARD);
+
+        queue.play(LIST, CAT);
+        rig.worker.runAll();
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, CAT, WARD);
+    }
+
+    @Test
+    void playsTheQueueAfterTheLastTrackOfTheList() {
+        queue.play(LIST, CAT);
+        rig.worker.runAll();
+        queue.add(WARD);
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT, WARD);
+    }
+
+    @Test
+    void playsTheQueueWithNoListChosen() {
+        queue.add(WARD);
+
+        assertThat(queue.next()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(WARD);
+    }
+
+    @Test
+    void repeatsAQueuedTrackWhenRepeatingOne() {
+        queue.repeat(Repeat.ONE);
+        queue.add(WARD);
+        queue.next();
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(WARD, WARD);
+    }
+
     private static final class SavedModes implements PlayModeStore {
         private final List<PlayModes> saves = new ArrayList<>();
         private PlayModes modes = PlayModes.DEFAULT;
