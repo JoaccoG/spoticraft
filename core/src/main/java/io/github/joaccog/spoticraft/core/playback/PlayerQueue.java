@@ -98,6 +98,21 @@ public final class PlayerQueue {
     }
 
     /**
+     * Takes a track out of the queue. The listener sees the queue as it was a moment ago, so the track must still be
+     * at the place they saw it.
+     *
+     * @param place where in the queue the track is, from 0
+     * @return false when that track is no longer there
+     */
+    public synchronized boolean remove(int place, String trackId) {
+        if (!queuedAt(place, trackId)) {
+            return false;
+        }
+        queued.remove(place);
+        return true;
+    }
+
+    /**
      * Starts the track over once it has played for a few seconds, and otherwise plays the track before it: for a
      * queued track, the list's track it came after. The first track of a list that does not repeat starts over.
      *
@@ -145,6 +160,10 @@ public final class PlayerQueue {
             modes = changed;
             store.save(changed);
         }
+    }
+
+    private boolean queuedAt(int place, String trackId) {
+        return place >= 0 && place < queued.size() && queued.get(place).equals(trackId);
     }
 
     private boolean playAt(PlayOrder next) {
