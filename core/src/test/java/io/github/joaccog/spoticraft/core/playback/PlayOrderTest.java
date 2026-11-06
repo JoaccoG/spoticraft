@@ -60,6 +60,22 @@ class PlayOrderTest {
     }
 
     @Test
+    void jumpsToATrackStillToCome() {
+        PlayOrder order = PlayOrder.of(LIST, "key");
+
+        assertThat(order.ahead(2, Repeat.OFF)).map(PlayOrder::current).contains("cat");
+        assertThat(order.ahead(4, Repeat.OFF)).as("past the last").isEmpty();
+        assertThat(order.ahead(0, Repeat.OFF)).as("the current track").isEmpty();
+    }
+
+    @Test
+    void jumpsRoundWhenRepeatingTheList() {
+        assertThat(PlayOrder.of(LIST, "cat").ahead(2, Repeat.ALL))
+                .map(PlayOrder::current)
+                .contains("key");
+    }
+
+    @Test
     void shufflesTheRestOfTheListAfterTheCurrentTrack() {
         PlayOrder shuffled = PlayOrder.of(LIST, "cat").shuffled(new Random(7));
 

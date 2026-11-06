@@ -66,10 +66,20 @@ public record PlayOrder(List<String> tracks, List<Integer> order, int index) {
      * round, the tracks before the current one follow the last.
      */
     public List<String> upcoming(Repeat repeat) {
-        int count = repeat == Repeat.OFF ? order.size() - index - 1 : order.size() - 1;
-        return IntStream.rangeClosed(1, count)
+        return IntStream.rangeClosed(1, upcomingCount(repeat))
                 .mapToObj(step -> tracks.get(order.get((index + step) % order.size())))
                 .toList();
+    }
+
+    /**
+     * The order at one of the tracks still to come, as {@link #upcoming} lists them: one step ahead is the next track.
+     * Empty when there is no track that far ahead.
+     */
+    public Optional<PlayOrder> ahead(int steps, Repeat repeat) {
+        if (steps < 1 || steps > upcomingCount(repeat)) {
+            return Optional.empty();
+        }
+        return Optional.of(at((index + steps) % order.size()));
     }
 
     /**
@@ -90,6 +100,10 @@ public record PlayOrder(List<String> tracks, List<Integer> order, int index) {
     /** The same list as listed, at the current track. */
     public PlayOrder unshuffled() {
         return new PlayOrder(tracks, IntStream.range(0, tracks.size()).boxed().toList(), order.get(index));
+    }
+
+    private int upcomingCount(Repeat repeat) {
+        return repeat == Repeat.OFF ? order.size() - index - 1 : order.size() - 1;
     }
 
     private PlayOrder at(int place) {
