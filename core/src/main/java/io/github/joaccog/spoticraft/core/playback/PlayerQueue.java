@@ -191,6 +191,21 @@ public final class PlayerQueue {
         return playQueued(trackId);
     }
 
+    /**
+     * Plays one of the list's tracks still to come now, skipping the ones before it. The queue stays as it is.
+     *
+     * @param steps how far ahead the track is: 1 for the list's next track
+     * @return false when that track is no longer that far ahead
+     */
+    public synchronized boolean jumpAhead(int steps, String trackId) {
+        PlayOrder listed = order;
+        if (listed == null) {
+            return false;
+        }
+        Optional<PlayOrder> ahead = listed.ahead(steps, modes.repeat());
+        return ahead.isPresent() && ahead.get().current().equals(trackId) && playAt(ahead.get());
+    }
+
     private boolean queuedAt(int place, String trackId) {
         return place >= 0 && place < queued.size() && queued.get(place).equals(trackId);
     }
