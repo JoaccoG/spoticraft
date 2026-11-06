@@ -97,7 +97,7 @@ public final class PlayerScreen extends Screen {
         }
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (playback != null) {
-            playback.draw(graphics, mouseX, mouseY);
+            playback.draw(graphics);
         }
         drawFilters(graphics, mouseX, mouseY);
         drawHeading(graphics);

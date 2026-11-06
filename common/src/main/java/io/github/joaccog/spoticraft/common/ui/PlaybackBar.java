@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The playback bar along the bottom of the player: the playing track on the left, the controls in the middle and the
- * queue and volume on the right. The main button plays and pauses, and the buttons around it shuffle, go back, skip
+ * The playback bar along the bottom of the player: the playing track on the left, the controls and the progress in
+ * the middle, and the queue and volume on the right. The main button plays and pauses, and the buttons around it shuffle, go back, skip
  * and repeat. The queue, volume and like buttons stay in place, disabled, until those features land.
  */
 final class PlaybackBar {
@@ -26,8 +26,6 @@ final class PlaybackBar {
     private static final int GAP = 4;
     private static final int COVER = 24;
     private static final int PROGRESS_WIDTH = 220;
-    /** The progress bar's times, until the player knows a track's position and length. */
-    private static final String TIME = "-:--";
 
     private final Box box;
     private final Font font;
@@ -38,8 +36,7 @@ final class PlaybackBar {
     private final IconButton previous;
     private final IconButton next;
     private final IconButton repeat;
-    private final List<IconButton> buttons;
-    private final Box progress;
+    private final List<AbstractWidget> widgets;
     private final int infoWidth;
 
     PlaybackBar(Box box, Font font, Supplier<LibraryState> state, Consumer<LibraryIntent> dispatch) {
@@ -48,10 +45,10 @@ final class PlaybackBar {
         this.state = state;
         this.dispatch = dispatch;
         int progressWidth = Math.min(PROGRESS_WIDTH, box.width() / 4);
-        this.progress = new Box(box.x() + (box.width() - progressWidth) / 2, box.y() + MAIN + 9, progressWidth, 2);
+        Box progress = new Box(box.x() + (box.width() - progressWidth) / 2, box.y() + MAIN + 9, progressWidth, 2);
         // The track's text ends where the progress bar's left time label begins, with room for the like button.
         int textX = box.x() + 8 + COVER + 8;
-        int infoRight = progress.x() - 6 - font.width(TIME) - 6;
+        int infoRight = progress.x() - 6 - font.width(SeekBar.WIDEST_TIME) - 6;
         this.infoWidth = Math.max(24, infoRight - textX - BUTTON - 4);
         this.main = IconButton.primary(MAIN, Icon.PLAY, label("play"), this::pressMain);
         this.shuffle = IconButton.plain(
@@ -75,11 +72,12 @@ final class PlaybackBar {
         volume.setPosition(box.right() - 8 - BUTTON, middle);
         queue.setPosition(volume.getX() - GAP - BUTTON, middle);
         like.setPosition(textX + infoWidth + 2, middle);
-        this.buttons = List.of(shuffle, previous, main, next, repeat, queue, volume, like);
+        SeekBar seek = new SeekBar(progress, font, state, dispatch);
+        this.widgets = List.of(shuffle, previous, main, next, repeat, seek, queue, volume, like);
     }
 
-    List<IconButton> widgets() {
-        return buttons;
+    List<AbstractWidget> widgets() {
+        return widgets;
     }
 
     /** Shows the buttons as the current state asks. Call it before the buttons draw. */
@@ -102,10 +100,9 @@ final class PlaybackBar {
         }
     }
 
-    /** Draws the playing track and the progress bar. */
-    void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    /** Draws the playing track. */
+    void draw(GuiGraphicsExtractor graphics) {
         drawNowPlaying(graphics, state.get().nowPlaying());
-        drawProgress(graphics, mouseX, mouseY);
     }
 
     private void drawNowPlaying(GuiGraphicsExtractor graphics, @Nullable Track playing) {
@@ -132,18 +129,6 @@ final class PlaybackBar {
                 playing == null ? Theme.TEXT_MUTED : Theme.TEXT,
                 false);
         graphics.text(font, Paint.fit(font, detail, width), textX, coverY + 14, Theme.TEXT_FAINT, false);
-    }
-
-    private void drawProgress(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        Box bar = progress;
-        graphics.text(font, TIME, bar.x() - 6 - font.width(TIME), bar.y() - 3, Theme.TEXT_FAINT, false);
-        graphics.text(font, TIME, bar.right() + 6, bar.y() - 3, Theme.TEXT_FAINT, false);
-        graphics.fill(bar.x(), bar.y(), bar.right(), bar.bottom(), Theme.DIVIDER);
-        Box hover = new Box(bar.x(), bar.y() - 3, bar.width(), bar.height() + 6);
-        if (hover.contains(mouseX, mouseY)) {
-            graphics.setTooltipForNextFrame(
-                    font, Component.translatable("spoticraft.player.soon", label("seek")), mouseX, mouseY);
-        }
     }
 
     /** Pauses or resumes the track, and with none plays the library from its first track. */
