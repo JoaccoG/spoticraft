@@ -62,6 +62,17 @@ public record PlayOrder(List<String> tracks, List<Integer> order, int index) {
     }
 
     /**
+     * The IDs of the tracks still to come after the current one, in the order they play. When {@code repeat} goes
+     * round, the tracks before the current one follow the last.
+     */
+    public List<String> upcoming(Repeat repeat) {
+        int count = repeat == Repeat.OFF ? order.size() - index - 1 : order.size() - 1;
+        return IntStream.rangeClosed(1, count)
+                .mapToObj(step -> tracks.get(order.get((index + step) % order.size())))
+                .toList();
+    }
+
+    /**
      * The same list in a random order that starts at the current track, so the track playing keeps playing and the
      * rest follow it shuffled.
      */

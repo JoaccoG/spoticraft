@@ -49,6 +49,17 @@ class PlayOrderTest {
     }
 
     @Test
+    void listsTheTracksStillToCome() {
+        assertThat(PlayOrder.of(LIST, "sweden").upcoming(Repeat.OFF)).containsExactly("cat", "pigstep");
+        assertThat(PlayOrder.of(LIST, "pigstep").upcoming(Repeat.OFF)).isEmpty();
+    }
+
+    @Test
+    void listsTheTracksBeforeAfterTheLastWhenGoingRound() {
+        assertThat(PlayOrder.of(LIST, "cat").upcoming(Repeat.ALL)).containsExactly("pigstep", "key", "sweden");
+    }
+
+    @Test
     void shufflesTheRestOfTheListAfterTheCurrentTrack() {
         PlayOrder shuffled = PlayOrder.of(LIST, "cat").shuffled(new Random(7));
 
