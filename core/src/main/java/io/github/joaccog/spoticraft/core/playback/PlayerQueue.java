@@ -36,6 +36,9 @@ public final class PlayerQueue {
     /** The track the queue played last, or null before the first. */
     private @Nullable String current;
 
+    /** Whether that track came from the tracks queued rather than from the list. */
+    private boolean fromQueue;
+
     private PlayModes modes = PlayModes.DEFAULT;
 
     @Inject
@@ -95,8 +98,8 @@ public final class PlayerQueue {
     }
 
     /**
-     * Starts the track over once it has played for a few seconds, and otherwise plays the track before it. The first
-     * track of a list that does not repeat starts over.
+     * Starts the track over once it has played for a few seconds, and otherwise plays the track before it: for a
+     * queued track, the list's track it came after. The first track of a list that does not repeat starts over.
      *
      * @return false when nothing is playing
      */
@@ -108,6 +111,9 @@ public final class PlayerQueue {
         PlayOrder listed = order;
         if (listed == null || progress.get().positionAt(clock.instant()).compareTo(RESTART_AFTER) > 0) {
             return player.seek(Duration.ZERO);
+        }
+        if (fromQueue) {
+            return playAt(listed);
         }
         Optional<PlayOrder> before = listed.previous(modes.repeat());
         return before.isPresent() ? playAt(before.get()) : player.seek(Duration.ZERO);
@@ -144,11 +150,13 @@ public final class PlayerQueue {
     private boolean playAt(PlayOrder next) {
         order = next;
         current = next.current();
+        fromQueue = false;
         return player.play(next.current());
     }
 
     private boolean playQueued(String trackId) {
         current = trackId;
+        fromQueue = true;
         return player.play(trackId);
     }
 

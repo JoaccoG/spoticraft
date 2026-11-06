@@ -276,6 +276,22 @@ class PlayerQueueTest {
         assertThat(rig.output.started).containsExactly(WARD, WARD);
     }
 
+    @Test
+    void goesBackFromAQueuedTrackToTheListsTrack() {
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+        queue.add(WARD);
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(queue.previous()).isTrue();
+        rig.worker.runAll();
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, WARD, SWEDEN, CAT);
+    }
+
     private static final class SavedModes implements PlayModeStore {
         private final List<PlayModes> saves = new ArrayList<>();
         private PlayModes modes = PlayModes.DEFAULT;
