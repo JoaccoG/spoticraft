@@ -90,11 +90,19 @@ public final class PlayerQueue {
     /** Queues a track after the tracks already queued. */
     public synchronized void add(String trackId) {
         queued.addLast(trackId);
+        announce();
     }
 
     /** Queues a track before the tracks already queued, so it plays next. */
     public synchronized void addNext(String trackId) {
         queued.addFirst(trackId);
+        announce();
+    }
+
+    /** What plays after the current track. */
+    public synchronized UpNext upNext() {
+        PlayOrder listed = order;
+        return new UpNext(queued, listed == null ? List.of() : listed.upcoming(modes.repeat()));
     }
 
     /**
@@ -109,6 +117,7 @@ public final class PlayerQueue {
             return false;
         }
         queued.remove(place);
+        announce();
         return true;
     }
 
@@ -124,6 +133,7 @@ public final class PlayerQueue {
             return false;
         }
         queued.add(to, queued.remove(from));
+        announce();
         return true;
     }
 
@@ -163,11 +173,13 @@ public final class PlayerQueue {
         if (listed != null) {
             order = on ? listed.shuffled(random) : listed.unshuffled();
         }
+        announce();
     }
 
     /** Sets what the player does at the end of a track or of the list. */
     public synchronized void repeat(Repeat mode) {
         change(modes.withRepeat(mode));
+        announce();
     }
 
     private void change(PlayModes changed) {
@@ -214,13 +226,21 @@ public final class PlayerQueue {
         order = next;
         current = next.current();
         fromQueue = false;
-        return player.play(next.current());
+        boolean playing = player.play(next.current());
+        announce();
+        return playing;
     }
 
     private boolean playQueued(String trackId) {
         current = trackId;
         fromQueue = true;
-        return player.play(trackId);
+        boolean playing = player.play(trackId);
+        announce();
+        return playing;
+    }
+
+    private void announce() {
+        events.publish(new UpNextChanged(upNext()));
     }
 
     /** Goes on once the current track plays to its end. A track stopped by hand or by another one leaves it be. */

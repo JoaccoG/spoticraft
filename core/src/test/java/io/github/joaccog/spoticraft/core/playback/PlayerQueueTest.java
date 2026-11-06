@@ -351,6 +351,32 @@ class PlayerQueueTest {
         assertThat(rig.output.started).containsExactly(KEY, CAT, WARD);
     }
 
+    @Test
+    void tellsWhatPlaysNext() {
+        List<UpNext> told = new ArrayList<>();
+        rig.events.subscribe(UpNextChanged.class, Runnable::run, changed -> told.add(changed.upNext()));
+
+        queue.play(LIST, KEY);
+        queue.add(WARD);
+        queue.next();
+
+        assertThat(told)
+                .containsExactly(
+                        new UpNext(List.of(), List.of(SWEDEN, CAT)),
+                        new UpNext(List.of(WARD), List.of(SWEDEN, CAT)),
+                        new UpNext(List.of(), List.of(SWEDEN, CAT)));
+        assertThat(queue.upNext()).isEqualTo(told.getLast());
+    }
+
+    @Test
+    void tellsTheListGoesRoundWhenRepeatingIt() {
+        queue.play(LIST, SWEDEN);
+
+        queue.repeat(Repeat.ALL);
+
+        assertThat(queue.upNext().listed()).containsExactly(CAT, KEY);
+    }
+
     private static final class SavedModes implements PlayModeStore {
         private final List<PlayModes> saves = new ArrayList<>();
         private PlayModes modes = PlayModes.DEFAULT;
