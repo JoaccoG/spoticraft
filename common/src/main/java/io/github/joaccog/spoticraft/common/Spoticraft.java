@@ -8,8 +8,12 @@ import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackPaused;
+import io.github.joaccog.spoticraft.core.playback.PlaybackResumed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackSeeked;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
+import io.github.joaccog.spoticraft.core.playback.TransportEvent;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -67,6 +71,7 @@ public final class Spoticraft {
                         updated.curatedCount(),
                         updated.placedCount()));
         events.subscribe(PlaybackEvent.class, Spoticraft::log);
+        events.subscribe(TransportEvent.class, Spoticraft::log);
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
         queue.start();
@@ -100,5 +105,14 @@ public final class Spoticraft {
                         ended.reason().name().toLowerCase(Locale.ROOT));
             case PlaybackFailed failed -> LOGGER.warn("Could not play {}: {}", failed.trackId(), failed.problem());
         }
+    }
+
+    private static void log(TransportEvent event) {
+        String action = switch (event) {
+            case PlaybackPaused paused -> "Paused";
+            case PlaybackResumed resumed -> "Resumed";
+            case PlaybackSeeked seeked -> "Moved";
+        };
+        LOGGER.info("{} {} at {} ms", action, event.trackId(), event.position().toMillis());
     }
 }
