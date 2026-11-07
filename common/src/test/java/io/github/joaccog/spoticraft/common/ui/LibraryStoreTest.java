@@ -24,6 +24,7 @@ import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
+import io.github.joaccog.spoticraft.core.playback.UpNext;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.time.Duration;
@@ -116,6 +117,18 @@ class LibraryStoreTest {
 
         store.dispatch(new LibraryIntent.Previous());
         assertThat(store.state().playing()).isEqualTo(SWEDEN);
+    }
+
+    @Test
+    void followsWhatPlaysNext() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
+        queue.add(SWEDEN);
+
+        assertThat(store.state().upNext()).isEqualTo(new UpNext(List.of(SWEDEN), List.of(CAT)));
     }
 
     @Test

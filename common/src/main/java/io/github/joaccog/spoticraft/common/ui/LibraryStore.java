@@ -12,6 +12,7 @@ import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
 import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.TransportEvent;
+import io.github.joaccog.spoticraft.core.playback.UpNextChanged;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.Objects;
@@ -39,10 +40,11 @@ public final class LibraryStore {
         this.events = events;
     }
 
-    /** Starts following the catalog and the player. Call it once. */
+    /** Starts following the catalog, the player and its queue. Call it once. */
     public void start() {
-        state.updateAndGet(
-                current -> current.withAlbums(AlbumGroup.of(catalog.tracks())).withModes(queue.modes()));
+        state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))
+                .withModes(queue.modes())
+                .withUpNext(queue.upNext()));
         events.subscribe(
                 CatalogUpdated.class,
                 updated -> state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))));
@@ -52,6 +54,8 @@ public final class LibraryStore {
                 event -> state.updateAndGet(current -> Objects.equals(current.playing(), event.trackId())
                         ? current.withProgress(progress(event.trackId()))
                         : current));
+        events.subscribe(
+                UpNextChanged.class, changed -> state.updateAndGet(current -> current.withUpNext(changed.upNext())));
     }
 
     /** The current snapshot. */
