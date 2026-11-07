@@ -53,6 +53,7 @@
   "spoticraft.player.up_next.queued": "Next in queue",
   "spoticraft.player.up_next.listed": "Next from the list",
   "spoticraft.player.up_next.empty": "Nothing up next",
+  "spoticraft.player.up_next.remove": "Remove from queue",
   "key.category.spoticraft.main": "Spoticraft",
   "key.spoticraft.open_player": "Open Spoticraft",
   "spoticraft.menu.open": "Spoticraft",

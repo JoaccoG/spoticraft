@@ -18,13 +18,15 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Up next, in a panel beside the track list: the track playing, the tracks queued and the list's tracks still to come,
- * in a list that scrolls. Clicking a track plays it now, skipping the ones before it.
+ * in a list that scrolls. Clicking a track plays it now, skipping the ones before it, and a queued track's cross
+ * takes it out of the queue.
  */
 final class UpNextPanel extends AbstractWidget {
     private static final int PADDING = 6;
     private static final int TITLE = 18;
     private static final int COVER = 14;
     private static final int SCROLL_STEP = UpNextRows.TRACK_HEIGHT * 2;
+    private static final int REMOVE = 12;
 
     private final Font font;
     private final Supplier<LibraryState> state;
@@ -69,7 +71,7 @@ final class UpNextPanel extends AbstractWidget {
             boolean hovered = list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
             switch (row) {
                 case HeadingRow heading -> drawHeading(graphics, heading, box);
-                case TrackRow track -> drawTrack(graphics, track, box, hovered);
+                case TrackRow track -> drawTrack(graphics, track, box, hovered, mouseX, mouseY);
             }
         }
         graphics.disableScissor();
@@ -86,7 +88,8 @@ final class UpNextPanel extends AbstractWidget {
                 false);
     }
 
-    private void drawTrack(GuiGraphicsExtractor graphics, TrackRow track, Box box, boolean hovered) {
+    private void drawTrack(
+            GuiGraphicsExtractor graphics, TrackRow track, Box box, boolean hovered, int mouseX, int mouseY) {
         boolean playing = track.part() == Part.NOW_PLAYING;
         if (hovered && !playing) {
             graphics.fill(box.x() - 2, box.y(), box.right() + 2, box.bottom(), Theme.HOVER);
@@ -96,7 +99,17 @@ final class UpNextPanel extends AbstractWidget {
         graphics.outline(box.x(), coverY, COVER, COVER, Theme.BORDER);
         Icon.NOTE.drawCentered(graphics, box.x(), coverY, COVER, COVER, Theme.ACCENT);
         int textX = box.x() + COVER + 5;
-        int textWidth = box.right() - textX;
+        boolean removable = hovered && track.part() == Part.QUEUED;
+        int textWidth = box.right() - textX - (removable ? REMOVE + 2 : 0);
+        if (removable) {
+            Box remove = removeBox(box);
+            if (remove.contains(mouseX, mouseY)) {
+                graphics.fill(remove.x(), remove.y(), remove.right(), remove.bottom(), Theme.SELECTED);
+                graphics.setTooltipForNextFrame(
+                        font, Component.translatable("spoticraft.player.up_next.remove"), mouseX, mouseY);
+            }
+            Icon.CLOSE.drawCentered(graphics, remove.x(), remove.y(), REMOVE, REMOVE, Theme.TEXT_MUTED);
+        }
         graphics.text(
                 font,
                 Paint.fit(font, track.title(), textWidth),
@@ -120,6 +133,10 @@ final class UpNextPanel extends AbstractWidget {
     @Override
     public void onClick(MouseButtonEvent event, boolean doubleClick) {
         if (!(rowAt(event.y()) instanceof TrackRow track)) {
+            return;
+        }
+        if (track.part() == Part.QUEUED && removeBox(rowBox(track)).contains(event.x(), event.y())) {
+            dispatch.accept(new LibraryIntent.RemoveQueued(track.place(), track.trackId()));
             return;
         }
         switch (track.part()) {
@@ -152,6 +169,17 @@ final class UpNextPanel extends AbstractWidget {
             shownState = current;
         }
         return rows;
+    }
+
+    /** Where a row shows on the screen. */
+    private Box rowBox(Row row) {
+        Box list = listBox();
+        return new Box(list.x(), list.y() + row.top() - (int) scroll, list.width(), row.height());
+    }
+
+    /** Where the cross that takes a queued track out shows in its row. */
+    private static Box removeBox(Box row) {
+        return new Box(row.right() - REMOVE, row.y() + (row.height() - REMOVE) / 2, REMOVE, REMOVE);
     }
 
     private Box listBox() {
