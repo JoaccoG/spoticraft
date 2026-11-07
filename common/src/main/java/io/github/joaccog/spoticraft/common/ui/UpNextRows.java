@@ -69,6 +69,36 @@ record UpNextRows(List<Row> rows) {
     }
 
     /**
+     * Where a queued track goes when the player drops it at a height from the top: before the first other queued track
+     * whose middle is below that height, or after the last.
+     *
+     * @return the place it goes to and where the line that shows it is, or null when it stays where it is
+     */
+    @Nullable
+    Drop drop(TrackRow held, int offset) {
+        List<TrackRow> others =
+                queued().stream().filter(track -> track.place() != held.place()).toList();
+        if (others.isEmpty()) {
+            return null;
+        }
+        int before = (int) others.stream()
+                .filter(track -> track.top() + track.height() / 2 < offset)
+                .count();
+        int to;
+        int line;
+        if (before < others.size()) {
+            TrackRow next = others.get(before);
+            to = next.place() > held.place() ? next.place() - 1 : next.place();
+            line = next.top();
+        } else {
+            TrackRow last = others.getLast();
+            to = last.place() > held.place() ? last.place() : last.place() + 1;
+            line = last.top() + last.height();
+        }
+        return to == held.place() ? null : new Drop(to, line);
+    }
+
+    /**
      * @param first the place of the part's first track
      */
     private static void addPart(
@@ -95,6 +125,14 @@ record UpNextRows(List<Row> rows) {
     private static String composers(Track track) {
         return track.composers().stream().map(Composer::name).collect(Collectors.joining(", "));
     }
+
+    /**
+     * Where a dragged queued track lands.
+     *
+     * @param to its place in the queue once it moves, as {@link LibraryIntent.MoveQueued} takes it
+     * @param line how far from the top of the list the line between the rows where it lands is
+     */
+    record Drop(int to, int line) {}
 
     /** The parts of Up next, in the order they show. */
     enum Part {

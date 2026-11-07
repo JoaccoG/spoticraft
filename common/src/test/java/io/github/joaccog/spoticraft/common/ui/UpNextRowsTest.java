@@ -70,6 +70,22 @@ class UpNextRowsTest {
         assertThat(rows.queued()).extracting(TrackRow::trackId).containsExactly(CAT.id());
     }
 
+    @Test
+    void dropsAQueuedTrackBetweenTheOthers() {
+        UpNextRows rows =
+                UpNextRows.of(library.withUpNext(new UpNext(List.of(SWEDEN.id(), KEY.id(), CAT.id()), List.of())));
+        List<TrackRow> queued = rows.queued();
+        TrackRow sweden = queued.get(0);
+        TrackRow cat = queued.get(2);
+        int middleOfKey = queued.get(1).top() + UpNextRows.TRACK_HEIGHT / 2;
+        int middleOfCat = cat.top() + UpNextRows.TRACK_HEIGHT / 2;
+
+        assertThat(rows.drop(sweden, middleOfCat + 1)).isEqualTo(new UpNextRows.Drop(2, rows.height()));
+        assertThat(rows.drop(sweden, middleOfKey + 1)).isEqualTo(new UpNextRows.Drop(1, cat.top()));
+        assertThat(rows.drop(cat, 0)).isEqualTo(new UpNextRows.Drop(0, sweden.top()));
+        assertThat(rows.drop(sweden, 0)).as("where it is").isNull();
+    }
+
     private static String describe(Row row) {
         return switch (row) {
             case HeadingRow heading -> heading.part().name();
