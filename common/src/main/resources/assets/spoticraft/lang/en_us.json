@@ -45,6 +45,8 @@
   "spoticraft.player.control.seek": "Seek",
   "spoticraft.player.control.idle": "Nothing is playing",
   "spoticraft.player.control.idle.hint": "Pick a track to start",
+  "spoticraft.player.menu.play_next": "Play next",
+  "spoticraft.player.menu.add_to_queue": "Add to queue",
   "key.category.spoticraft.main": "Spoticraft",
   "key.spoticraft.open_player": "Open Spoticraft",
   "spoticraft.menu.open": "Spoticraft",

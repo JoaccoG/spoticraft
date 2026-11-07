@@ -10,6 +10,7 @@ final class Theme {
 
     static final int PANEL = 0xCC0C0D12;
     static final int BAR = 0xE00C0D12;
+    static final int MENU = 0xF2181922;
     static final int BORDER = 0x1AFFFFFF;
     static final int DIVIDER = 0x14FFFFFF;
 
