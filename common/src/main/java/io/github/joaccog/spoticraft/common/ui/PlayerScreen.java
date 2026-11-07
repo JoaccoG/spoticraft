@@ -30,6 +30,8 @@ public final class PlayerScreen extends Screen {
     private String query = "";
     private @Nullable PlaybackBar bar;
     private @Nullable TrackMenu menu;
+    /** Whether Up next shows beside the track list. */
+    private boolean upNextOpen;
 
     PlayerScreen(LibraryStore store, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
@@ -39,7 +41,7 @@ public final class PlayerScreen extends Screen {
 
     @Override
     protected void init() {
-        layout = PlayerLayout.of(width, height);
+        layout = PlayerLayout.of(width, height, upNextOpen);
         Box content = layout.main().inset(PADDING);
         search = new Box(
                 content.x(), content.y(), Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100), SEARCH_HEIGHT);
@@ -61,6 +63,9 @@ public final class PlayerScreen extends Screen {
                 () -> query,
                 (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
                 this::openMenu));
+        if (upNextOpen) {
+            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state));
+        }
     }
 
     private void openMenu(String trackId, double mouseX, double mouseY) {
@@ -114,6 +119,9 @@ public final class PlayerScreen extends Screen {
         graphics.fill(0, 0, width, height, Theme.BACKDROP);
         panel(graphics, layout.sidebar(), Theme.PANEL);
         panel(graphics, layout.main(), Theme.PANEL);
+        if (upNextOpen) {
+            panel(graphics, layout.upNext(), Theme.PANEL);
+        }
         panel(graphics, layout.bar(), Theme.BAR);
         panel(graphics, search, Theme.FIELD);
         Icon.SEARCH.drawCentered(graphics, search.x() + 2, search.y(), 12, search.height(), Theme.TEXT_MUTED);

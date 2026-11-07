@@ -1,0 +1,144 @@
+package io.github.joaccog.spoticraft.common.ui;
+
+import io.github.joaccog.spoticraft.common.ui.UpNextRows.HeadingRow;
+import io.github.joaccog.spoticraft.common.ui.UpNextRows.Part;
+import io.github.joaccog.spoticraft.common.ui.UpNextRows.Row;
+import io.github.joaccog.spoticraft.common.ui.UpNextRows.TrackRow;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Up next, in a panel beside the track list: the track playing, the tracks queued and the list's tracks still to come,
+ * in a list that scrolls.
+ */
+final class UpNextPanel extends AbstractWidget {
+    private static final int PADDING = 6;
+    private static final int TITLE = 18;
+    private static final int COVER = 14;
+    private static final int SCROLL_STEP = UpNextRows.TRACK_HEIGHT * 2;
+
+    private final Font font;
+    private final Supplier<LibraryState> state;
+    private double scroll;
+
+    private @Nullable LibraryState shownState;
+    private UpNextRows rows = new UpNextRows(List.of());
+
+    UpNextPanel(Box box, Font font, Supplier<LibraryState> state) {
+        super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.up_next"));
+        this.font = font;
+        this.state = state;
+    }
+
+    @Override
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.text(font, getMessage(), getX() + PADDING, getY() + PADDING, Theme.TEXT, false);
+        UpNextRows current = rows();
+        Box list = listBox();
+        scroll = Math.clamp(scroll, 0, Math.max(0, current.height() - list.height()));
+        if (current.rows().isEmpty()) {
+            Component empty = Component.translatable("spoticraft.player.up_next.empty");
+            graphics.text(
+                    font,
+                    Paint.fit(font, empty.getString(), list.width()),
+                    list.x(),
+                    list.y() + 4,
+                    Theme.TEXT_MUTED,
+                    false);
+            return;
+        }
+        graphics.enableScissor(list.x(), list.y(), list.right(), list.bottom());
+        int offset = (int) scroll;
+        for (Row row : current.rows()) {
+            int y = list.y() + row.top() - offset;
+            if (y + row.height() <= list.y() || y >= list.bottom()) {
+                continue;
+            }
+            Box box = new Box(list.x(), y, list.width(), row.height());
+            boolean hovered = list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
+            switch (row) {
+                case HeadingRow heading -> drawHeading(graphics, heading, box);
+                case TrackRow track -> drawTrack(graphics, track, box, hovered);
+            }
+        }
+        graphics.disableScissor();
+    }
+
+    private void drawHeading(GuiGraphicsExtractor graphics, HeadingRow heading, Box box) {
+        Component title = Component.translatable("spoticraft.player.up_next." + key(heading.part()));
+        graphics.text(
+                font,
+                Paint.fit(font, title.getString(), box.width()),
+                box.x(),
+                box.bottom() - font.lineHeight - 2,
+                Theme.TEXT_FAINT,
+                false);
+    }
+
+    private void drawTrack(GuiGraphicsExtractor graphics, TrackRow track, Box box, boolean hovered) {
+        boolean playing = track.part() == Part.NOW_PLAYING;
+        if (hovered && !playing) {
+            graphics.fill(box.x() - 2, box.y(), box.right() + 2, box.bottom(), Theme.HOVER);
+        }
+        int coverY = box.y() + (box.height() - COVER) / 2;
+        graphics.fill(box.x(), coverY, box.x() + COVER, coverY + COVER, Theme.withAlpha(Theme.ACCENT, 0x40));
+        graphics.outline(box.x(), coverY, COVER, COVER, Theme.BORDER);
+        Icon.NOTE.drawCentered(graphics, box.x(), coverY, COVER, COVER, Theme.ACCENT);
+        int textX = box.x() + COVER + 5;
+        int textWidth = box.right() - textX;
+        graphics.text(
+                font,
+                Paint.fit(font, track.title(), textWidth),
+                textX,
+                box.y() + 2,
+                playing ? Theme.NOW_TEXT : Theme.TEXT,
+                false);
+        graphics.text(
+                font, Paint.fit(font, track.composers(), textWidth), textX, box.y() + 12, Theme.TEXT_FAINT, false);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (!isMouseOver(mouseX, mouseY)) {
+            return false;
+        }
+        scroll -= scrollY * SCROLL_STEP;
+        return true;
+    }
+
+    @Override
+    protected void updateWidgetNarration(NarrationElementOutput output) {
+        output.add(NarratedElementType.TITLE, getMessage());
+    }
+
+    /** The rows for the current state, rebuilt only when the store swaps in a new snapshot. */
+    @SuppressWarnings("ReferenceEquality")
+    private UpNextRows rows() {
+        LibraryState current = state.get();
+        if (current != shownState) {
+            rows = UpNextRows.of(current);
+            shownState = current;
+        }
+        return rows;
+    }
+
+    private Box listBox() {
+        Box inner = new Box(getX(), getY(), width, height).inset(PADDING);
+        return new Box(inner.x(), inner.y() + TITLE, inner.width(), Math.max(0, inner.height() - TITLE));
+    }
+
+    private static String key(Part part) {
+        return switch (part) {
+            case NOW_PLAYING -> "now_playing";
+            case QUEUED -> "queued";
+            case LISTED -> "listed";
+        };
+    }
+}
