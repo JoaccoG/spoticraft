@@ -155,6 +155,22 @@ class LibraryStoreTest {
     }
 
     @Test
+    void jumpsToWhatPlaysNextWhenAsked() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
+        queue.add(SWEDEN);
+
+        store.dispatch(new LibraryIntent.JumpAhead(1, CAT));
+        assertThat(store.state().playing()).isEqualTo(CAT);
+
+        store.dispatch(new LibraryIntent.JumpToQueued(0, SWEDEN));
+        assertThat(store.state().playing()).isEqualTo(SWEDEN);
+        assertThat(store.state().upNext().queued()).isEmpty();
+    }
+
+    @Test
     void changesTheModesWhenAsked() {
         store.start();
 

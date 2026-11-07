@@ -57,4 +57,18 @@ public sealed interface LibraryIntent {
      * @param to where it goes, as a place in the queue once it is out of the way
      */
     record MoveQueued(int from, int to, String trackId) implements LibraryIntent {}
+
+    /**
+     * Play a queued track now, dropping the ones queued before it.
+     *
+     * @param place where the track shows in the queue, from 0
+     */
+    record JumpToQueued(int place, String trackId) implements LibraryIntent {}
+
+    /**
+     * Play one of the list's tracks still to come now, skipping the ones before it.
+     *
+     * @param steps how far ahead the track shows: 1 for the list's next track
+     */
+    record JumpAhead(int steps, String trackId) implements LibraryIntent {}
 }
