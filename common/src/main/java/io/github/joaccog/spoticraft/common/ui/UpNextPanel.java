@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import io.github.joaccog.spoticraft.common.ui.UpNextRows.Drop;
 import io.github.joaccog.spoticraft.common.ui.UpNextRows.HeadingRow;
 import io.github.joaccog.spoticraft.common.ui.UpNextRows.Part;
 import io.github.joaccog.spoticraft.common.ui.UpNextRows.Row;
@@ -18,8 +19,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Up next, in a panel beside the track list: the track playing, the tracks queued and the list's tracks still to come,
- * in a list that scrolls. Clicking a track plays it now, skipping the ones before it, and a queued track's cross
- * takes it out of the queue.
+ * in a list that scrolls. Clicking a track plays it now, skipping the ones before it. Queued tracks can be dragged to
+ * another place in the queue, and a queued track's cross takes it out.
  */
 final class UpNextPanel extends AbstractWidget {
     private static final int PADDING = 6;
@@ -27,11 +28,22 @@ final class UpNextPanel extends AbstractWidget {
     private static final int COVER = 14;
     private static final int SCROLL_STEP = UpNextRows.TRACK_HEIGHT * 2;
     private static final int REMOVE = 12;
+    /** How far the mouse moves a held track before it drags it rather than clicks it. */
+    private static final int DRAG_START = 3;
 
     private final Font font;
     private final Supplier<LibraryState> state;
     private final Consumer<LibraryIntent> dispatch;
     private double scroll;
+
+    /** The queued track the mouse holds, or null. */
+    private @Nullable TrackRow held;
+    /** Where the mouse took it and where the mouse is now, as heights on the screen. */
+    private double pressY;
+
+    private double holdY;
+    /** Whether the mouse moved the held track far enough to drag it. */
+    private boolean dragging;
 
     private @Nullable LibraryState shownState;
     private UpNextRows rows = new UpNextRows(List.of());
@@ -68,13 +80,29 @@ final class UpNextPanel extends AbstractWidget {
                 continue;
             }
             Box box = new Box(list.x(), y, list.width(), row.height());
-            boolean hovered = list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
+            boolean hovered = held == null && list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
             switch (row) {
                 case HeadingRow heading -> drawHeading(graphics, heading, box);
+                case TrackRow track
+                when dragging && track.equals(held) ->
+                    graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.BORDER);
                 case TrackRow track -> drawTrack(graphics, track, box, hovered, mouseX, mouseY);
             }
         }
+        TrackRow dragged = held;
+        Drop drop = dragging && dragged != null ? current.drop(dragged, offsetAt(holdY)) : null;
+        if (drop != null) {
+            int lineY = list.y() + drop.line() - offset;
+            graphics.fill(list.x(), lineY - 1, list.right(), lineY + 1, Theme.ACCENT);
+        }
         graphics.disableScissor();
+        if (dragging && dragged != null) {
+            graphics.nextStratum();
+            Box box = new Box(list.x(), (int) holdY - dragged.height() / 2, list.width(), dragged.height());
+            graphics.fill(box.x() - 2, box.y(), box.right() + 2, box.bottom(), Theme.MENU);
+            graphics.outline(box.x() - 2, box.y(), box.width() + 4, box.height(), Theme.NOW_BORDER);
+            drawTrack(graphics, dragged, box, false, mouseX, mouseY);
+        }
     }
 
     private void drawHeading(GuiGraphicsExtractor graphics, HeadingRow heading, Box box) {
@@ -140,10 +168,48 @@ final class UpNextPanel extends AbstractWidget {
             return;
         }
         switch (track.part()) {
-            case QUEUED -> dispatch.accept(new LibraryIntent.JumpToQueued(track.place(), track.trackId()));
+            case QUEUED -> {
+                // Whether it plays or moves shows once the mouse lets go.
+                held = track;
+                pressY = event.y();
+                holdY = event.y();
+                dragging = false;
+            }
             case LISTED -> dispatch.accept(new LibraryIntent.JumpAhead(track.place(), track.trackId()));
             case NOW_PLAYING -> {}
         }
+    }
+
+    @Override
+    protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+        if (held != null) {
+            holdY = event.y();
+            dragging |= Math.abs(holdY - pressY) > DRAG_START;
+        }
+    }
+
+    /** Drops a dragged track where it is, or plays a held track the mouse did not move. */
+    @Override
+    public void onRelease(MouseButtonEvent event) {
+        TrackRow track = held;
+        held = null;
+        if (track == null) {
+            return;
+        }
+        if (!dragging) {
+            dispatch.accept(new LibraryIntent.JumpToQueued(track.place(), track.trackId()));
+            return;
+        }
+        dragging = false;
+        Drop drop = rows().drop(track, offsetAt(event.y()));
+        if (drop != null) {
+            dispatch.accept(new LibraryIntent.MoveQueued(track.place(), drop.to(), track.trackId()));
+        }
+    }
+
+    /** How far from the top of the list a height on the screen is. */
+    private int offsetAt(double screenY) {
+        return (int) (screenY - listBox().y() + scroll);
     }
 
     /** The row under a height on the screen, if any. */
@@ -152,7 +218,7 @@ final class UpNextPanel extends AbstractWidget {
         if (screenY < list.y() || screenY >= list.bottom()) {
             return null;
         }
-        return rows().at((int) (screenY - list.y() + scroll));
+        return rows().at(offsetAt(screenY));
     }
 
     @Override
