@@ -79,6 +79,8 @@ public final class LibraryStore {
                 queue.repeat(queue.modes().repeat().next());
                 state.updateAndGet(current -> current.withModes(queue.modes()));
             }
+            case LibraryIntent.AddToQueue add -> queue.add(add.trackId());
+            case LibraryIntent.PlayNext next -> queue.addNext(next.trackId());
         }
     }
 

@@ -36,4 +36,10 @@ public sealed interface LibraryIntent {
 
     /** Go on to the next repeat mode: off, the whole list, one track. */
     record CycleRepeat() implements LibraryIntent {}
+
+    /** Queue a track after the tracks already queued. */
+    record AddToQueue(String trackId) implements LibraryIntent {}
+
+    /** Queue a track to play right after the current one. */
+    record PlayNext(String trackId) implements LibraryIntent {}
 }

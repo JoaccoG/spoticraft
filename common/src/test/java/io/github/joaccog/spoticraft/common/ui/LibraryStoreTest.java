@@ -132,6 +132,16 @@ class LibraryStoreTest {
     }
 
     @Test
+    void queuesTracksWhereAsked() {
+        store.start();
+
+        store.dispatch(new LibraryIntent.AddToQueue(SWEDEN));
+        store.dispatch(new LibraryIntent.PlayNext(CAT));
+
+        assertThat(store.state().upNext().queued()).containsExactly(CAT, SWEDEN);
+    }
+
+    @Test
     void changesTheModesWhenAsked() {
         store.start();
 
