@@ -30,6 +30,8 @@ public final class PlayerScreen extends Screen {
     private String query = "";
     private @Nullable PlaybackBar bar;
     private @Nullable TrackMenu menu;
+    /** Kept across rebuilds, so the list keeps its scroll and folded albums. */
+    private @Nullable TrackList tracks;
     /** Whether Up next shows beside the track list. */
     private boolean upNextOpen;
 
@@ -56,13 +58,20 @@ public final class PlayerScreen extends Screen {
         PlaybackBar playback = new PlaybackBar(layout.bar(), font, store::state, store::dispatch);
         playback.widgets().forEach(this::addRenderableWidget);
         bar = playback;
-        addRenderableWidget(new TrackList(
-                list,
-                font,
-                store::state,
-                () -> query,
-                (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
-                this::openMenu));
+        TrackList shown = tracks;
+        if (shown == null) {
+            shown = new TrackList(
+                    list,
+                    font,
+                    store::state,
+                    () -> query,
+                    (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
+                    this::openMenu);
+            tracks = shown;
+        } else {
+            shown.setRectangle(list.width(), list.height(), list.x(), list.y());
+        }
+        addRenderableWidget(shown);
         if (upNextOpen) {
             addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state));
         }
