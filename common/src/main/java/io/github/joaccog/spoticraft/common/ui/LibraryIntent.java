@@ -36,4 +36,39 @@ public sealed interface LibraryIntent {
 
     /** Go on to the next repeat mode: off, the whole list, one track. */
     record CycleRepeat() implements LibraryIntent {}
+
+    /** Queue a track after the tracks already queued. */
+    record AddToQueue(String trackId) implements LibraryIntent {}
+
+    /** Queue a track to play right after the current one. */
+    record PlayNext(String trackId) implements LibraryIntent {}
+
+    /**
+     * Take a track out of the queue.
+     *
+     * @param place where the track shows in the queue, from 0
+     */
+    record RemoveQueued(int place, String trackId) implements LibraryIntent {}
+
+    /**
+     * Move a queued track to another place in the queue.
+     *
+     * @param from where the track shows in the queue, from 0
+     * @param to where it goes, as a place in the queue once it is out of the way
+     */
+    record MoveQueued(int from, int to, String trackId) implements LibraryIntent {}
+
+    /**
+     * Play a queued track now, dropping the ones queued before it.
+     *
+     * @param place where the track shows in the queue, from 0
+     */
+    record JumpToQueued(int place, String trackId) implements LibraryIntent {}
+
+    /**
+     * Play one of the list's tracks still to come now, skipping the ones before it.
+     *
+     * @param steps how far ahead the track shows: 1 for the list's next track
+     */
+    record JumpAhead(int steps, String trackId) implements LibraryIntent {}
 }

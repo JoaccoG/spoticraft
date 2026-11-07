@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 @Singleton
 public final class PlayerScreens {
     private final LibraryStore store;
+    private final PlayerView view = new PlayerView();
 
     @Inject
     PlayerScreens(LibraryStore store) {
@@ -17,6 +18,6 @@ public final class PlayerScreens {
     /** Opens the player over whatever screen is open, which it returns to when it closes. */
     public void open() {
         Minecraft minecraft = Minecraft.getInstance();
-        minecraft.gui.setScreen(new PlayerScreen(store, minecraft.gui.screen()));
+        minecraft.gui.setScreen(new PlayerScreen(store, view, minecraft.gui.screen()));
     }
 }

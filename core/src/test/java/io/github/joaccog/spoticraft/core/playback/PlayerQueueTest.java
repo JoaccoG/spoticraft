@@ -199,6 +199,184 @@ class PlayerQueueTest {
         assertThat(rig.output.started).containsExactly(WARD);
     }
 
+    @Test
+    void playsQueuedTracksBeforeGoingOnWithTheList() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+        queue.add(WARD);
+        queue.add(LONG);
+
+        for (int i = 0; i < 3; i++) {
+            rig.output.drain();
+            rig.worker.runAll();
+        }
+
+        assertThat(rig.output.started).containsExactly(KEY, WARD, LONG, SWEDEN);
+    }
+
+    @Test
+    void playsATrackAddedNextBeforeTheOthersQueued() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+        queue.add(WARD);
+        queue.addNext(CAT);
+
+        assertThat(queue.next()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, CAT);
+    }
+
+    @Test
+    void keepsTheQueueWhenAnotherTrackIsChosen() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+        queue.add(WARD);
+
+        queue.play(LIST, CAT);
+        rig.worker.runAll();
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, CAT, WARD);
+    }
+
+    @Test
+    void playsTheQueueAfterTheLastTrackOfTheList() {
+        queue.play(LIST, CAT);
+        rig.worker.runAll();
+        queue.add(WARD);
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT, WARD);
+    }
+
+    @Test
+    void playsTheQueueWithNoListChosen() {
+        queue.add(WARD);
+
+        assertThat(queue.next()).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(WARD);
+    }
+
+    @Test
+    void repeatsAQueuedTrackWhenRepeatingOne() {
+        queue.repeat(Repeat.ONE);
+        queue.add(WARD);
+        queue.next();
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(WARD, WARD);
+    }
+
+    @Test
+    void goesBackFromAQueuedTrackToTheListsTrack() {
+        queue.play(LIST, SWEDEN);
+        rig.worker.runAll();
+        queue.add(WARD);
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(queue.previous()).isTrue();
+        rig.worker.runAll();
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, WARD, SWEDEN, CAT);
+    }
+
+    @Test
+    void takesATrackOutOfTheQueue() {
+        queue.add(WARD);
+        queue.add(CAT);
+
+        assertThat(queue.remove(1, WARD)).as("not where the listener saw it").isFalse();
+        assertThat(queue.remove(0, WARD)).isTrue();
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT);
+    }
+
+    @Test
+    void movesAQueuedTrack() {
+        queue.add(WARD);
+        queue.add(CAT);
+        queue.add(KEY);
+
+        assertThat(queue.move(2, 0, KEY)).isTrue();
+        assertThat(queue.move(0, 3, KEY)).as("past the end").isFalse();
+        for (int i = 0; i < 3; i++) {
+            queue.next();
+            rig.worker.runAll();
+        }
+
+        assertThat(rig.output.started).containsExactly(KEY, WARD, CAT);
+    }
+
+    @Test
+    void jumpsToAQueuedTrackDroppingTheOnesBefore() {
+        queue.add(WARD);
+        queue.add(CAT);
+        queue.add(KEY);
+
+        assertThat(queue.jumpToQueued(1, CAT)).isTrue();
+        rig.worker.runAll();
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT, KEY);
+        assertThat(queue.jumpToQueued(0, WARD)).as("dropped").isFalse();
+    }
+
+    @Test
+    void jumpsAheadInTheListKeepingTheQueue() {
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+        queue.add(WARD);
+
+        assertThat(queue.jumpAhead(1, CAT)).as("not that far ahead").isFalse();
+        assertThat(queue.jumpAhead(2, CAT)).isTrue();
+        rig.worker.runAll();
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, CAT, WARD);
+    }
+
+    @Test
+    void tellsWhatPlaysNext() {
+        List<UpNext> told = new ArrayList<>();
+        rig.events.subscribe(UpNextChanged.class, Runnable::run, changed -> told.add(changed.upNext()));
+
+        queue.play(LIST, KEY);
+        queue.add(WARD);
+        queue.next();
+
+        assertThat(told)
+                .containsExactly(
+                        new UpNext(List.of(), List.of(SWEDEN, CAT)),
+                        new UpNext(List.of(WARD), List.of(SWEDEN, CAT)),
+                        new UpNext(List.of(), List.of(SWEDEN, CAT)));
+        assertThat(queue.upNext()).isEqualTo(told.getLast());
+    }
+
+    @Test
+    void tellsTheListGoesRoundWhenRepeatingIt() {
+        queue.play(LIST, SWEDEN);
+
+        queue.repeat(Repeat.ALL);
+
+        assertThat(queue.upNext().listed()).containsExactly(CAT, KEY);
+    }
+
     private static final class SavedModes implements PlayModeStore {
         private final List<PlayModes> saves = new ArrayList<>();
         private PlayModes modes = PlayModes.DEFAULT;

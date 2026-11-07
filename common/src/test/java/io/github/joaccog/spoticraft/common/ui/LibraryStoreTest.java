@@ -24,6 +24,7 @@ import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
+import io.github.joaccog.spoticraft.core.playback.UpNext;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.time.Duration;
@@ -116,6 +117,57 @@ class LibraryStoreTest {
 
         store.dispatch(new LibraryIntent.Previous());
         assertThat(store.state().playing()).isEqualTo(SWEDEN);
+    }
+
+    @Test
+    void followsWhatPlaysNext() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
+        queue.add(SWEDEN);
+
+        assertThat(store.state().upNext()).isEqualTo(new UpNext(List.of(SWEDEN), List.of(CAT)));
+    }
+
+    @Test
+    void queuesTracksWhereAsked() {
+        store.start();
+
+        store.dispatch(new LibraryIntent.AddToQueue(SWEDEN));
+        store.dispatch(new LibraryIntent.PlayNext(CAT));
+
+        assertThat(store.state().upNext().queued()).containsExactly(CAT, SWEDEN);
+    }
+
+    @Test
+    void reordersAndTrimsTheQueueWhenAsked() {
+        store.start();
+        queue.add(SWEDEN);
+        queue.add(CAT);
+        queue.add(SWEDEN);
+
+        store.dispatch(new LibraryIntent.MoveQueued(1, 2, CAT));
+        store.dispatch(new LibraryIntent.RemoveQueued(0, SWEDEN));
+
+        assertThat(store.state().upNext().queued()).containsExactly(SWEDEN, CAT);
+    }
+
+    @Test
+    void jumpsToWhatPlaysNextWhenAsked() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN, CAT)));
+        queue.add(SWEDEN);
+
+        store.dispatch(new LibraryIntent.JumpAhead(1, CAT));
+        assertThat(store.state().playing()).isEqualTo(CAT);
+
+        store.dispatch(new LibraryIntent.JumpToQueued(0, SWEDEN));
+        assertThat(store.state().playing()).isEqualTo(SWEDEN);
+        assertThat(store.state().upNext().queued()).isEmpty();
     }
 
     @Test

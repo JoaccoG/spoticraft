@@ -5,6 +5,8 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -21,22 +23,27 @@ public final class PlayerScreen extends Screen {
     private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
 
     private final LibraryStore store;
+    private final PlayerView view;
     private final @Nullable Screen parent;
     private PlayerLayout layout = PlayerLayout.of(0, 0);
     private Box search = new Box(0, 0, 0, 0);
     private Box heading = new Box(0, 0, 0, 0);
     private String query = "";
     private @Nullable PlaybackBar bar;
+    private @Nullable TrackMenu menu;
+    /** Kept across rebuilds, so the list keeps its scroll and folded albums. */
+    private @Nullable TrackList tracks;
 
-    PlayerScreen(LibraryStore store, @Nullable Screen parent) {
+    PlayerScreen(LibraryStore store, PlayerView view, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
         this.store = store;
+        this.view = view;
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        layout = PlayerLayout.of(width, height);
+        layout = PlayerLayout.of(width, height, view.upNextOpen());
         Box content = layout.main().inset(PADDING);
         search = new Box(
                 content.x(), content.y(), Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100), SEARCH_HEIGHT);
@@ -48,15 +55,58 @@ public final class PlayerScreen extends Screen {
                 Math.max(0, content.bottom() - heading.bottom() - 2));
         addRenderableWidget(new Sidebar(layout.sidebar(), font));
         addRenderableWidget(searchField());
-        PlaybackBar playback = new PlaybackBar(layout.bar(), font, store::state, store::dispatch);
+        PlaybackBar playback = new PlaybackBar(
+                layout.bar(), font, store::state, store::dispatch, view::upNextOpen, this::toggleUpNext);
         playback.widgets().forEach(this::addRenderableWidget);
         bar = playback;
-        addRenderableWidget(new TrackList(
-                list,
-                font,
-                store::state,
-                () -> query,
-                (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed))));
+        TrackList shown = tracks;
+        if (shown == null) {
+            shown = new TrackList(
+                    list,
+                    font,
+                    store::state,
+                    () -> query,
+                    (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
+                    this::openMenu);
+            tracks = shown;
+        } else {
+            shown.setRectangle(list.width(), list.height(), list.x(), list.y());
+        }
+        addRenderableWidget(shown);
+        if (view.upNextOpen()) {
+            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, store::dispatch));
+        }
+    }
+
+    private void toggleUpNext() {
+        view.setUpNextOpen(!view.upNextOpen());
+        rebuildWidgets();
+    }
+
+    private void openMenu(String trackId, double mouseX, double mouseY) {
+        menu = new TrackMenu(font, trackId, (int) mouseX, (int) mouseY, new Box(0, 0, width, height), store::dispatch);
+    }
+
+    /** A click while a track's menu is open goes to the menu and closes it, wherever it lands. */
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        TrackMenu open = menu;
+        if (open == null) {
+            return super.mouseClicked(event, doubleClick);
+        }
+        menu = null;
+        open.click(event.x(), event.y());
+        return true;
+    }
+
+    /** Escape closes a track's menu first, and the player only once no menu is open. */
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.isEscape() && menu != null) {
+            menu = null;
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     private EditBox searchField() {
@@ -84,6 +134,9 @@ public final class PlayerScreen extends Screen {
         graphics.fill(0, 0, width, height, Theme.BACKDROP);
         panel(graphics, layout.sidebar(), Theme.PANEL);
         panel(graphics, layout.main(), Theme.PANEL);
+        if (view.upNextOpen()) {
+            panel(graphics, layout.upNext(), Theme.PANEL);
+        }
         panel(graphics, layout.bar(), Theme.BAR);
         panel(graphics, search, Theme.FIELD);
         Icon.SEARCH.drawCentered(graphics, search.x() + 2, search.y(), 12, search.height(), Theme.TEXT_MUTED);
@@ -101,6 +154,10 @@ public final class PlayerScreen extends Screen {
         }
         drawFilters(graphics, mouseX, mouseY);
         drawHeading(graphics);
+        TrackMenu open = menu;
+        if (open != null) {
+            open.draw(graphics, mouseX, mouseY);
+        }
     }
 
     /** The kinds of result the search will narrow to. Only "All" works until the library search lands. */

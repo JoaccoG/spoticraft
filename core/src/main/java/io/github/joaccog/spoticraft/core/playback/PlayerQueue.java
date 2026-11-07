@@ -5,6 +5,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.time.Duration;
 import java.time.InstantSource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
@@ -12,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Plays a list of tracks one after another through the {@link Player}: the list the listener chose a track from, in
- * order or shuffled, and repeated as they ask. The modes are kept for the next game. Safe to use from any thread.
+ * order or shuffled, and repeated as they ask. Tracks the listener queues play first, in the order they set, and the
+ * list goes on where it was once they are done. The modes are kept for the next game. Safe to use from any thread.
  */
 @Singleton
 public final class PlayerQueue {
@@ -27,6 +29,15 @@ public final class PlayerQueue {
 
     /** Where the player is in the list it goes through, or null when it goes through none. */
     private @Nullable PlayOrder order;
+
+    /** The IDs of the tracks the listener queued, in the order they play. */
+    private final List<String> queued = new ArrayList<>();
+
+    /** The track the queue played last, or null before the first. */
+    private @Nullable String current;
+
+    /** Whether that track came from the tracks queued rather than from the list. */
+    private boolean fromQueue;
 
     private PlayModes modes = PlayModes.DEFAULT;
 
@@ -64,18 +75,71 @@ public final class PlayerQueue {
     }
 
     /**
-     * Plays the next track of the list, going round to the first when repeating.
+     * Plays the first queued track, or else the next track of the list, going round to the first when repeating.
      *
-     * @return false at the end of the list, or when there is no list
+     * @return false with nothing queued at the end of the list, or when there is no list
      */
     public synchronized boolean next() {
-        PlayOrder current = order;
-        return current != null && current.next(modes.repeat()).map(this::playAt).orElse(false);
+        if (!queued.isEmpty()) {
+            return playQueued(queued.removeFirst());
+        }
+        PlayOrder listed = order;
+        return listed != null && listed.next(modes.repeat()).map(this::playAt).orElse(false);
+    }
+
+    /** Queues a track after the tracks already queued. */
+    public synchronized void add(String trackId) {
+        queued.addLast(trackId);
+        announce();
+    }
+
+    /** Queues a track before the tracks already queued, so it plays next. */
+    public synchronized void addNext(String trackId) {
+        queued.addFirst(trackId);
+        announce();
+    }
+
+    /** What plays after the current track. */
+    public synchronized UpNext upNext() {
+        PlayOrder listed = order;
+        return new UpNext(queued, listed == null ? List.of() : listed.upcoming(modes.repeat()));
     }
 
     /**
-     * Starts the track over once it has played for a few seconds, and otherwise plays the track before it. The first
-     * track of a list that does not repeat starts over.
+     * Takes a track out of the queue. The listener sees the queue as it was a moment ago, so the track must still be
+     * at the place they saw it.
+     *
+     * @param place where in the queue the track is, from 0
+     * @return false when that track is no longer there
+     */
+    public synchronized boolean remove(int place, String trackId) {
+        if (!queuedAt(place, trackId)) {
+            return false;
+        }
+        queued.remove(place);
+        announce();
+        return true;
+    }
+
+    /**
+     * Moves a queued track to another place in the queue, shifting the tracks in between.
+     *
+     * @param from where the track is, from 0
+     * @param to where it goes, as a place in the queue once it is out of the way
+     * @return false when that track is no longer there or the place is past the end
+     */
+    public synchronized boolean move(int from, int to, String trackId) {
+        if (!queuedAt(from, trackId) || to < 0 || to >= queued.size()) {
+            return false;
+        }
+        queued.add(to, queued.remove(from));
+        announce();
+        return true;
+    }
+
+    /**
+     * Starts the track over once it has played for a few seconds, and otherwise plays the track before it: for a
+     * queued track, the list's track it came after. The first track of a list that does not repeat starts over.
      *
      * @return false when nothing is playing
      */
@@ -84,11 +148,14 @@ public final class PlayerQueue {
         if (progress.isEmpty()) {
             return false;
         }
-        PlayOrder current = order;
-        if (current == null || progress.get().positionAt(clock.instant()).compareTo(RESTART_AFTER) > 0) {
+        PlayOrder listed = order;
+        if (listed == null || progress.get().positionAt(clock.instant()).compareTo(RESTART_AFTER) > 0) {
             return player.seek(Duration.ZERO);
         }
-        Optional<PlayOrder> before = current.previous(modes.repeat());
+        if (fromQueue) {
+            return playAt(listed);
+        }
+        Optional<PlayOrder> before = listed.previous(modes.repeat());
         return before.isPresent() ? playAt(before.get()) : player.seek(Duration.ZERO);
     }
 
@@ -102,15 +169,17 @@ public final class PlayerQueue {
      */
     public synchronized void shuffle(boolean on) {
         change(modes.withShuffle(on));
-        PlayOrder current = order;
-        if (current != null) {
-            order = on ? current.shuffled(random) : current.unshuffled();
+        PlayOrder listed = order;
+        if (listed != null) {
+            order = on ? listed.shuffled(random) : listed.unshuffled();
         }
+        announce();
     }
 
     /** Sets what the player does at the end of a track or of the list. */
     public synchronized void repeat(Repeat mode) {
         change(modes.withRepeat(mode));
+        announce();
     }
 
     private void change(PlayModes changed) {
@@ -120,23 +189,72 @@ public final class PlayerQueue {
         }
     }
 
+    /**
+     * Plays a queued track now. The tracks queued before it are dropped, as if they had played.
+     *
+     * @param place where in the queue the track is, from 0
+     * @return false when that track is no longer there
+     */
+    public synchronized boolean jumpToQueued(int place, String trackId) {
+        if (!queuedAt(place, trackId)) {
+            return false;
+        }
+        queued.subList(0, place + 1).clear();
+        return playQueued(trackId);
+    }
+
+    /**
+     * Plays one of the list's tracks still to come now, skipping the ones before it. The queue stays as it is.
+     *
+     * @param steps how far ahead the track is: 1 for the list's next track
+     * @return false when that track is no longer that far ahead
+     */
+    public synchronized boolean jumpAhead(int steps, String trackId) {
+        PlayOrder listed = order;
+        if (listed == null) {
+            return false;
+        }
+        Optional<PlayOrder> ahead = listed.ahead(steps, modes.repeat());
+        return ahead.isPresent() && ahead.get().current().equals(trackId) && playAt(ahead.get());
+    }
+
+    private boolean queuedAt(int place, String trackId) {
+        return place >= 0 && place < queued.size() && queued.get(place).equals(trackId);
+    }
+
     private boolean playAt(PlayOrder next) {
         order = next;
-        return player.play(next.current());
+        current = next.current();
+        fromQueue = false;
+        boolean playing = player.play(next.current());
+        announce();
+        return playing;
+    }
+
+    private boolean playQueued(String trackId) {
+        current = trackId;
+        fromQueue = true;
+        boolean playing = player.play(trackId);
+        announce();
+        return playing;
+    }
+
+    private void announce() {
+        events.publish(new UpNextChanged(upNext()));
     }
 
     /** Goes on once the current track plays to its end. A track stopped by hand or by another one leaves it be. */
     private synchronized void ended(PlaybackEnded ended) {
-        PlayOrder current = order;
-        if (current == null
+        String finished = current;
+        if (finished == null
                 || ended.reason() != PlaybackEnded.Reason.FINISHED
-                || !ended.trackId().equals(current.current())) {
+                || !ended.trackId().equals(finished)) {
             return;
         }
         if (modes.repeat() == Repeat.ONE) {
-            player.play(current.current());
+            player.play(finished);
             return;
         }
-        current.next(modes.repeat()).ifPresent(this::playAt);
+        next();
     }
 }

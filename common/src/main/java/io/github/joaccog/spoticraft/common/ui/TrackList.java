@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.AlbumRow;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.Row;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.TrackRow;
@@ -22,7 +23,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The library's tracks, grouped by album, in a scrolling list that draws only the rows in view (ADR-0005). Clicking a
  * track plays it and goes on through the tracks listed, the search's results while searching, folded albums included.
- * Clicking an album's header folds its tracks away or brings them back.
+ * Right-clicking a track opens what else can be done with it. Clicking an album's header folds its tracks away or
+ * brings them back.
  */
 final class TrackList extends AbstractWidget {
     private static final int HEADER = 14;
@@ -34,6 +36,7 @@ final class TrackList extends AbstractWidget {
     private final Supplier<LibraryState> state;
     private final Supplier<String> query;
     private final BiConsumer<String, List<String>> play;
+    private final TrackMenu.Opener menu;
     private final Set<String> collapsed = new HashSet<>();
     private double scroll;
 
@@ -47,18 +50,21 @@ final class TrackList extends AbstractWidget {
 
     /**
      * @param play what to do with the ID of a track the player clicks and the IDs of the tracks listed
+     * @param menu opens the menu of a track the player right-clicks
      */
     TrackList(
             Box box,
             Font font,
             Supplier<LibraryState> state,
             Supplier<String> query,
-            BiConsumer<String, List<String>> play) {
+            BiConsumer<String, List<String>> play,
+            TrackMenu.Opener menu) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
         this.query = query;
         this.play = play;
+        this.menu = menu;
     }
 
     @Override
@@ -204,6 +210,17 @@ final class TrackList extends AbstractWidget {
         }
         scroll -= scrollY * SCROLL_STEP;
         return true;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT
+                && isMouseOver(event.x(), event.y())
+                && rowAt(event.y()) instanceof TrackRow track) {
+            menu.open(track.trackId(), event.x(), event.y());
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
