@@ -105,7 +105,7 @@ final class PlaybackBar {
         queue.setToggled(showing);
         queue.show(Icon.QUEUE, label(showing ? "up_next.hide" : "up_next.show"));
         previous.active = holding;
-        next.active = holding;
+        next.active = holding || !current.upNext().queued().isEmpty();
         boolean shuffled = current.modes().shuffle();
         shuffle.setToggled(shuffled);
         shuffle.show(Icon.SHUFFLE, label(shuffled ? "shuffle.off" : "shuffle.on"));
@@ -149,11 +149,18 @@ final class PlaybackBar {
         graphics.text(font, Paint.fit(font, detail, width), textX, coverY + 14, Theme.TEXT_FAINT, false);
     }
 
-    /** Pauses or resumes the track, and with none plays the library from its first track. */
+    /**
+     * Pauses or resumes the track. With none it plays the queue, and with nothing queued the library from its first
+     * track.
+     */
     private void pressMain() {
         LibraryState current = state.get();
         if (current.nowPlaying() != null) {
             dispatch.accept(new LibraryIntent.TogglePause());
+            return;
+        }
+        if (!current.upNext().queued().isEmpty()) {
+            dispatch.accept(new LibraryIntent.Next());
             return;
         }
         List<String> library = current.albums().stream()
