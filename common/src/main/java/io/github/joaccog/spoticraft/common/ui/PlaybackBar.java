@@ -6,6 +6,7 @@ import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -18,7 +19,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The playback bar along the bottom of the player: the playing track on the left, the controls and the progress in
  * the middle, and the queue and volume on the right. The main button plays and pauses, and the buttons around it shuffle, go back, skip
- * and repeat. The queue, volume and like buttons stay in place, disabled, until those features land.
+ * and repeat. The queue button shows and hides Up next. The volume and like buttons stay in place, disabled, until
+ * those features land.
  */
 final class PlaybackBar {
     private static final int BUTTON = 14;
@@ -36,11 +38,24 @@ final class PlaybackBar {
     private final IconButton previous;
     private final IconButton next;
     private final IconButton repeat;
+    private final IconButton queue;
+    private final BooleanSupplier upNextOpen;
     private final List<AbstractWidget> widgets;
     private final int infoWidth;
 
-    PlaybackBar(Box box, Font font, Supplier<LibraryState> state, Consumer<LibraryIntent> dispatch) {
+    /**
+     * @param upNextOpen whether Up next shows
+     * @param toggleUpNext shows Up next, or hides it while it shows
+     */
+    PlaybackBar(
+            Box box,
+            Font font,
+            Supplier<LibraryState> state,
+            Consumer<LibraryIntent> dispatch,
+            BooleanSupplier upNextOpen,
+            Runnable toggleUpNext) {
         this.box = box;
+        this.upNextOpen = upNextOpen;
         this.font = font;
         this.state = state;
         this.dispatch = dispatch;
@@ -66,7 +81,7 @@ final class PlaybackBar {
             x += control.getWidth() + GAP;
         }
         IconButton volume = IconButton.soon(BUTTON, Icon.VOLUME, label("volume"));
-        IconButton queue = IconButton.soon(BUTTON, Icon.QUEUE, label("queue"));
+        this.queue = IconButton.plain(BUTTON, Icon.QUEUE, label("up_next.show"), toggleUpNext);
         IconButton like = IconButton.soon(BUTTON, Icon.HEART, label("like"));
         int middle = box.y() + (box.height() - BUTTON) / 2;
         volume.setPosition(box.right() - 8 - BUTTON, middle);
@@ -86,6 +101,9 @@ final class PlaybackBar {
         boolean holding = current.nowPlaying() != null;
         boolean playing = holding && !current.paused();
         main.show(playing ? Icon.PAUSE : Icon.PLAY, label(playing ? "pause" : "play"));
+        boolean showing = upNextOpen.getAsBoolean();
+        queue.setToggled(showing);
+        queue.show(Icon.QUEUE, label(showing ? "up_next.hide" : "up_next.show"));
         previous.active = holding;
         next.active = holding;
         boolean shuffled = current.modes().shuffle();

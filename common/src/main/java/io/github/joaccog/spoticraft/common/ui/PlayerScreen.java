@@ -23,6 +23,7 @@ public final class PlayerScreen extends Screen {
     private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
 
     private final LibraryStore store;
+    private final PlayerView view;
     private final @Nullable Screen parent;
     private PlayerLayout layout = PlayerLayout.of(0, 0);
     private Box search = new Box(0, 0, 0, 0);
@@ -32,18 +33,17 @@ public final class PlayerScreen extends Screen {
     private @Nullable TrackMenu menu;
     /** Kept across rebuilds, so the list keeps its scroll and folded albums. */
     private @Nullable TrackList tracks;
-    /** Whether Up next shows beside the track list. */
-    private boolean upNextOpen;
 
-    PlayerScreen(LibraryStore store, @Nullable Screen parent) {
+    PlayerScreen(LibraryStore store, PlayerView view, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
         this.store = store;
+        this.view = view;
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        layout = PlayerLayout.of(width, height, upNextOpen);
+        layout = PlayerLayout.of(width, height, view.upNextOpen());
         Box content = layout.main().inset(PADDING);
         search = new Box(
                 content.x(), content.y(), Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100), SEARCH_HEIGHT);
@@ -55,7 +55,8 @@ public final class PlayerScreen extends Screen {
                 Math.max(0, content.bottom() - heading.bottom() - 2));
         addRenderableWidget(new Sidebar(layout.sidebar(), font));
         addRenderableWidget(searchField());
-        PlaybackBar playback = new PlaybackBar(layout.bar(), font, store::state, store::dispatch);
+        PlaybackBar playback = new PlaybackBar(
+                layout.bar(), font, store::state, store::dispatch, view::upNextOpen, this::toggleUpNext);
         playback.widgets().forEach(this::addRenderableWidget);
         bar = playback;
         TrackList shown = tracks;
@@ -72,9 +73,14 @@ public final class PlayerScreen extends Screen {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
         }
         addRenderableWidget(shown);
-        if (upNextOpen) {
+        if (view.upNextOpen()) {
             addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state));
         }
+    }
+
+    private void toggleUpNext() {
+        view.setUpNextOpen(!view.upNextOpen());
+        rebuildWidgets();
     }
 
     private void openMenu(String trackId, double mouseX, double mouseY) {
@@ -128,7 +134,7 @@ public final class PlayerScreen extends Screen {
         graphics.fill(0, 0, width, height, Theme.BACKDROP);
         panel(graphics, layout.sidebar(), Theme.PANEL);
         panel(graphics, layout.main(), Theme.PANEL);
-        if (upNextOpen) {
+        if (view.upNextOpen()) {
             panel(graphics, layout.upNext(), Theme.PANEL);
         }
         panel(graphics, layout.bar(), Theme.BAR);
