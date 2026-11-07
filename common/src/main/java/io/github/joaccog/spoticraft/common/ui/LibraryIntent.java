@@ -42,4 +42,19 @@ public sealed interface LibraryIntent {
 
     /** Queue a track to play right after the current one. */
     record PlayNext(String trackId) implements LibraryIntent {}
+
+    /**
+     * Take a track out of the queue.
+     *
+     * @param place where the track shows in the queue, from 0
+     */
+    record RemoveQueued(int place, String trackId) implements LibraryIntent {}
+
+    /**
+     * Move a queued track to another place in the queue.
+     *
+     * @param from where the track shows in the queue, from 0
+     * @param to where it goes, as a place in the queue once it is out of the way
+     */
+    record MoveQueued(int from, int to, String trackId) implements LibraryIntent {}
 }

@@ -81,6 +81,8 @@ public final class LibraryStore {
             }
             case LibraryIntent.AddToQueue add -> queue.add(add.trackId());
             case LibraryIntent.PlayNext next -> queue.addNext(next.trackId());
+            case LibraryIntent.RemoveQueued remove -> queue.remove(remove.place(), remove.trackId());
+            case LibraryIntent.MoveQueued move -> queue.move(move.from(), move.to(), move.trackId());
         }
     }
 

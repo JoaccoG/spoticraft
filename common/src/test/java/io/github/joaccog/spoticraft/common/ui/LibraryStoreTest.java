@@ -142,6 +142,19 @@ class LibraryStoreTest {
     }
 
     @Test
+    void reordersAndTrimsTheQueueWhenAsked() {
+        store.start();
+        queue.add(SWEDEN);
+        queue.add(CAT);
+        queue.add(SWEDEN);
+
+        store.dispatch(new LibraryIntent.MoveQueued(1, 2, CAT));
+        store.dispatch(new LibraryIntent.RemoveQueued(0, SWEDEN));
+
+        assertThat(store.state().upNext().queued()).containsExactly(SWEDEN, CAT);
+    }
+
+    @Test
     void changesTheModesWhenAsked() {
         store.start();
 
