@@ -5,18 +5,20 @@ import io.github.joaccog.spoticraft.common.ui.UpNextRows.Part;
 import io.github.joaccog.spoticraft.common.ui.UpNextRows.Row;
 import io.github.joaccog.spoticraft.common.ui.UpNextRows.TrackRow;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Up next, in a panel beside the track list: the track playing, the tracks queued and the list's tracks still to come,
- * in a list that scrolls.
+ * in a list that scrolls. Clicking a track plays it now, skipping the ones before it.
  */
 final class UpNextPanel extends AbstractWidget {
     private static final int PADDING = 6;
@@ -26,15 +28,17 @@ final class UpNextPanel extends AbstractWidget {
 
     private final Font font;
     private final Supplier<LibraryState> state;
+    private final Consumer<LibraryIntent> dispatch;
     private double scroll;
 
     private @Nullable LibraryState shownState;
     private UpNextRows rows = new UpNextRows(List.of());
 
-    UpNextPanel(Box box, Font font, Supplier<LibraryState> state) {
+    UpNextPanel(Box box, Font font, Supplier<LibraryState> state, Consumer<LibraryIntent> dispatch) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.up_next"));
         this.font = font;
         this.state = state;
+        this.dispatch = dispatch;
     }
 
     @Override
@@ -111,6 +115,27 @@ final class UpNextPanel extends AbstractWidget {
         }
         scroll -= scrollY * SCROLL_STEP;
         return true;
+    }
+
+    @Override
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
+        if (!(rowAt(event.y()) instanceof TrackRow track)) {
+            return;
+        }
+        switch (track.part()) {
+            case QUEUED -> dispatch.accept(new LibraryIntent.JumpToQueued(track.place(), track.trackId()));
+            case LISTED -> dispatch.accept(new LibraryIntent.JumpAhead(track.place(), track.trackId()));
+            case NOW_PLAYING -> {}
+        }
+    }
+
+    /** The row under a height on the screen, if any. */
+    private @Nullable Row rowAt(double screenY) {
+        Box list = listBox();
+        if (screenY < list.y() || screenY >= list.bottom()) {
+            return null;
+        }
+        return rows().at((int) (screenY - list.y() + scroll));
     }
 
     @Override

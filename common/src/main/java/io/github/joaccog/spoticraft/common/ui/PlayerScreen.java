@@ -74,7 +74,7 @@ public final class PlayerScreen extends Screen {
         }
         addRenderableWidget(shown);
         if (view.upNextOpen()) {
-            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state));
+            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, store::dispatch));
         }
     }
 
