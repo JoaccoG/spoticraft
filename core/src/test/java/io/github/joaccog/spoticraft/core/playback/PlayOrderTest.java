@@ -18,6 +18,14 @@ class PlayOrderTest {
     }
 
     @Test
+    void startsAtTheTrackInTheChosenPlace() {
+        PlayOrder order = PlayOrder.of(List.of("key", "cat", "key", "pigstep"), 2);
+
+        assertThat(order.current()).isEqualTo("key");
+        assertThat(order.next(Repeat.OFF)).map(PlayOrder::current).contains("pigstep");
+    }
+
+    @Test
     void goesThroughTheListAsListed() {
         PlayOrder order = PlayOrder.of(LIST, "sweden");
 

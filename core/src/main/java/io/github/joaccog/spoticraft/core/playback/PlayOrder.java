@@ -40,6 +40,17 @@ public record PlayOrder(List<String> tracks, List<Integer> order, int index) {
         return new PlayOrder(tracks, IntStream.range(0, tracks.size()).boxed().toList(), index);
     }
 
+    /**
+     * The list as listed, at the track in one of its places. Unlike {@link #of(List, String)}, it tells apart a track
+     * the list has more than once.
+     *
+     * @param place where the track is in the list, from 0
+     * @throws IllegalArgumentException when the list has no track there
+     */
+    public static PlayOrder of(List<String> tracks, int place) {
+        return new PlayOrder(tracks, IntStream.range(0, tracks.size()).boxed().toList(), place);
+    }
+
     /** The ID of the current track. */
     public String current() {
         return tracks.get(order.get(index));
