@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common;
 
 import dagger.Binds;
 import dagger.Module;
+import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
 import io.github.joaccog.spoticraft.core.playback.PlayModeStore;
 import io.github.joaccog.spoticraft.infra.insights.SqliteListeningHistory;
@@ -22,4 +23,7 @@ public interface StorageModule {
 
     @Binds
     PlayModeStore playModes(SettingsPlayModes modes);
+
+    @Binds
+    PlaylistStore playlists(LibraryPlaylists playlists);
 }
