@@ -55,6 +55,30 @@ class PlayerQueueTest {
     }
 
     @Test
+    void playsAWholeListFromItsFirstTrack() {
+        assertThat(queue.playAll(LIST)).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY);
+        assertThat(queue.upNext().listed()).containsExactly(SWEDEN, CAT);
+    }
+
+    @Test
+    void playsAWholeListFromAnyTrackWhenShuffling() {
+        queue.shuffle(true);
+
+        queue.playAll(LIST);
+        rig.worker.runAll();
+
+        assertThat(queue.upNext().listed()).hasSize(2).doesNotContain(rig.output.started.getFirst());
+    }
+
+    @Test
+    void playsNothingFromAnEmptyList() {
+        assertThat(queue.playAll(List.of())).isFalse();
+    }
+
+    @Test
     void stopsAfterTheLastTrackWithoutRepeat() {
         queue.play(LIST, CAT);
         rig.worker.runAll();

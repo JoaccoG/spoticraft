@@ -91,6 +91,20 @@ public final class PlayerQueue {
     }
 
     /**
+     * Plays a whole list from its first track, or from any of its tracks when shuffling, and makes it the one to go
+     * through.
+     *
+     * @param tracks the IDs of the list's tracks, as listed
+     * @return false when the list is empty or the player does not know the track
+     */
+    public synchronized boolean playAll(List<String> tracks) {
+        if (tracks.isEmpty()) {
+            return false;
+        }
+        return play(tracks, modes.shuffle() ? random.nextInt(tracks.size()) : 0);
+    }
+
+    /**
      * Plays the first queued track, or else the next track of the list, going round to the first when repeating.
      *
      * @return false with nothing queued at the end of the list, or when there is no list
