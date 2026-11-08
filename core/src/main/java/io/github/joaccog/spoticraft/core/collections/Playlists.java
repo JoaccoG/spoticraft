@@ -101,6 +101,55 @@ public final class Playlists {
         return true;
     }
 
+    /**
+     * Adds a track after a playlist's last, even when the playlist has it already.
+     *
+     * @return false when there is no such playlist
+     */
+    public synchronized boolean add(String id, String trackId) {
+        Playlist playlist = playlists.get(id);
+        if (playlist == null) {
+            return false;
+        }
+        put(playlist.plus(trackId));
+        return true;
+    }
+
+    /**
+     * Takes a track out of a playlist. The listener sees the playlist as it was a moment ago, so the track must still be
+     * at the place they saw it.
+     *
+     * @param place where in the playlist the track is, from 0
+     * @return false when there is no such playlist or that track is no longer there
+     */
+    public synchronized boolean remove(String id, int place, String trackId) {
+        Playlist playlist = playlists.get(id);
+        if (playlist == null || !playlist.has(place, trackId)) {
+            return false;
+        }
+        put(playlist.minus(place));
+        return true;
+    }
+
+    /**
+     * Moves a playlist's track to another place, shifting the tracks in between.
+     *
+     * @param from where the track is, from 0
+     * @param to where it goes, as a place in the playlist once it is out of the way
+     * @return false when there is no such playlist, that track is no longer there or the place is past the end
+     */
+    public synchronized boolean move(String id, int from, int to, String trackId) {
+        Playlist playlist = playlists.get(id);
+        if (playlist == null
+                || !playlist.has(from, trackId)
+                || to < 0
+                || to >= playlist.tracks().size()) {
+            return false;
+        }
+        put(playlist.moved(from, to));
+        return true;
+    }
+
     private void put(Playlist playlist) {
         playlists.put(playlist.id(), playlist);
         store.save(playlist);
