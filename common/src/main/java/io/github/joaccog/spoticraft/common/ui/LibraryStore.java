@@ -4,6 +4,7 @@ import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.PlaylistsChanged;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
@@ -93,6 +94,35 @@ public final class LibraryStore {
             case LibraryIntent.MoveQueued move -> queue.move(move.from(), move.to(), move.trackId());
             case LibraryIntent.JumpToQueued jump -> queue.jumpToQueued(jump.place(), jump.trackId());
             case LibraryIntent.JumpAhead jump -> queue.jumpAhead(jump.steps(), jump.trackId());
+            case LibraryIntent.PlayFrom play -> queue.play(play.list(), play.place());
+            case LibraryIntent.PlayAll play -> queue.playAll(play.list());
+            case LibraryIntent.CreatePlaylist create -> {
+                Playlist made = playlists.create(create.name());
+                create.tracks().forEach(trackId -> playlists.add(made.id(), trackId));
+                followPlaylists();
+                create.created().accept(made.id());
+            }
+            case LibraryIntent.RenamePlaylist rename ->
+                changePlaylists(playlists.rename(rename.playlistId(), rename.name()));
+            case LibraryIntent.DeletePlaylist delete -> changePlaylists(playlists.delete(delete.playlistId()));
+            case LibraryIntent.AddToPlaylist add -> changePlaylists(playlists.add(add.playlistId(), add.trackId()));
+            case LibraryIntent.RemoveFromPlaylist remove ->
+                changePlaylists(playlists.remove(remove.playlistId(), remove.place(), remove.trackId()));
+            case LibraryIntent.MovePlaylistTrack move ->
+                changePlaylists(playlists.move(move.playlistId(), move.from(), move.to(), move.trackId()));
+            case LibraryIntent.SortPlaylists sort -> {
+                playlists.sort(sort.sort());
+                followPlaylists();
+            }
+            case LibraryIntent.MovePlaylist move ->
+                changePlaylists(playlists.reorder(move.from(), move.to(), move.playlistId()));
+        }
+    }
+
+    /** Shows a change to the playlists at once, so the screen never draws the state from before it. */
+    private void changePlaylists(boolean changed) {
+        if (changed) {
+            followPlaylists();
         }
     }
 
