@@ -75,6 +75,37 @@ record PlaylistRows(List<Row> rows) {
     }
 
     /**
+     * Where a track goes when the player drops it at a height from the top: before the first other track whose middle
+     * is below that height, or after the last.
+     *
+     * @return the place it goes to and where the line that shows it is, or null when it stays where it is
+     */
+    @Nullable
+    Drop drop(Row held, int offset) {
+        List<Row> others =
+                rows.stream().filter(row -> row.place() != held.place()).toList();
+        if (others.isEmpty()) {
+            return null;
+        }
+        int to = (int) others.stream()
+                .filter(row -> row.top() + TRACK_HEIGHT / 2 < offset)
+                .count();
+        if (to == held.place()) {
+            return null;
+        }
+        int line = to < others.size() ? others.get(to).top() : others.getLast().top() + TRACK_HEIGHT;
+        return new Drop(to, line);
+    }
+
+    /**
+     * Where a dragged track lands.
+     *
+     * @param to its place in the playlist once it moves, as {@link LibraryIntent.MovePlaylistTrack} takes it
+     * @param line how far from the top of the list the line between the rows where it lands is
+     */
+    record Drop(int to, int line) {}
+
+    /**
      * A track of the playlist.
      *
      * @param place where it is in the playlist, from 0

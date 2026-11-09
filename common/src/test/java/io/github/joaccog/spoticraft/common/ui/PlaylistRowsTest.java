@@ -56,6 +56,20 @@ class PlaylistRowsTest {
         assertThat(rows.at(-1)).isNull();
     }
 
+    @Test
+    void dropsATrackBetweenTheOthers() {
+        PlaylistRows rows = PlaylistRows.of(playlist(SWEDEN.id(), CAT.id(), SWEDEN.id()), library);
+        Row first = rows.rows().get(0);
+        Row last = rows.rows().get(2);
+        int height = PlaylistRows.TRACK_HEIGHT;
+
+        assertThat(rows.drop(first, rows.height())).isEqualTo(new PlaylistRows.Drop(2, rows.height()));
+        assertThat(rows.drop(first, height + height / 2 + 1)).isEqualTo(new PlaylistRows.Drop(1, last.top()));
+        assertThat(rows.drop(last, 0)).isEqualTo(new PlaylistRows.Drop(0, first.top()));
+        assertThat(rows.drop(first, 0)).as("where it is").isNull();
+        assertThat(rows.drop(last, rows.height())).as("where it is").isNull();
+    }
+
     private static Playlist playlist(String... trackIds) {
         return new Playlist("p1", "Building", Instant.EPOCH, List.of(trackIds));
     }
