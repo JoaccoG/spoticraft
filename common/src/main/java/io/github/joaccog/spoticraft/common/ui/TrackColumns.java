@@ -43,6 +43,10 @@ record TrackColumns(int number, int title, int composer, int moods) {
 
     /** Draws a track's row: the playing track stands out, and a hovered one shows that a click plays it. */
     void drawTrack(GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered) {
+        if (!track.available()) {
+            drawUnavailable(graphics, font, box, track);
+            return;
+        }
         if (track.playing()) {
             graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.NOW_FILL);
             graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.NOW_BORDER);
@@ -76,14 +80,32 @@ record TrackColumns(int number, int title, int composer, int moods) {
         }
     }
 
+    /** Draws, faint, a track the library no longer has, which a click cannot play. */
+    private void drawUnavailable(GuiGraphicsExtractor graphics, Font font, Box box, Cells track) {
+        int textY = box.y() + (box.height() - font.lineHeight) / 2 + 1;
+        String label = track.label();
+        graphics.text(font, label, number + 8 - font.width(label) / 2, textY, Theme.TEXT_FAINT, false);
+        graphics.text(
+                font, Paint.fit(font, track.title(), composer - title - 6), title, textY, Theme.TEXT_FAINT, false);
+        Component unavailable = Component.translatable("spoticraft.player.unavailable");
+        graphics.text(
+                font,
+                Paint.fit(font, unavailable.getString(), moods - composer - 6),
+                composer,
+                textY,
+                Theme.TEXT_FAINT,
+                false);
+    }
+
     /**
      * What a track's row shows.
      *
      * @param label what shows in the number column, such as its place in the album
      * @param moods the IDs of its mood tags
      * @param playing whether it is the track that plays
+     * @param available whether the library has the track, so it can play
      */
-    record Cells(String label, String title, String composers, List<String> moods, boolean playing) {
+    record Cells(String label, String title, String composers, List<String> moods, boolean playing, boolean available) {
         Cells {
             moods = List.copyOf(moods);
         }

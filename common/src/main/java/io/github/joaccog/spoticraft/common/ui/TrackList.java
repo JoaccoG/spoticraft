@@ -91,7 +91,8 @@ final class TrackList extends AbstractWidget {
                                     track.title(),
                                     track.composers(),
                                     track.moods(),
-                                    track.playing()),
+                                    track.playing(),
+                                    true),
                             hovered);
             }
         }
