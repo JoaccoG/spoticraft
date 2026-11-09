@@ -53,7 +53,7 @@ public final class PlayerScreen extends Screen {
                 heading.bottom() + 2,
                 content.width(),
                 Math.max(0, content.bottom() - heading.bottom() - 2));
-        addRenderableWidget(new Sidebar(layout.sidebar(), font));
+        addRenderableWidget(new Sidebar(layout.sidebar(), font, store::state));
         addRenderableWidget(searchField());
         PlaybackBar playback = new PlaybackBar(
                 layout.bar(), font, store::state, store::dispatch, view::upNextOpen, this::toggleUpNext);
