@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -25,29 +26,34 @@ final class Sidebar extends AbstractWidget {
 
     private final Font font;
     private final Supplier<LibraryState> state;
+    private final Runnable newPlaylist;
     private final List<Line> lines;
     private double scroll;
 
-    Sidebar(Box box, Font font, Supplier<LibraryState> state) {
+    /**
+     * @param newPlaylist asks the player for a new playlist
+     */
+    Sidebar(Box box, Font font, Supplier<LibraryState> state, Runnable newPlaylist) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
+        this.newPlaylist = newPlaylist;
         this.lines = lines();
     }
 
     private static List<Line> lines() {
         List<Line> lines = new ArrayList<>();
-        lines.add(Line.item("spoticraft.player.library", null, true));
-        lines.add(Line.item("spoticraft.player.liked", null, false));
-        lines.add(Line.item("spoticraft.player.recent", null, false));
+        lines.add(Line.item("spoticraft.player.library", null, Target.LIBRARY));
+        lines.add(Line.item("spoticraft.player.liked", null, Target.SOON));
+        lines.add(Line.item("spoticraft.player.recent", null, Target.SOON));
         lines.add(Line.header("spoticraft.player.mixes"));
         for (String mix : List.of("building", "exploring", "nether", "night")) {
-            lines.add(Line.item("spoticraft.player.mix." + mix, "spoticraft.player.auto", false));
+            lines.add(Line.item("spoticraft.player.mix." + mix, "spoticraft.player.auto", Target.SOON));
         }
-        lines.add(Line.item("spoticraft.player.mix.favorites", null, false));
-        lines.add(Line.item("spoticraft.player.mix.classics", null, false));
+        lines.add(Line.item("spoticraft.player.mix.favorites", null, Target.SOON));
+        lines.add(Line.item("spoticraft.player.mix.classics", null, Target.SOON));
         lines.add(Line.header("spoticraft.player.playlists"));
-        lines.add(Line.item("spoticraft.player.playlists.new", null, false));
+        lines.add(Line.item("spoticraft.player.playlists.new", null, Target.NEW_PLAYLIST));
         return List.copyOf(lines);
     }
 
@@ -57,35 +63,52 @@ final class Sidebar extends AbstractWidget {
         int y = getY() + PADDING;
         Icon.NOTE.draw(graphics, x, y + 1, Theme.ACCENT);
         graphics.text(font, Component.translatable("spoticraft.player.title"), x + 11, y + 1, Theme.TEXT, false);
-        y += ROW + SECTION_GAP;
-        int bottom = getY() + height - PADDING;
-        for (Line line : lines) {
-            // On a short screen the lines that do not fit are left out instead of spilling past the panel.
-            int needed = line.kind() == Kind.HEADER ? ROW + SECTION_GAP / 2 : ROW;
-            if (y + needed > bottom) {
-                return;
-            }
-            y = drawLine(graphics, line, y, mouseX, mouseY);
-        }
-        drawPlaylists(graphics, new Box(getX(), y, width, bottom - y), mouseX, mouseY);
+        Placed placed = placed();
+        placed.lines().forEach(line -> drawLine(graphics, line.line(), line.y(), mouseX, mouseY));
+        drawPlaylists(graphics, placed.playlists(), mouseX, mouseY);
     }
 
-    /** Draws a line at a height and returns the height of the next. */
-    private int drawLine(GuiGraphicsExtractor graphics, Line line, int y, int mouseX, int mouseY) {
+    /**
+     * Where the lines go, top to bottom. On a short screen the lines that do not fit are left out instead of spilling
+     * past the panel, and the playlists get the room left.
+     */
+    private Placed placed() {
+        int y = getY() + PADDING + ROW + SECTION_GAP;
+        int bottom = getY() + height - PADDING;
+        List<PlacedLine> placed = new ArrayList<>();
+        for (Line line : lines) {
+            int needed = line.kind() == Kind.HEADER ? ROW + SECTION_GAP / 2 : ROW;
+            if (y + needed > bottom) {
+                return new Placed(placed, new Box(getX(), bottom, width, 0));
+            }
+            placed.add(new PlacedLine(line, line.kind() == Kind.HEADER ? y + SECTION_GAP / 2 : y));
+            y += needed;
+        }
+        return new Placed(placed, new Box(getX(), y, width, bottom - y));
+    }
+
+    private void drawLine(GuiGraphicsExtractor graphics, Line line, int y, int mouseX, int mouseY) {
         int x = getX() + PADDING;
         int textWidth = width - 2 * PADDING;
         if (line.kind() == Kind.HEADER) {
-            y += SECTION_GAP / 2;
             graphics.text(font, line.label(), x, y, Theme.TEXT_FAINT, false);
-            return y + ROW;
+            return;
         }
         Box row = rowBox(y);
         boolean hovered = row.contains(mouseX, mouseY);
-        if (line.enabled()) {
-            graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
-        } else if (hovered) {
-            graphics.setTooltipForNextFrame(
-                    font, Component.translatable("spoticraft.player.soon", line.label()), mouseX, mouseY);
+        switch (line.target()) {
+            case LIBRARY -> graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
+            case NEW_PLAYLIST -> {
+                if (hovered) {
+                    graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);
+                }
+            }
+            case SOON -> {
+                if (hovered) {
+                    graphics.setTooltipForNextFrame(
+                            font, Component.translatable("spoticraft.player.soon", line.label()), mouseX, mouseY);
+                }
+            }
         }
         int tagWidth = 0;
         Component tag = line.tag();
@@ -93,9 +116,8 @@ final class Sidebar extends AbstractWidget {
             tagWidth = font.width(tag) + 4;
             graphics.text(font, tag, row.right() - PADDING + 2 - font.width(tag), y, Theme.TEXT_FAINT, false);
         }
-        int color = line.enabled() ? Theme.TEXT : Theme.TEXT_MUTED;
+        int color = line.target() == Target.SOON ? Theme.TEXT_MUTED : Theme.TEXT;
         graphics.text(font, Paint.fit(font, line.label().getString(), textWidth - tagWidth), x, y, color, false);
-        return y + ROW;
     }
 
     /** The player's playlists, in the room left, scrolled as far as the player scrolled them. */
@@ -138,6 +160,18 @@ final class Sidebar extends AbstractWidget {
     }
 
     @Override
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
+        for (PlacedLine placed : placed().lines()) {
+            if (placed.line().kind() == Kind.ITEM && rowBox(placed.y()).contains(event.x(), event.y())) {
+                if (placed.line().target() == Target.NEW_PLAYLIST) {
+                    newPlaylist.run();
+                }
+                return;
+            }
+        }
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (!isMouseOver(mouseX, mouseY)) {
             return false;
@@ -161,15 +195,29 @@ final class Sidebar extends AbstractWidget {
         ITEM
     }
 
+    /** What a line leads to. */
+    private enum Target {
+        LIBRARY,
+        NEW_PLAYLIST,
+        /** Something not there yet. */
+        SOON
+    }
+
     private record Line(
-            Kind kind, Component label, @Nullable Component tag, boolean enabled) {
+            Kind kind, Component label, @Nullable Component tag, Target target) {
         static Line header(String key) {
-            return new Line(Kind.HEADER, Component.translatable(key), null, false);
+            return new Line(Kind.HEADER, Component.translatable(key), null, Target.SOON);
         }
 
-        static Line item(String key, @Nullable String tag, boolean enabled) {
+        static Line item(String key, @Nullable String tag, Target target) {
             return new Line(
-                    Kind.ITEM, Component.translatable(key), tag == null ? null : Component.translatable(tag), enabled);
+                    Kind.ITEM, Component.translatable(key), tag == null ? null : Component.translatable(tag), target);
         }
     }
+
+    /** A line and the height its text starts at. */
+    private record PlacedLine(Line line, int y) {}
+
+    /** Where the lines go, and the room left for the playlists. */
+    private record Placed(List<PlacedLine> lines, Box playlists) {}
 }
