@@ -3,16 +3,21 @@ package io.github.joaccog.spoticraft.common.ui;
 import io.github.joaccog.spoticraft.common.ui.PlaylistRows.Row;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-/** A playlist's tracks, in a scrolling list with the same columns as the library's. */
+/**
+ * A playlist's tracks, in a scrolling list with the same columns as the library's. Clicking a track plays it and goes
+ * on through the playlist, leaving out the tracks the library no longer has.
+ */
 final class PlaylistTracks extends AbstractWidget {
     private static final int SCROLLBAR = 3;
     private static final int SCROLL_STEP = PlaylistRows.TRACK_HEIGHT * 3;
@@ -20,16 +25,19 @@ final class PlaylistTracks extends AbstractWidget {
     private final Font font;
     private final Supplier<LibraryState> state;
     private final String playlistId;
+    private final Consumer<LibraryIntent> dispatch;
     private double scroll;
 
     private @Nullable LibraryState shownState;
     private PlaylistRows rows = new PlaylistRows(List.of());
 
-    PlaylistTracks(Box box, Font font, Supplier<LibraryState> state, String playlistId) {
+    PlaylistTracks(
+            Box box, Font font, Supplier<LibraryState> state, String playlistId, Consumer<LibraryIntent> dispatch) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.playlists"));
         this.font = font;
         this.state = state;
         this.playlistId = playlistId;
+        this.dispatch = dispatch;
     }
 
     /** The ID of the playlist it shows. */
@@ -97,6 +105,14 @@ final class PlaylistTracks extends AbstractWidget {
         }
         scroll -= scrollY * SCROLL_STEP;
         return true;
+    }
+
+    @Override
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
+        Row row = rowAt(event.y());
+        if (row != null && row.available() && !row.playing()) {
+            dispatch.accept(new LibraryIntent.PlayFrom(rows().playable(), row.playablePlace()));
+        }
     }
 
     /** The row under a height on the screen, if any. */

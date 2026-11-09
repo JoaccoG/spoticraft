@@ -23,6 +23,9 @@ public final class PlayerScreen extends Screen {
     private static final int SEARCH_MAX_WIDTH = 220;
     private static final int HEADING_HEIGHT = 20;
     private static final float HEADING_SCALE = 1.5f;
+    /** The size of the buttons beside a playlist's title. */
+    private static final int ACTION = 16;
+
     private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
 
     private final LibraryStore store;
@@ -80,18 +83,33 @@ public final class PlayerScreen extends Screen {
         if (playlistId != null) {
             PlaylistTracks open = playlistTracks;
             if (open == null || !open.playlistId().equals(playlistId)) {
-                open = new PlaylistTracks(list, font, store::state, playlistId);
+                open = new PlaylistTracks(list, font, store::state, playlistId, store::dispatch);
                 playlistTracks = open;
             } else {
                 open.setRectangle(list.width(), list.height(), list.x(), list.y());
             }
             addRenderableWidget(open);
+            addPlaylistActions(playlistId);
         } else {
             addRenderableWidget(trackList(list));
         }
         if (view.upNextOpen()) {
             addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, store::dispatch));
         }
+    }
+
+    /** The buttons at the right of a playlist's title. */
+    private void addPlaylistActions(String playlistId) {
+        IconButton play = IconButton.primary(
+                ACTION,
+                Icon.PLAY,
+                Component.translatable("spoticraft.player.playlist.play"),
+                () -> store.state()
+                        .playlist(playlistId)
+                        .ifPresent(playlist -> store.dispatch(new LibraryIntent.PlayAll(
+                                PlaylistRows.of(playlist, store.state()).playable()))));
+        play.setPosition(heading.right() - ACTION, heading.y() + (heading.height() - ACTION) / 2);
+        addRenderableWidget(play);
     }
 
     private TrackList trackList(Box list) {
