@@ -9,6 +9,10 @@ import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.Dataset;
 import io.github.joaccog.spoticraft.core.catalog.Placements;
 import io.github.joaccog.spoticraft.core.catalog.Track;
+import io.github.joaccog.spoticraft.core.collections.Playlist;
+import io.github.joaccog.spoticraft.core.collections.PlaylistOrder;
+import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
+import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioFormat;
@@ -48,7 +52,8 @@ class LibraryStoreTest {
     private final Player player =
             new Player(catalog, instantPipeline(), new SilentOutput(), events, InstantSource.system());
     private final PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), new SavedModes());
-    private final LibraryStore store = new LibraryStore(catalog, player, queue, events);
+    private final Playlists playlists = new Playlists(new SavedPlaylists(), events, InstantSource.system());
+    private final LibraryStore store = new LibraryStore(catalog, player, queue, playlists, events);
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -187,7 +192,7 @@ class LibraryStoreTest {
         saved.save(new PlayModes(true, Repeat.ALL));
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved);
         queue.start();
-        LibraryStore store = new LibraryStore(catalog, player, queue, events);
+        LibraryStore store = new LibraryStore(catalog, player, queue, playlists, events);
 
         store.start();
 
@@ -204,6 +209,16 @@ class LibraryStoreTest {
         store.dispatch(new LibraryIntent.PlayTrack(CAT, List.of(SWEDEN, CAT)));
 
         assertThat(store.state().playing()).isEqualTo(CAT);
+    }
+
+    @Test
+    void followsThePlaylists() {
+        store.start();
+
+        Playlist made = playlists.create("Building");
+
+        assertThat(store.state().playlists()).containsExactly(made);
+        assertThat(store.state().playlist(made.id())).contains(made);
     }
 
     private static List<String> titles(LibraryState state) {
@@ -272,6 +287,37 @@ class LibraryStoreTest {
         @Override
         public List<SourceTrack> tracks() {
             return ids.stream().map(SourceTrack::new).toList();
+        }
+    }
+
+    private static final class SavedPlaylists implements PlaylistStore {
+        private final List<Playlist> saved = new ArrayList<>();
+        private PlaylistOrder order = PlaylistOrder.DEFAULT;
+
+        @Override
+        public List<Playlist> load() {
+            return List.copyOf(saved);
+        }
+
+        @Override
+        public void save(Playlist playlist) {
+            delete(playlist.id());
+            saved.add(playlist);
+        }
+
+        @Override
+        public void delete(String id) {
+            saved.removeIf(playlist -> playlist.id().equals(id));
+        }
+
+        @Override
+        public PlaylistOrder loadOrder() {
+            return order;
+        }
+
+        @Override
+        public void saveOrder(PlaylistOrder order) {
+            this.order = order;
         }
     }
 
