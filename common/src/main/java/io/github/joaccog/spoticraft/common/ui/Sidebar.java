@@ -26,18 +26,20 @@ final class Sidebar extends AbstractWidget {
 
     private final Font font;
     private final Supplier<LibraryState> state;
-    private final Runnable newPlaylist;
+    private final PlayerView view;
+    private final Actions actions;
     private final List<Line> lines;
     private double scroll;
 
     /**
-     * @param newPlaylist asks the player for a new playlist
+     * @param view tells which page shows, to mark it
      */
-    Sidebar(Box box, Font font, Supplier<LibraryState> state, Runnable newPlaylist) {
+    Sidebar(Box box, Font font, Supplier<LibraryState> state, PlayerView view, Actions actions) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
-        this.newPlaylist = newPlaylist;
+        this.view = view;
+        this.actions = actions;
         this.lines = lines();
     }
 
@@ -97,7 +99,13 @@ final class Sidebar extends AbstractWidget {
         Box row = rowBox(y);
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
-            case LIBRARY -> graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
+            case LIBRARY -> {
+                if (view.playlistId() == null) {
+                    graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
+                } else if (hovered) {
+                    graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);
+                }
+            }
             case NEW_PLAYLIST -> {
                 if (hovered) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);
@@ -143,7 +151,10 @@ final class Sidebar extends AbstractWidget {
         for (Playlist playlist : playlists) {
             if (y + ROW > area.y() && y < area.bottom()) {
                 Box row = rowBox(y);
-                if (area.contains(mouseX, mouseY) && row.contains(mouseX, mouseY)) {
+                boolean open = playlist.id().equals(view.playlistId());
+                if (open) {
+                    graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
+                } else if (area.contains(mouseX, mouseY) && row.contains(mouseX, mouseY)) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);
                 }
                 graphics.text(
@@ -151,7 +162,7 @@ final class Sidebar extends AbstractWidget {
                         Paint.fit(font, playlist.name(), width - 2 * PADDING),
                         getX() + PADDING,
                         y,
-                        Theme.TEXT_MUTED,
+                        open ? Theme.TEXT : Theme.TEXT_MUTED,
                         false);
             }
             y += ROW;
@@ -161,14 +172,31 @@ final class Sidebar extends AbstractWidget {
 
     @Override
     public void onClick(MouseButtonEvent event, boolean doubleClick) {
-        for (PlacedLine placed : placed().lines()) {
-            if (placed.line().kind() == Kind.ITEM && rowBox(placed.y()).contains(event.x(), event.y())) {
-                if (placed.line().target() == Target.NEW_PLAYLIST) {
-                    newPlaylist.run();
+        Placed placed = placed();
+        for (PlacedLine line : placed.lines()) {
+            if (line.line().kind() == Kind.ITEM && rowBox(line.y()).contains(event.x(), event.y())) {
+                switch (line.line().target()) {
+                    case LIBRARY -> actions.openLibrary();
+                    case NEW_PLAYLIST -> actions.newPlaylist();
+                    case SOON -> {}
                 }
                 return;
             }
         }
+        Playlist playlist = playlistAt(placed.playlists(), event.x(), event.y());
+        if (playlist != null) {
+            actions.openPlaylist(playlist.id());
+        }
+    }
+
+    /** The playlist under a point of the screen, if any. */
+    private @Nullable Playlist playlistAt(Box area, double x, double y) {
+        if (!area.contains(x, y)) {
+            return null;
+        }
+        List<Playlist> playlists = state.get().playlists();
+        int place = (int) Math.floor((y - area.y() + scroll + 2) / ROW);
+        return place >= 0 && place < playlists.size() ? playlists.get(place) : null;
     }
 
     @Override
@@ -193,6 +221,16 @@ final class Sidebar extends AbstractWidget {
     private enum Kind {
         HEADER,
         ITEM
+    }
+
+    /** What the sidebar's lines lead to. */
+    interface Actions {
+        void openLibrary();
+
+        void openPlaylist(String playlistId);
+
+        /** Asks the player for a new playlist. */
+        void newPlaylist();
     }
 
     /** What a line leads to. */
