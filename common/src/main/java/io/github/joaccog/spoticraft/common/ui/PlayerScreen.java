@@ -30,7 +30,7 @@ public final class PlayerScreen extends Screen {
     private Box heading = new Box(0, 0, 0, 0);
     private String query = "";
     private @Nullable PlaybackBar bar;
-    private @Nullable TrackMenu menu;
+    private @Nullable PopupMenu menu;
     /** Kept across rebuilds, so the list keeps its scroll and folded albums. */
     private @Nullable TrackList tracks;
 
@@ -67,7 +67,7 @@ public final class PlayerScreen extends Screen {
                     store::state,
                     () -> query,
                     (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
-                    this::openMenu);
+                    this::openTrackMenu);
             tracks = shown;
         } else {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
@@ -83,14 +83,28 @@ public final class PlayerScreen extends Screen {
         rebuildWidgets();
     }
 
-    private void openMenu(String trackId, double mouseX, double mouseY) {
-        menu = new TrackMenu(font, trackId, (int) mouseX, (int) mouseY, new Box(0, 0, width, height), store::dispatch);
+    private void openTrackMenu(String trackId, double mouseX, double mouseY) {
+        openMenu(
+                List.of(
+                        entry("play_next", new LibraryIntent.PlayNext(trackId)),
+                        entry("add_to_queue", new LibraryIntent.AddToQueue(trackId))),
+                mouseX,
+                mouseY);
     }
 
-    /** A click while a track's menu is open goes to the menu and closes it, wherever it lands. */
+    private PopupMenu.Entry entry(String key, LibraryIntent intent) {
+        return new PopupMenu.Entry(
+                Component.translatable("spoticraft.player.menu." + key), () -> store.dispatch(intent));
+    }
+
+    private void openMenu(List<PopupMenu.Entry> entries, double mouseX, double mouseY) {
+        menu = new PopupMenu(font, entries, (int) mouseX, (int) mouseY, new Box(0, 0, width, height));
+    }
+
+    /** A click while a menu is open goes to the menu and closes it, wherever it lands. */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        TrackMenu open = menu;
+        PopupMenu open = menu;
         if (open == null) {
             return super.mouseClicked(event, doubleClick);
         }
@@ -99,7 +113,7 @@ public final class PlayerScreen extends Screen {
         return true;
     }
 
-    /** Escape closes a track's menu first, and the player only once no menu is open. */
+    /** Escape closes a menu first, and the player only once no menu is open. */
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.isEscape() && menu != null) {
@@ -154,7 +168,7 @@ public final class PlayerScreen extends Screen {
         }
         drawFilters(graphics, mouseX, mouseY);
         drawHeading(graphics);
-        TrackMenu open = menu;
+        PopupMenu open = menu;
         if (open != null) {
             open.draw(graphics, mouseX, mouseY);
         }

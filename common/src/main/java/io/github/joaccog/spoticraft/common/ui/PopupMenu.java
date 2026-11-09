@@ -1,16 +1,15 @@
 package io.github.joaccog.spoticraft.common.ui;
 
 import java.util.List;
-import java.util.function.Consumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
- * What the player can do with a track, in a small menu that opens where they right-click it. It shows over the rest of
- * the screen until they pick an entry, click anywhere else or press Escape.
+ * A small menu that opens where the player right-clicks something, with what they can do with it. It shows over the
+ * rest of the screen until they pick an entry, click anywhere else or press Escape.
  */
-final class TrackMenu {
+final class PopupMenu {
     private static final int ROW = 14;
     private static final int PADDING = 3;
     private static final int TEXT_INSET = 8;
@@ -18,7 +17,6 @@ final class TrackMenu {
     private static final int EDGE = 2;
 
     private final Font font;
-    private final Consumer<LibraryIntent> dispatch;
     private final List<Entry> entries;
     private final Box box;
 
@@ -26,12 +24,9 @@ final class TrackMenu {
      * @param mouseX where the player clicked, which becomes the menu's corner
      * @param screen the screen's size, to keep the menu inside it
      */
-    TrackMenu(Font font, String trackId, int mouseX, int mouseY, Box screen, Consumer<LibraryIntent> dispatch) {
+    PopupMenu(Font font, List<Entry> entries, int mouseX, int mouseY, Box screen) {
         this.font = font;
-        this.dispatch = dispatch;
-        this.entries = List.of(
-                new Entry(label("play_next"), new LibraryIntent.PlayNext(trackId)),
-                new Entry(label("add_to_queue"), new LibraryIntent.AddToQueue(trackId)));
+        this.entries = List.copyOf(entries);
         int width = entries.stream()
                         .mapToInt(entry -> font.width(entry.label()))
                         .max()
@@ -65,7 +60,7 @@ final class TrackMenu {
     boolean click(double mouseX, double mouseY) {
         for (int place = 0; place < entries.size(); place++) {
             if (row(place).contains(mouseX, mouseY)) {
-                dispatch.accept(entries.get(place).intent());
+                entries.get(place).action().run();
                 return true;
             }
         }
@@ -76,15 +71,6 @@ final class TrackMenu {
         return new Box(box.x() + 1, box.y() + PADDING + place * ROW, box.width() - 2, ROW);
     }
 
-    private static Component label(String entry) {
-        return Component.translatable("spoticraft.player.menu." + entry);
-    }
-
-    /** Opens the menu for a track where the player right-clicked it. */
-    @FunctionalInterface
-    interface Opener {
-        void open(String trackId, double mouseX, double mouseY);
-    }
-
-    private record Entry(Component label, LibraryIntent intent) {}
+    /** One thing the player can pick. */
+    record Entry(Component label, Runnable action) {}
 }

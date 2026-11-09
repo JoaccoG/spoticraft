@@ -36,7 +36,7 @@ final class TrackList extends AbstractWidget {
     private final Supplier<LibraryState> state;
     private final Supplier<String> query;
     private final BiConsumer<String, List<String>> play;
-    private final TrackMenu.Opener menu;
+    private final TrackMenuOpener menu;
     private final Set<String> collapsed = new HashSet<>();
     private double scroll;
 
@@ -58,7 +58,7 @@ final class TrackList extends AbstractWidget {
             Supplier<LibraryState> state,
             Supplier<String> query,
             BiConsumer<String, List<String>> play,
-            TrackMenu.Opener menu) {
+            TrackMenuOpener menu) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
