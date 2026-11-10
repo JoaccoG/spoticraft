@@ -109,8 +109,40 @@ public final class PlayerScreen extends Screen {
                         .playlist(playlistId)
                         .ifPresent(playlist -> store.dispatch(new LibraryIntent.PlayAll(
                                 PlaylistRows.of(playlist, store.state()).playable()))));
-        play.setPosition(heading.right() - ACTION, heading.y() + (heading.height() - ACTION) / 2);
+        int y = heading.y() + (heading.height() - ACTION) / 2;
+        play.setPosition(heading.right() - ACTION, y);
         addRenderableWidget(play);
+        IconButton rename = IconButton.plain(
+                ACTION,
+                Icon.PENCIL,
+                Component.translatable("spoticraft.player.playlist.rename"),
+                () -> renamePlaylist(playlistId));
+        rename.setPosition(play.getX() - 4 - ACTION, y);
+        addRenderableWidget(rename);
+    }
+
+    /** What can be done with a playlist the player right-clicked in the sidebar. */
+    private void openPlaylistMenu(String playlistId, double mouseX, double mouseY) {
+        openMenu(
+                List.of(new PopupMenu.Entry(
+                        Component.translatable("spoticraft.player.playlist.rename"), () -> renamePlaylist(playlistId))),
+                mouseX,
+                mouseY);
+    }
+
+    /** Asks for a playlist's new name and gives it. */
+    private void renamePlaylist(String playlistId) {
+        store.state()
+                .playlist(playlistId)
+                .ifPresent(playlist -> ask(Dialog.name(
+                        font,
+                        new Box(0, 0, width, height),
+                        Component.translatable("spoticraft.player.playlist.rename.title"),
+                        Component.translatable("spoticraft.player.playlist.rename.save"),
+                        playlist.name(),
+                        playlist.name(),
+                        Playlist.NAME_LIMIT,
+                        name -> store.dispatch(new LibraryIntent.RenamePlaylist(playlistId, name)))));
     }
 
     private TrackList trackList(Box list) {
@@ -407,6 +439,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void newPlaylist() {
             PlayerScreen.this.newPlaylist(List.of());
+        }
+
+        @Override
+        public void playlistMenu(String playlistId, double mouseX, double mouseY) {
+            openPlaylistMenu(playlistId, mouseX, mouseY);
         }
     }
 

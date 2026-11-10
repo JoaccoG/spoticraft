@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import java.util.ArrayList;
 import java.util.List;
@@ -170,6 +171,19 @@ final class Sidebar extends AbstractWidget {
         graphics.disableScissor();
     }
 
+    /** Right-clicking a playlist opens what else can be done with it. */
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && isMouseOver(event.x(), event.y())) {
+            Playlist playlist = playlistAt(placed().playlists(), event.x(), event.y());
+            if (playlist != null) {
+                actions.playlistMenu(playlist.id(), event.x(), event.y());
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
     @Override
     public void onClick(MouseButtonEvent event, boolean doubleClick) {
         Placed placed = placed();
@@ -231,6 +245,9 @@ final class Sidebar extends AbstractWidget {
 
         /** Asks the player for a new playlist. */
         void newPlaylist();
+
+        /** Opens the menu of a playlist where the player right-clicked it. */
+        void playlistMenu(String playlistId, double mouseX, double mouseY);
     }
 
     /** What a line leads to. */
