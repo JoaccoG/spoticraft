@@ -149,8 +149,7 @@ public final class PlayerScreen extends Screen {
                 Component.translatable("spoticraft.player.menu.new_playlist"), () -> newPlaylist(List.of(trackId))));
         for (Playlist playlist : store.state().playlists()) {
             playlists.add(new PopupMenu.Entry(
-                    Component.literal(playlist.name()),
-                    () -> store.dispatch(new LibraryIntent.AddToPlaylist(playlist.id(), trackId))));
+                    Component.literal(playlist.name()), () -> addToPlaylist(playlist.id(), trackId)));
         }
         openMenu(
                 List.of(
@@ -169,6 +168,27 @@ public final class PlayerScreen extends Screen {
 
     private void openMenu(List<PopupMenu.Entry> entries, double mouseX, double mouseY) {
         menu = new PopupMenu(font, entries, (int) mouseX, (int) mouseY, new Box(0, 0, width, height));
+    }
+
+    /** Adds a track to a playlist, asking first when the playlist has it already. */
+    private void addToPlaylist(String playlistId, String trackId) {
+        Playlist playlist = store.state().playlist(playlistId).orElse(null);
+        if (playlist == null) {
+            return;
+        }
+        LibraryIntent add = new LibraryIntent.AddToPlaylist(playlistId, trackId);
+        if (!playlist.contains(trackId)) {
+            store.dispatch(add);
+            return;
+        }
+        ask(Dialog.confirm(
+                font,
+                new Box(0, 0, width, height),
+                Component.translatable("spoticraft.player.playlist.duplicate.title"),
+                Component.translatable("spoticraft.player.playlist.duplicate", playlist.name()),
+                Component.translatable("spoticraft.player.playlist.duplicate.add"),
+                Component.translatable("spoticraft.player.playlist.duplicate.skip"),
+                () -> store.dispatch(add)));
     }
 
     /**
