@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.common.ui.PlaylistRows.Row;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import java.util.List;
@@ -17,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A playlist's tracks, in a scrolling list with the same columns as the library's. Clicking a track plays it and goes
  * on through the playlist, leaving out the tracks the library no longer has. A track can be dragged to another place,
- * and its cross takes it out.
+ * and its cross takes it out. Right-clicking a track opens what else can be done with it.
  */
 final class PlaylistTracks extends AbstractWidget {
     private static final int SCROLLBAR = 3;
@@ -30,6 +31,7 @@ final class PlaylistTracks extends AbstractWidget {
     private final Supplier<LibraryState> state;
     private final String playlistId;
     private final Consumer<LibraryIntent> dispatch;
+    private final TrackMenuOpener menu;
     private double scroll;
 
     /** The track the mouse holds, or null. */
@@ -45,12 +47,18 @@ final class PlaylistTracks extends AbstractWidget {
     private PlaylistRows rows = new PlaylistRows(List.of());
 
     PlaylistTracks(
-            Box box, Font font, Supplier<LibraryState> state, String playlistId, Consumer<LibraryIntent> dispatch) {
+            Box box,
+            Font font,
+            Supplier<LibraryState> state,
+            String playlistId,
+            Consumer<LibraryIntent> dispatch,
+            TrackMenuOpener menu) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.playlists"));
         this.font = font;
         this.state = state;
         this.playlistId = playlistId;
         this.dispatch = dispatch;
+        this.menu = menu;
     }
 
     /** The ID of the playlist it shows. */
@@ -151,6 +159,16 @@ final class PlaylistTracks extends AbstractWidget {
         }
         scroll -= scrollY * SCROLL_STEP;
         return true;
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        Row row = rowAt(event.y());
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT && isMouseOver(event.x(), event.y()) && row != null) {
+            menu.open(row.trackId(), event.x(), event.y());
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
