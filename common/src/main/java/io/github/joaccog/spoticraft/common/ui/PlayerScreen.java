@@ -207,8 +207,7 @@ public final class PlayerScreen extends Screen {
         if (open == null) {
             return super.mouseClicked(event, doubleClick);
         }
-        menu = null;
-        open.click(event.x(), event.y());
+        menu = open.click(event.x(), event.y()) ? open : null;
         return true;
     }
 
