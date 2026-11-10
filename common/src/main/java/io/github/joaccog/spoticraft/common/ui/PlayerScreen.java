@@ -119,6 +119,13 @@ public final class PlayerScreen extends Screen {
                 () -> renamePlaylist(playlistId));
         rename.setPosition(play.getX() - 4 - ACTION, y);
         addRenderableWidget(rename);
+        IconButton delete = IconButton.plain(
+                ACTION,
+                Icon.TRASH,
+                Component.translatable("spoticraft.player.playlist.delete"),
+                () -> deletePlaylist(playlistId));
+        delete.setPosition(rename.getX() - 2 - ACTION, y);
+        addRenderableWidget(delete);
     }
 
     /** What can be done with a playlist the player right-clicked in the sidebar. */
@@ -128,6 +135,25 @@ public final class PlayerScreen extends Screen {
                         Component.translatable("spoticraft.player.playlist.rename"), () -> renamePlaylist(playlistId))),
                 mouseX,
                 mouseY);
+    }
+
+    /** Asks whether to delete a playlist for good, and deletes it. The library shows again if it was open. */
+    private void deletePlaylist(String playlistId) {
+        store.state()
+                .playlist(playlistId)
+                .ifPresent(playlist -> ask(Dialog.confirm(
+                        font,
+                        new Box(0, 0, width, height),
+                        Component.translatable("spoticraft.player.playlist.delete.title"),
+                        Component.translatable("spoticraft.player.playlist.delete.message", playlist.name()),
+                        Component.translatable("spoticraft.player.playlist.delete"),
+                        Component.translatable("spoticraft.player.dialog.cancel"),
+                        () -> {
+                            store.dispatch(new LibraryIntent.DeletePlaylist(playlistId));
+                            if (playlistId.equals(view.playlistId())) {
+                                open(null);
+                            }
+                        })));
     }
 
     /** Asks for a playlist's new name and gives it. */
