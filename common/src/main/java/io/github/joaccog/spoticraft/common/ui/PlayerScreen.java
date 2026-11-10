@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -143,10 +144,20 @@ public final class PlayerScreen extends Screen {
     }
 
     private void openTrackMenu(String trackId, double mouseX, double mouseY) {
+        List<PopupMenu.Entry> playlists = new ArrayList<>();
+        playlists.add(new PopupMenu.Entry(
+                Component.translatable("spoticraft.player.menu.new_playlist"), () -> newPlaylist(List.of(trackId))));
+        for (Playlist playlist : store.state().playlists()) {
+            playlists.add(new PopupMenu.Entry(
+                    Component.literal(playlist.name()),
+                    () -> store.dispatch(new LibraryIntent.AddToPlaylist(playlist.id(), trackId))));
+        }
         openMenu(
                 List.of(
                         entry("play_next", new LibraryIntent.PlayNext(trackId)),
-                        entry("add_to_queue", new LibraryIntent.AddToQueue(trackId))),
+                        entry("add_to_queue", new LibraryIntent.AddToQueue(trackId)),
+                        PopupMenu.Entry.more(
+                                Component.translatable("spoticraft.player.menu.add_to_playlist"), playlists)),
                 mouseX,
                 mouseY);
     }
@@ -160,8 +171,12 @@ public final class PlayerScreen extends Screen {
         menu = new PopupMenu(font, entries, (int) mouseX, (int) mouseY, new Box(0, 0, width, height));
     }
 
-    /** Asks for the name of a new playlist and makes it. */
-    private void newPlaylist() {
+    /**
+     * Asks for the name of a new playlist, makes it and opens it.
+     *
+     * @param tracks the IDs of the tracks it starts with
+     */
+    private void newPlaylist(List<String> tracks) {
         ask(Dialog.name(
                 font,
                 new Box(0, 0, width, height),
@@ -173,7 +188,7 @@ public final class PlayerScreen extends Screen {
                         number -> Component.translatable("spoticraft.player.playlist.default_name", number)
                                 .getString()),
                 Playlist.NAME_LIMIT,
-                name -> store.dispatch(new LibraryIntent.CreatePlaylist(name, List.of(), this::open))));
+                name -> store.dispatch(new LibraryIntent.CreatePlaylist(name, tracks, this::open))));
     }
 
     /** Shows a dialog, which takes every click and key until the player answers it. */
@@ -371,7 +386,7 @@ public final class PlayerScreen extends Screen {
 
         @Override
         public void newPlaylist() {
-            PlayerScreen.this.newPlaylist();
+            PlayerScreen.this.newPlaylist(List.of());
         }
     }
 

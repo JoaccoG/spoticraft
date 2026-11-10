@@ -56,6 +56,8 @@
   "spoticraft.player.control.idle.hint": "Pick a track to start",
   "spoticraft.player.menu.play_next": "Play next",
   "spoticraft.player.menu.add_to_queue": "Add to queue",
+  "spoticraft.player.menu.add_to_playlist": "Add to playlist",
+  "spoticraft.player.menu.new_playlist": "New playlist",
   "spoticraft.player.up_next": "Up next",
   "spoticraft.player.up_next.now_playing": "Now playing",
   "spoticraft.player.up_next.queued": "Next in queue",
