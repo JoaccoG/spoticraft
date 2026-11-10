@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
+import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -470,6 +471,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void playlistMenu(String playlistId, double mouseX, double mouseY) {
             openPlaylistMenu(playlistId, mouseX, mouseY);
+        }
+
+        @Override
+        public void sortPlaylists(PlaylistSort sort) {
+            store.dispatch(new LibraryIntent.SortPlaylists(sort));
         }
     }
 

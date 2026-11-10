@@ -2,8 +2,10 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
+import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -55,7 +57,7 @@ final class Sidebar extends AbstractWidget {
         }
         lines.add(Line.item("spoticraft.player.mix.favorites", null, Target.SOON));
         lines.add(Line.item("spoticraft.player.mix.classics", null, Target.SOON));
-        lines.add(Line.header("spoticraft.player.playlists"));
+        lines.add(new Line(Kind.HEADER, Component.translatable("spoticraft.player.playlists"), null, Target.SORT));
         lines.add(Line.item("spoticraft.player.playlists.new", null, Target.NEW_PLAYLIST));
         return List.copyOf(lines);
     }
@@ -95,11 +97,15 @@ final class Sidebar extends AbstractWidget {
         int textWidth = width - 2 * PADDING;
         if (line.kind() == Kind.HEADER) {
             graphics.text(font, line.label(), x, y, Theme.TEXT_FAINT, false);
+            if (line.target() == Target.SORT) {
+                drawSort(graphics, y, mouseX, mouseY);
+            }
             return;
         }
         Box row = rowBox(y);
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
+            case SORT -> {}
             case LIBRARY -> {
                 if (view.playlistId() == null) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
@@ -127,6 +133,30 @@ final class Sidebar extends AbstractWidget {
         }
         int color = line.target() == Target.SOON ? Theme.TEXT_MUTED : Theme.TEXT;
         graphics.text(font, Paint.fit(font, line.label().getString(), textWidth - tagWidth), x, y, color, false);
+    }
+
+    /** How the playlists are sorted, at the right of their header. Clicking it sorts them the next way. */
+    private void drawSort(GuiGraphicsExtractor graphics, int y, int mouseX, int mouseY) {
+        PlaylistSort sort = state.get().playlistSort();
+        Component label = sortLabel(sort);
+        Box box = sortBox(y, label);
+        boolean hovered = box.contains(mouseX, mouseY);
+        if (hovered) {
+            graphics.setTooltipForNextFrame(
+                    font, Component.translatable("spoticraft.player.playlists.sort", label), mouseX, mouseY);
+        }
+        graphics.text(font, label, box.x() + 1, y, hovered ? Theme.TEXT : Theme.TEXT_FAINT, false);
+    }
+
+    private static Component sortLabel(PlaylistSort sort) {
+        return Component.translatable(
+                "spoticraft.player.playlists.sort." + sort.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Where the sort shows in the header whose text starts at a height. */
+    private Box sortBox(int y, Component label) {
+        int labelWidth = font.width(label) + 2;
+        return new Box(getX() + width - PADDING - labelWidth, y - 2, labelWidth, ROW);
     }
 
     /** The player's playlists, in the room left, scrolled as far as the player scrolled them. */
@@ -188,11 +218,18 @@ final class Sidebar extends AbstractWidget {
     public void onClick(MouseButtonEvent event, boolean doubleClick) {
         Placed placed = placed();
         for (PlacedLine line : placed.lines()) {
+            if (line.line().target() == Target.SORT) {
+                PlaylistSort sort = state.get().playlistSort();
+                if (sortBox(line.y(), sortLabel(sort)).contains(event.x(), event.y())) {
+                    actions.sortPlaylists(sort.next());
+                    return;
+                }
+            }
             if (line.line().kind() == Kind.ITEM && rowBox(line.y()).contains(event.x(), event.y())) {
                 switch (line.line().target()) {
                     case LIBRARY -> actions.openLibrary();
                     case NEW_PLAYLIST -> actions.newPlaylist();
-                    case SOON -> {}
+                    case SOON, SORT -> {}
                 }
                 return;
             }
@@ -248,12 +285,16 @@ final class Sidebar extends AbstractWidget {
 
         /** Opens the menu of a playlist where the player right-clicked it. */
         void playlistMenu(String playlistId, double mouseX, double mouseY);
+
+        void sortPlaylists(PlaylistSort sort);
     }
 
     /** What a line leads to. */
     private enum Target {
         LIBRARY,
         NEW_PLAYLIST,
+        /** How the playlists are sorted. */
+        SORT,
         /** Something not there yet. */
         SOON
     }
