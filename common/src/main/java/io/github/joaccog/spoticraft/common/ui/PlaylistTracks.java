@@ -18,7 +18,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A playlist's tracks, in a scrolling list with the same columns as the library's. Clicking a track plays it and goes
  * on through the playlist, leaving out the tracks the library no longer has. A track can be dragged to another place,
- * and its cross takes it out. Right-clicking a track opens what else can be done with it.
+ * and its cross takes it out, or dragged out of the list onto another playlist in the sidebar. Right-clicking a track
+ * opens what else can be done with it.
  */
 final class PlaylistTracks extends AbstractWidget {
     private static final int SCROLLBAR = 3;
@@ -32,6 +33,8 @@ final class PlaylistTracks extends AbstractWidget {
     private final String playlistId;
     private final Consumer<LibraryIntent> dispatch;
     private final TrackMenuOpener menu;
+    private final TrackDrag drag;
+    private final TrackDropper dropper;
     private double scroll;
 
     /** The track the mouse holds, or null. */
@@ -52,13 +55,17 @@ final class PlaylistTracks extends AbstractWidget {
             Supplier<LibraryState> state,
             String playlistId,
             Consumer<LibraryIntent> dispatch,
-            TrackMenuOpener menu) {
+            TrackMenuOpener menu,
+            TrackDrag drag,
+            TrackDropper dropper) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.playlists"));
         this.font = font;
         this.state = state;
         this.playlistId = playlistId;
         this.dispatch = dispatch;
         this.menu = menu;
+        this.drag = drag;
+        this.dropper = dropper;
     }
 
     /** The ID of the playlist it shows. */
@@ -101,14 +108,15 @@ final class PlaylistTracks extends AbstractWidget {
             }
         }
         Row dragged = held;
-        PlaylistRows.Drop drop = dragging && dragged != null ? current.drop(dragged, offsetAt(holdY)) : null;
+        PlaylistRows.Drop drop =
+                dragging && dragged != null && drag.trackId() == null ? current.drop(dragged, offsetAt(holdY)) : null;
         if (drop != null) {
             int lineY = list.y() + drop.line() - offset;
             graphics.fill(list.x(), lineY - 1, list.right() - SCROLLBAR - 2, lineY + 1, Theme.ACCENT);
         }
         graphics.disableScissor();
         drawScrollbar(graphics, list, current.height());
-        if (dragging && dragged != null) {
+        if (dragging && dragged != null && drag.trackId() == null) {
             graphics.nextStratum();
             int height = PlaylistRows.TRACK_HEIGHT;
             Box box = new Box(list.x(), (int) holdY - height / 2, list.width() - SCROLLBAR - 2, height);
@@ -188,11 +196,20 @@ final class PlaylistTracks extends AbstractWidget {
         dragging = false;
     }
 
+    /** A track dragged out of the list goes on as a track to drop on a playlist, and comes back when it returns. */
     @Override
     protected void onDrag(MouseButtonEvent event, double dx, double dy) {
-        if (held != null) {
-            holdY = event.y();
-            dragging |= Math.abs(holdY - pressY) > DRAG_START;
+        Row row = held;
+        if (row == null) {
+            return;
+        }
+        holdY = event.y();
+        boolean outside = !listBox().contains(event.x(), event.y());
+        dragging |= outside || Math.abs(holdY - pressY) > DRAG_START;
+        if (outside && drag.trackId() == null) {
+            drag.start(row.trackId(), row.title());
+        } else if (!outside && drag.trackId() != null) {
+            drag.end();
         }
     }
 
@@ -211,6 +228,11 @@ final class PlaylistTracks extends AbstractWidget {
             return;
         }
         dragging = false;
+        if (drag.trackId() != null) {
+            drag.end();
+            dropper.drop(row.trackId(), event.x(), event.y());
+            return;
+        }
         PlaylistRows.Drop drop = rows().drop(row, offsetAt(event.y()));
         if (drop != null) {
             dispatch.accept(new LibraryIntent.MovePlaylistTrack(playlistId, row.place(), drop.to(), row.trackId()));

@@ -90,7 +90,15 @@ public final class PlayerScreen extends Screen {
         if (playlistId != null) {
             PlaylistTracks open = playlistTracks;
             if (open == null || !open.playlistId().equals(playlistId)) {
-                open = new PlaylistTracks(list, font, store::state, playlistId, store::dispatch, this::openTrackMenu);
+                open = new PlaylistTracks(
+                        list,
+                        font,
+                        store::state,
+                        playlistId,
+                        store::dispatch,
+                        this::openTrackMenu,
+                        drag,
+                        this::dropTrack);
                 playlistTracks = open;
             } else {
                 open.setRectangle(list.width(), list.height(), list.x(), list.y());
