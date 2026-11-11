@@ -9,6 +9,11 @@ import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.Dataset;
 import io.github.joaccog.spoticraft.core.catalog.Placements;
 import io.github.joaccog.spoticraft.core.catalog.Track;
+import io.github.joaccog.spoticraft.core.collections.Playlist;
+import io.github.joaccog.spoticraft.core.collections.PlaylistOrder;
+import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
+import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioFormat;
@@ -48,7 +53,8 @@ class LibraryStoreTest {
     private final Player player =
             new Player(catalog, instantPipeline(), new SilentOutput(), events, InstantSource.system());
     private final PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), new SavedModes());
-    private final LibraryStore store = new LibraryStore(catalog, player, queue, events);
+    private final Playlists playlists = new Playlists(new SavedPlaylists(), events, InstantSource.system());
+    private final LibraryStore store = new LibraryStore(catalog, player, queue, playlists, events);
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -187,7 +193,7 @@ class LibraryStoreTest {
         saved.save(new PlayModes(true, Repeat.ALL));
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved);
         queue.start();
-        LibraryStore store = new LibraryStore(catalog, player, queue, events);
+        LibraryStore store = new LibraryStore(catalog, player, queue, playlists, events);
 
         store.start();
 
@@ -204,6 +210,82 @@ class LibraryStoreTest {
         store.dispatch(new LibraryIntent.PlayTrack(CAT, List.of(SWEDEN, CAT)));
 
         assertThat(store.state().playing()).isEqualTo(CAT);
+    }
+
+    @Test
+    void followsThePlaylists() {
+        store.start();
+
+        Playlist made = playlists.create("Building");
+
+        assertThat(store.state().playlists()).containsExactly(made);
+        assertThat(store.state().playlist(made.id())).contains(made);
+    }
+
+    @Test
+    void makesAPlaylistWithItsFirstTracksAndTellsItsId() {
+        store.start();
+        List<String> told = new ArrayList<>();
+
+        store.dispatch(new LibraryIntent.CreatePlaylist("Building", List.of(SWEDEN), told::add));
+
+        assertThat(store.state().playlists()).singleElement().satisfies(made -> {
+            assertThat(made.name()).isEqualTo("Building");
+            assertThat(made.tracks()).containsExactly(SWEDEN);
+            assertThat(told).containsExactly(made.id());
+        });
+    }
+
+    @Test
+    void editsAPlaylistWhenAsked() {
+        store.start();
+        String id = created("Building");
+
+        store.dispatch(new LibraryIntent.AddToPlaylist(id, SWEDEN));
+        store.dispatch(new LibraryIntent.AddToPlaylist(id, CAT));
+        store.dispatch(new LibraryIntent.MovePlaylistTrack(id, 1, 0, CAT));
+        store.dispatch(new LibraryIntent.RemoveFromPlaylist(id, 1, SWEDEN));
+        store.dispatch(new LibraryIntent.RenamePlaylist(id, "Night"));
+
+        assertThat(store.state().playlist(id)).map(Playlist::name).contains("Night");
+        assertThat(store.state().playlist(id)).map(Playlist::tracks).contains(List.of(CAT));
+    }
+
+    @Test
+    void sortsMovesAndDeletesPlaylistsWhenAsked() {
+        store.start();
+        String building = created("Building");
+        String nether = created("Nether");
+
+        store.dispatch(new LibraryIntent.SortPlaylists(PlaylistSort.CUSTOM));
+        store.dispatch(new LibraryIntent.MovePlaylist(
+                0, 1, store.state().playlists().getFirst().id()));
+        List<String> moved =
+                store.state().playlists().stream().map(Playlist::id).toList();
+        store.dispatch(new LibraryIntent.DeletePlaylist(building));
+
+        assertThat(moved).hasSize(2).containsExactlyInAnyOrder(building, nether);
+        assertThat(store.state().playlistSort()).isEqualTo(PlaylistSort.CUSTOM);
+        assertThat(store.state().playlists()).extracting(Playlist::id).containsExactly(nether);
+    }
+
+    @Test
+    void playsAListFromAPlaceWhenAsked() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayFrom(List.of(SWEDEN, CAT, SWEDEN), 2));
+        assertThat(store.state().upNext().listed()).isEmpty();
+
+        store.dispatch(new LibraryIntent.PlayAll(List.of(CAT, SWEDEN)));
+        assertThat(store.state().playing()).isEqualTo(CAT);
+    }
+
+    private String created(String name) {
+        List<String> told = new ArrayList<>();
+        store.dispatch(new LibraryIntent.CreatePlaylist(name, List.of(), told::add));
+        return told.getFirst();
     }
 
     private static List<String> titles(LibraryState state) {
@@ -272,6 +354,37 @@ class LibraryStoreTest {
         @Override
         public List<SourceTrack> tracks() {
             return ids.stream().map(SourceTrack::new).toList();
+        }
+    }
+
+    private static final class SavedPlaylists implements PlaylistStore {
+        private final List<Playlist> saved = new ArrayList<>();
+        private PlaylistOrder order = PlaylistOrder.DEFAULT;
+
+        @Override
+        public List<Playlist> load() {
+            return List.copyOf(saved);
+        }
+
+        @Override
+        public void save(Playlist playlist) {
+            delete(playlist.id());
+            saved.add(playlist);
+        }
+
+        @Override
+        public void delete(String id) {
+            saved.removeIf(playlist -> playlist.id().equals(id));
+        }
+
+        @Override
+        public PlaylistOrder loadOrder() {
+            return order;
+        }
+
+        @Override
+        public void saveOrder(PlaylistOrder order) {
+            this.order = order;
         }
     }
 

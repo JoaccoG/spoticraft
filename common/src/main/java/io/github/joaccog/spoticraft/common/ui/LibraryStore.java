@@ -4,6 +4,9 @@ import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.collections.Playlist;
+import io.github.joaccog.spoticraft.core.collections.Playlists;
+import io.github.joaccog.spoticraft.core.collections.PlaylistsChanged;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -21,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Keeps the library screen's {@link LibraryState} and carries out its {@link LibraryIntent}s (ADR-0005). It follows
- * the catalog and the player on the event bus and swaps in a new snapshot on every change, so the render thread
+ * the catalog, the player and the playlists on the event bus and swaps in a new snapshot on every change, so the render thread
  * always reads a whole, consistent state. Between changes the screen works out the position from the progress.
  */
 @Singleton
@@ -29,22 +32,25 @@ public final class LibraryStore {
     private final Catalog catalog;
     private final Player player;
     private final PlayerQueue queue;
+    private final Playlists playlists;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
     @Inject
-    public LibraryStore(Catalog catalog, Player player, PlayerQueue queue, EventBus events) {
+    public LibraryStore(Catalog catalog, Player player, PlayerQueue queue, Playlists playlists, EventBus events) {
         this.catalog = catalog;
         this.player = player;
         this.queue = queue;
+        this.playlists = playlists;
         this.events = events;
     }
 
-    /** Starts following the catalog, the player and its queue. Call it once. */
+    /** Starts following the catalog, the player, its queue and the playlists. Call it once. */
     public void start() {
         state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))
                 .withModes(queue.modes())
-                .withUpNext(queue.upNext()));
+                .withUpNext(queue.upNext())
+                .withPlaylists(playlists.shown(), playlists.sort()));
         events.subscribe(
                 CatalogUpdated.class,
                 updated -> state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))));
@@ -56,6 +62,9 @@ public final class LibraryStore {
                         : current));
         events.subscribe(
                 UpNextChanged.class, changed -> state.updateAndGet(current -> current.withUpNext(changed.upNext())));
+        // The playlists are read again rather than taken from the event, so a late event never brings back an older
+        // state than the one shown after a change made here.
+        events.subscribe(PlaylistsChanged.class, changed -> followPlaylists());
     }
 
     /** The current snapshot. */
@@ -85,7 +94,40 @@ public final class LibraryStore {
             case LibraryIntent.MoveQueued move -> queue.move(move.from(), move.to(), move.trackId());
             case LibraryIntent.JumpToQueued jump -> queue.jumpToQueued(jump.place(), jump.trackId());
             case LibraryIntent.JumpAhead jump -> queue.jumpAhead(jump.steps(), jump.trackId());
+            case LibraryIntent.PlayFrom play -> queue.play(play.list(), play.place());
+            case LibraryIntent.PlayAll play -> queue.playAll(play.list());
+            case LibraryIntent.CreatePlaylist create -> {
+                Playlist made = playlists.create(create.name());
+                create.tracks().forEach(trackId -> playlists.add(made.id(), trackId));
+                followPlaylists();
+                create.created().accept(made.id());
+            }
+            case LibraryIntent.RenamePlaylist rename ->
+                changePlaylists(playlists.rename(rename.playlistId(), rename.name()));
+            case LibraryIntent.DeletePlaylist delete -> changePlaylists(playlists.delete(delete.playlistId()));
+            case LibraryIntent.AddToPlaylist add -> changePlaylists(playlists.add(add.playlistId(), add.trackId()));
+            case LibraryIntent.RemoveFromPlaylist remove ->
+                changePlaylists(playlists.remove(remove.playlistId(), remove.place(), remove.trackId()));
+            case LibraryIntent.MovePlaylistTrack move ->
+                changePlaylists(playlists.move(move.playlistId(), move.from(), move.to(), move.trackId()));
+            case LibraryIntent.SortPlaylists sort -> {
+                playlists.sort(sort.sort());
+                followPlaylists();
+            }
+            case LibraryIntent.MovePlaylist move ->
+                changePlaylists(playlists.reorder(move.from(), move.to(), move.playlistId()));
         }
+    }
+
+    /** Shows a change to the playlists at once, so the screen never draws the state from before it. */
+    private void changePlaylists(boolean changed) {
+        if (changed) {
+            followPlaylists();
+        }
+    }
+
+    private void followPlaylists() {
+        state.updateAndGet(current -> current.withPlaylists(playlists.shown(), playlists.sort()));
     }
 
     private void togglePause() {

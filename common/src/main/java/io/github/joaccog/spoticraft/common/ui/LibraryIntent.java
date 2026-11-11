@@ -1,7 +1,9 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** What the player asks for on the library screen (ADR-0005). The screen dispatches it and never acts on its own. */
 public sealed interface LibraryIntent {
@@ -71,4 +73,74 @@ public sealed interface LibraryIntent {
      * @param steps how far ahead the track shows: 1 for the list's next track
      */
     record JumpAhead(int steps, String trackId) implements LibraryIntent {}
+
+    /**
+     * Play the track at a place in a list, and go on through the list. It tells apart a track the list has twice.
+     *
+     * @param list the IDs of the list's tracks, in the order they show
+     * @param place where the track shows in the list, from 0
+     */
+    record PlayFrom(List<String> list, int place) implements LibraryIntent {
+        public PlayFrom {
+            list = List.copyOf(list);
+        }
+    }
+
+    /**
+     * Play a whole list from its first track, or from any of them when shuffling.
+     *
+     * @param list the IDs of the list's tracks, in the order they show
+     */
+    record PlayAll(List<String> list) implements LibraryIntent {
+        public PlayAll {
+            list = List.copyOf(list);
+        }
+    }
+
+    /**
+     * Make a playlist.
+     *
+     * @param tracks the IDs of the tracks it starts with
+     * @param created told the new playlist's ID, to open it
+     */
+    record CreatePlaylist(String name, List<String> tracks, Consumer<String> created) implements LibraryIntent {
+        public CreatePlaylist {
+            tracks = List.copyOf(tracks);
+        }
+    }
+
+    /** Give a playlist another name. */
+    record RenamePlaylist(String playlistId, String name) implements LibraryIntent {}
+
+    /** Delete a playlist for good. */
+    record DeletePlaylist(String playlistId) implements LibraryIntent {}
+
+    /** Add a track after a playlist's last, even when the playlist has it already. */
+    record AddToPlaylist(String playlistId, String trackId) implements LibraryIntent {}
+
+    /**
+     * Take a track out of a playlist.
+     *
+     * @param place where the track shows in the playlist, from 0
+     */
+    record RemoveFromPlaylist(String playlistId, int place, String trackId) implements LibraryIntent {}
+
+    /**
+     * Move a playlist's track to another place in it.
+     *
+     * @param from where the track shows in the playlist, from 0
+     * @param to where it goes, as a place in the playlist once it is out of the way
+     */
+    record MovePlaylistTrack(String playlistId, int from, int to, String trackId) implements LibraryIntent {}
+
+    /** List the playlists another way. */
+    record SortPlaylists(PlaylistSort sort) implements LibraryIntent {}
+
+    /**
+     * Move a playlist to another place while they are sorted by hand.
+     *
+     * @param from where the playlist shows, from 0
+     * @param to where it goes, as a place in the list once it is out of the way
+     */
+    record MovePlaylist(int from, int to, String playlistId) implements LibraryIntent {}
 }

@@ -75,6 +75,36 @@ public final class PlayerQueue {
     }
 
     /**
+     * Plays the track at a place in a list and makes the list the one to go through. It tells apart a track the list
+     * has more than once.
+     *
+     * @param tracks the IDs of the list's tracks, as listed
+     * @param place where the track is in the list, from 0
+     * @return false when the list has no track there or the player does not know the track
+     */
+    public synchronized boolean play(List<String> tracks, int place) {
+        if (place < 0 || place >= tracks.size()) {
+            return false;
+        }
+        PlayOrder chosen = PlayOrder.of(tracks, place);
+        return playAt(modes.shuffle() ? chosen.shuffled(random) : chosen);
+    }
+
+    /**
+     * Plays a whole list from its first track, or from any of its tracks when shuffling, and makes it the one to go
+     * through.
+     *
+     * @param tracks the IDs of the list's tracks, as listed
+     * @return false when the list is empty or the player does not know the track
+     */
+    public synchronized boolean playAll(List<String> tracks) {
+        if (tracks.isEmpty()) {
+            return false;
+        }
+        return play(tracks, modes.shuffle() ? random.nextInt(tracks.size()) : 0);
+    }
+
+    /**
      * Plays the first queued track, or else the next track of the list, going round to the first when repeating.
      *
      * @return false with nothing queued at the end of the list, or when there is no list

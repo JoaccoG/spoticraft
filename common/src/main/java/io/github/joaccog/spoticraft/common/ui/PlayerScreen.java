@@ -1,10 +1,15 @@
 package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.collections.Playlist;
+import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -20,6 +25,9 @@ public final class PlayerScreen extends Screen {
     private static final int SEARCH_MAX_WIDTH = 220;
     private static final int HEADING_HEIGHT = 20;
     private static final float HEADING_SCALE = 1.5f;
+    /** The size of the buttons beside a playlist's title. */
+    private static final int ACTION = 16;
+
     private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
 
     private final LibraryStore store;
@@ -30,9 +38,17 @@ public final class PlayerScreen extends Screen {
     private Box heading = new Box(0, 0, 0, 0);
     private String query = "";
     private @Nullable PlaybackBar bar;
-    private @Nullable TrackMenu menu;
+    private @Nullable PopupMenu menu;
+    private @Nullable Dialog dialog;
     /** Kept across rebuilds, so the list keeps its scroll and folded albums. */
     private @Nullable TrackList tracks;
+    /** The open playlist's tracks, kept across rebuilds while it stays open, so the list keeps its scroll. */
+    private @Nullable PlaylistTracks playlistTracks;
+    /** Whether the search field takes the keys once the screen is built again. */
+    private boolean searching;
+
+    private final TrackDrag drag = new TrackDrag();
+    private @Nullable Sidebar sidebar;
 
     PlayerScreen(LibraryStore store, PlayerView view, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
@@ -53,12 +69,128 @@ public final class PlayerScreen extends Screen {
                 heading.bottom() + 2,
                 content.width(),
                 Math.max(0, content.bottom() - heading.bottom() - 2));
-        addRenderableWidget(new Sidebar(layout.sidebar(), font));
-        addRenderableWidget(searchField());
+        Sidebar side = new Sidebar(layout.sidebar(), font, store::state, view, drag, new SidebarActions());
+        sidebar = side;
+        addRenderableWidget(side);
+        EditBox field = searchField();
+        addRenderableWidget(field);
+        if (searching) {
+            searching = false;
+            setFocused(field);
+        }
         PlaybackBar playback = new PlaybackBar(
                 layout.bar(), font, store::state, store::dispatch, view::upNextOpen, this::toggleUpNext);
         playback.widgets().forEach(this::addRenderableWidget);
         bar = playback;
+        String playlistId = view.playlistId();
+        if (playlistId != null && store.state().playlist(playlistId).isEmpty()) {
+            view.open(null);
+            playlistId = null;
+        }
+        if (playlistId != null) {
+            PlaylistTracks open = playlistTracks;
+            if (open == null || !open.playlistId().equals(playlistId)) {
+                open = new PlaylistTracks(
+                        list,
+                        font,
+                        store::state,
+                        playlistId,
+                        store::dispatch,
+                        this::openTrackMenu,
+                        drag,
+                        this::dropTrack);
+                playlistTracks = open;
+            } else {
+                open.setRectangle(list.width(), list.height(), list.x(), list.y());
+            }
+            addRenderableWidget(open);
+            addPlaylistActions(playlistId);
+        } else {
+            addRenderableWidget(trackList(list));
+        }
+        if (view.upNextOpen()) {
+            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, store::dispatch));
+        }
+    }
+
+    /** The buttons at the right of a playlist's title. */
+    private void addPlaylistActions(String playlistId) {
+        IconButton play = IconButton.primary(
+                ACTION,
+                Icon.PLAY,
+                Component.translatable("spoticraft.player.playlist.play"),
+                () -> store.state()
+                        .playlist(playlistId)
+                        .ifPresent(playlist -> store.dispatch(new LibraryIntent.PlayAll(
+                                PlaylistRows.of(playlist, store.state()).playable()))));
+        int y = heading.y() + (heading.height() - ACTION) / 2;
+        play.setPosition(heading.right() - ACTION, y);
+        addRenderableWidget(play);
+        IconButton rename = IconButton.plain(
+                ACTION,
+                Icon.PENCIL,
+                Component.translatable("spoticraft.player.playlist.rename"),
+                () -> renamePlaylist(playlistId));
+        rename.setPosition(play.getX() - 4 - ACTION, y);
+        addRenderableWidget(rename);
+        IconButton delete = IconButton.plain(
+                ACTION,
+                Icon.TRASH,
+                Component.translatable("spoticraft.player.playlist.delete"),
+                () -> deletePlaylist(playlistId));
+        delete.setPosition(rename.getX() - 2 - ACTION, y);
+        addRenderableWidget(delete);
+    }
+
+    /** What can be done with a playlist the player right-clicked in the sidebar. */
+    private void openPlaylistMenu(String playlistId, double mouseX, double mouseY) {
+        openMenu(
+                List.of(
+                        new PopupMenu.Entry(
+                                Component.translatable("spoticraft.player.playlist.rename"),
+                                () -> renamePlaylist(playlistId)),
+                        new PopupMenu.Entry(
+                                Component.translatable("spoticraft.player.playlist.delete"),
+                                () -> deletePlaylist(playlistId))),
+                mouseX,
+                mouseY);
+    }
+
+    /** Asks whether to delete a playlist for good, and deletes it. The library shows again if it was open. */
+    private void deletePlaylist(String playlistId) {
+        store.state()
+                .playlist(playlistId)
+                .ifPresent(playlist -> ask(Dialog.confirm(
+                        font,
+                        new Box(0, 0, width, height),
+                        Component.translatable("spoticraft.player.playlist.delete.title"),
+                        Component.translatable("spoticraft.player.playlist.delete.message", playlist.name()),
+                        Component.translatable("spoticraft.player.playlist.delete"),
+                        Component.translatable("spoticraft.player.dialog.cancel"),
+                        () -> {
+                            store.dispatch(new LibraryIntent.DeletePlaylist(playlistId));
+                            if (playlistId.equals(view.playlistId())) {
+                                open(null);
+                            }
+                        })));
+    }
+
+    /** Asks for a playlist's new name and gives it. */
+    private void renamePlaylist(String playlistId) {
+        store.state()
+                .playlist(playlistId)
+                .ifPresent(playlist -> ask(Dialog.name(
+                        font,
+                        new Box(0, 0, width, height),
+                        Component.translatable("spoticraft.player.playlist.rename.title"),
+                        Component.translatable("spoticraft.player.playlist.rename.save"),
+                        playlist.name(),
+                        playlist.name(),
+                        Playlist.NAME_LIMIT,
+                        name -> store.dispatch(new LibraryIntent.RenamePlaylist(playlistId, name)))));
+    }
+
+    private TrackList trackList(Box list) {
         TrackList shown = tracks;
         if (shown == null) {
             shown = new TrackList(
@@ -67,14 +199,21 @@ public final class PlayerScreen extends Screen {
                     store::state,
                     () -> query,
                     (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
-                    this::openMenu);
+                    this::openTrackMenu,
+                    drag,
+                    this::dropTrack);
             tracks = shown;
         } else {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
         }
-        addRenderableWidget(shown);
-        if (view.upNextOpen()) {
-            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, store::dispatch));
+        return shown;
+    }
+
+    /** Shows a playlist in the main panel, or the library for null. */
+    private void open(@Nullable String playlistId) {
+        if (!Objects.equals(playlistId, view.playlistId())) {
+            view.open(playlistId);
+            rebuildWidgets();
         }
     }
 
@@ -83,30 +222,141 @@ public final class PlayerScreen extends Screen {
         rebuildWidgets();
     }
 
-    private void openMenu(String trackId, double mouseX, double mouseY) {
-        menu = new TrackMenu(font, trackId, (int) mouseX, (int) mouseY, new Box(0, 0, width, height), store::dispatch);
+    private void openTrackMenu(String trackId, double mouseX, double mouseY) {
+        List<PopupMenu.Entry> playlists = new ArrayList<>();
+        playlists.add(new PopupMenu.Entry(
+                Component.translatable("spoticraft.player.menu.new_playlist"), () -> newPlaylist(List.of(trackId))));
+        for (Playlist playlist : store.state().playlists()) {
+            playlists.add(new PopupMenu.Entry(
+                    Component.literal(playlist.name()), () -> addToPlaylist(playlist.id(), trackId)));
+        }
+        openMenu(
+                List.of(
+                        entry("play_next", new LibraryIntent.PlayNext(trackId)),
+                        entry("add_to_queue", new LibraryIntent.AddToQueue(trackId)),
+                        PopupMenu.Entry.more(
+                                Component.translatable("spoticraft.player.menu.add_to_playlist"), playlists)),
+                mouseX,
+                mouseY);
     }
 
-    /** A click while a track's menu is open goes to the menu and closes it, wherever it lands. */
+    private PopupMenu.Entry entry(String key, LibraryIntent intent) {
+        return new PopupMenu.Entry(
+                Component.translatable("spoticraft.player.menu." + key), () -> store.dispatch(intent));
+    }
+
+    private void openMenu(List<PopupMenu.Entry> entries, double mouseX, double mouseY) {
+        menu = new PopupMenu(font, entries, (int) mouseX, (int) mouseY, new Box(0, 0, width, height));
+    }
+
+    /** Adds a track dropped on a playlist in the sidebar to it. A track dropped anywhere else stays where it was. */
+    private void dropTrack(String trackId, double mouseX, double mouseY) {
+        Sidebar side = sidebar;
+        String playlistId = side == null ? null : side.playlistIdAt(mouseX, mouseY);
+        if (playlistId != null) {
+            addToPlaylist(playlistId, trackId);
+        }
+    }
+
+    /** Adds a track to a playlist, asking first when the playlist has it already. */
+    private void addToPlaylist(String playlistId, String trackId) {
+        Playlist playlist = store.state().playlist(playlistId).orElse(null);
+        if (playlist == null) {
+            return;
+        }
+        LibraryIntent add = new LibraryIntent.AddToPlaylist(playlistId, trackId);
+        if (!playlist.contains(trackId)) {
+            store.dispatch(add);
+            return;
+        }
+        ask(Dialog.confirm(
+                font,
+                new Box(0, 0, width, height),
+                Component.translatable("spoticraft.player.playlist.duplicate.title"),
+                Component.translatable("spoticraft.player.playlist.duplicate", playlist.name()),
+                Component.translatable("spoticraft.player.playlist.duplicate.add"),
+                Component.translatable("spoticraft.player.playlist.duplicate.skip"),
+                () -> store.dispatch(add)));
+    }
+
+    /**
+     * Asks for the name of a new playlist, makes it and opens it.
+     *
+     * @param tracks the IDs of the tracks it starts with
+     */
+    private void newPlaylist(List<String> tracks) {
+        ask(Dialog.name(
+                font,
+                new Box(0, 0, width, height),
+                Component.translatable("spoticraft.player.playlist.create.title"),
+                Component.translatable("spoticraft.player.playlist.create"),
+                "",
+                PlaylistNames.suggested(
+                        store.state().playlists(),
+                        number -> Component.translatable("spoticraft.player.playlist.default_name", number)
+                                .getString()),
+                Playlist.NAME_LIMIT,
+                name -> store.dispatch(new LibraryIntent.CreatePlaylist(name, tracks, this::open))));
+    }
+
+    /** Shows a dialog, which takes every click and key until the player answers it. */
+    private void ask(Dialog asked) {
+        menu = null;
+        dialog = asked;
+    }
+
+    /** The open dialog, unless the player answered it. */
+    private @Nullable Dialog dialog() {
+        Dialog open = dialog;
+        if (open != null && open.closed()) {
+            dialog = null;
+            return null;
+        }
+        return open;
+    }
+
+    /**
+     * A click while a dialog is open goes to the dialog. While a menu is open, it goes to the menu and closes it,
+     * wherever it lands.
+     */
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        TrackMenu open = menu;
+        Dialog asking = dialog();
+        if (asking != null) {
+            asking.mouseClicked(event, doubleClick);
+            return true;
+        }
+        PopupMenu open = menu;
         if (open == null) {
             return super.mouseClicked(event, doubleClick);
         }
-        menu = null;
-        open.click(event.x(), event.y());
+        menu = open.click(event.x(), event.y()) ? open : null;
         return true;
     }
 
-    /** Escape closes a track's menu first, and the player only once no menu is open. */
+    /** A dialog takes every key. Escape closes a menu first, and the player only once no menu is open. */
     @Override
     public boolean keyPressed(KeyEvent event) {
+        Dialog asking = dialog();
+        if (asking != null) {
+            asking.keyPressed(event);
+            return true;
+        }
         if (event.isEscape() && menu != null) {
             menu = null;
             return true;
         }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        Dialog asking = dialog();
+        if (asking != null) {
+            asking.charTyped(event);
+            return true;
+        }
+        return super.charTyped(event);
     }
 
     private EditBox searchField() {
@@ -123,7 +373,14 @@ public final class PlayerScreen extends Screen {
         String hint = Component.translatable("spoticraft.player.search.hint").getString();
         field.setHint(Component.literal(Paint.fit(font, hint, field.getWidth())));
         field.setValue(query);
-        field.setResponder(value -> query = value);
+        field.setResponder(value -> {
+            query = value;
+            // The search looks through the library, so typing there brings the library back.
+            if (!value.isBlank() && view.playlistId() != null) {
+                searching = true;
+                open(null);
+            }
+        });
         return field;
     }
 
@@ -148,15 +405,24 @@ public final class PlayerScreen extends Screen {
         if (playback != null) {
             playback.update();
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        // While a menu or a dialog covers the screen, what lies behind it does not light up under the pointer.
+        boolean covered = menu != null || dialog() != null;
+        int behindX = covered ? -1 : mouseX;
+        int behindY = covered ? -1 : mouseY;
+        super.extractRenderState(graphics, behindX, behindY, partialTick);
         if (playback != null) {
             playback.draw(graphics);
         }
-        drawFilters(graphics, mouseX, mouseY);
+        drawFilters(graphics, behindX, behindY);
         drawHeading(graphics);
-        TrackMenu open = menu;
+        PopupMenu open = menu;
         if (open != null) {
             open.draw(graphics, mouseX, mouseY);
+        }
+        drag.draw(graphics, font, mouseX, mouseY);
+        Dialog asking = dialog();
+        if (asking != null) {
+            asking.draw(graphics, new Box(0, 0, width, height), mouseX, mouseY, partialTick);
         }
     }
 
@@ -187,18 +453,69 @@ public final class PlayerScreen extends Screen {
     }
 
     private void drawHeading(GuiGraphicsExtractor graphics) {
-        Component title = Component.translatable("spoticraft.player.library");
+        String playlistId = view.playlistId();
+        Playlist playlist =
+                playlistId == null ? null : store.state().playlist(playlistId).orElse(null);
+        if (playlist != null) {
+            drawTitle(
+                    graphics,
+                    Component.literal(playlist.name()),
+                    Component.translatable(
+                            playlist.tracks().size() == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks",
+                            playlist.tracks().size()));
+            return;
+        }
+        List<AlbumGroup> albums = store.state().albums();
+        int tracks = albums.stream().mapToInt(group -> group.tracks().size()).sum();
+        long releases = albums.stream().filter(group -> group.album() != null).count();
+        drawTitle(
+                graphics,
+                Component.translatable("spoticraft.player.library"),
+                Component.translatable("spoticraft.player.counts", tracks, releases));
+    }
+
+    /** The main panel's title, large, with what it holds beside it. */
+    private void drawTitle(GuiGraphicsExtractor graphics, Component title, Component counts) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(heading.x(), heading.y() + 2);
         graphics.pose().scale(HEADING_SCALE, HEADING_SCALE);
         graphics.text(font, title, 0, 0, Theme.TEXT, false);
         graphics.pose().popMatrix();
-        List<AlbumGroup> albums = store.state().albums();
-        int tracks = albums.stream().mapToInt(group -> group.tracks().size()).sum();
-        long releases = albums.stream().filter(group -> group.album() != null).count();
-        Component counts = Component.translatable("spoticraft.player.counts", tracks, releases);
         int x = heading.x() + (int) (font.width(title) * HEADING_SCALE) + 8;
         graphics.text(font, counts, x, heading.y() + 6, Theme.TEXT_FAINT, false);
+    }
+
+    /** What the sidebar's lines lead to. */
+    private final class SidebarActions implements Sidebar.Actions {
+        @Override
+        public void openLibrary() {
+            open(null);
+        }
+
+        @Override
+        public void openPlaylist(String playlistId) {
+            open(playlistId);
+        }
+
+        @Override
+        public void newPlaylist() {
+            PlayerScreen.this.newPlaylist(List.of());
+        }
+
+        @Override
+        public void playlistMenu(String playlistId, double mouseX, double mouseY) {
+            openPlaylistMenu(playlistId, mouseX, mouseY);
+        }
+
+        @Override
+        public void sortPlaylists(PlaylistSort sort) {
+            store.dispatch(new LibraryIntent.SortPlaylists(sort));
+        }
+
+        @Override
+        public void movePlaylist(int from, int to, String playlistId) {
+            store.dispatch(new LibraryIntent.MovePlaylist(from, to, playlistId));
+        }
     }
 
     @Override

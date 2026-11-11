@@ -38,6 +38,47 @@ class PlayerQueueTest {
     }
 
     @Test
+    void playsATrackTheListHasTwiceFromThePlaceChosen() {
+        queue.play(List.of(SWEDEN, CAT, SWEDEN, KEY), 2);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, KEY);
+    }
+
+    @Test
+    void playsNothingFromAPlaceTheListDoesNotHave() {
+        assertThat(queue.play(LIST, 3)).isFalse();
+        assertThat(queue.play(LIST, -1)).isFalse();
+    }
+
+    @Test
+    void playsAWholeListFromItsFirstTrack() {
+        assertThat(queue.playAll(LIST)).isTrue();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY);
+        assertThat(queue.upNext().listed()).containsExactly(SWEDEN, CAT);
+    }
+
+    @Test
+    void playsAWholeListFromAnyTrackWhenShuffling() {
+        queue.shuffle(true);
+
+        queue.playAll(LIST);
+        rig.worker.runAll();
+
+        assertThat(queue.upNext().listed()).hasSize(2).doesNotContain(rig.output.started.getFirst());
+    }
+
+    @Test
+    void playsNothingFromAnEmptyList() {
+        assertThat(queue.playAll(List.of())).isFalse();
+    }
+
+    @Test
     void stopsAfterTheLastTrackWithoutRepeat() {
         queue.play(LIST, CAT);
         rig.worker.runAll();

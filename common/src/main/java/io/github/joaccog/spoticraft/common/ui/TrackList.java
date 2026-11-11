@@ -23,21 +23,30 @@ import org.jspecify.annotations.Nullable;
 /**
  * The library's tracks, grouped by album, in a scrolling list that draws only the rows in view (ADR-0005). Clicking a
  * track plays it and goes on through the tracks listed, the search's results while searching, folded albums included.
- * Right-clicking a track opens what else can be done with it. Clicking an album's header folds its tracks away or
+ * Right-clicking a track opens what else can be done with it, and dragging it takes it to a playlist. Clicking an album's header folds its tracks away or
  * brings them back.
  */
 final class TrackList extends AbstractWidget {
-    private static final int HEADER = 14;
     private static final int SCROLLBAR = 3;
     private static final int SCROLL_STEP = TrackRows.TRACK_HEIGHT * 3;
     private static final int COVER = 16;
+    /** How far the mouse moves a held track before it drags it rather than clicks it. */
+    private static final int DRAG_START = 3;
 
     private final Font font;
     private final Supplier<LibraryState> state;
     private final Supplier<String> query;
     private final BiConsumer<String, List<String>> play;
-    private final TrackMenu.Opener menu;
+    private final TrackMenuOpener menu;
+    private final TrackDrag drag;
+    private final TrackDropper dropper;
     private final Set<String> collapsed = new HashSet<>();
+
+    /** The track the mouse holds, or null. */
+    private @Nullable TrackRow held;
+
+    private double pressX;
+    private double pressY;
     private double scroll;
 
     private @Nullable LibraryState shownState;
@@ -58,13 +67,17 @@ final class TrackList extends AbstractWidget {
             Supplier<LibraryState> state,
             Supplier<String> query,
             BiConsumer<String, List<String>> play,
-            TrackMenu.Opener menu) {
+            TrackMenuOpener menu,
+            TrackDrag drag,
+            TrackDropper dropper) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
         this.query = query;
         this.play = play;
         this.menu = menu;
+        this.drag = drag;
+        this.dropper = dropper;
     }
 
     @Override
@@ -72,8 +85,8 @@ final class TrackList extends AbstractWidget {
         TrackRows current = rows();
         Box list = listBox();
         scroll = Math.clamp(scroll, 0, Math.max(0, current.height() - list.height()));
-        Columns columns = new Columns(list);
-        drawHeader(graphics, columns);
+        TrackColumns columns = TrackColumns.of(list);
+        columns.drawHeader(graphics, font, new Box(getX(), getY(), width, height));
         graphics.enableScissor(list.x(), list.y(), list.right(), list.bottom());
         int offset = (int) scroll;
         for (Row row : current.between(offset, offset + list.height())) {
@@ -82,7 +95,19 @@ final class TrackList extends AbstractWidget {
             boolean hovered = list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
             switch (row) {
                 case AlbumRow album -> drawAlbum(graphics, album, box, hovered);
-                case TrackRow track -> drawTrack(graphics, track, box, columns, hovered);
+                case TrackRow track ->
+                    columns.drawTrack(
+                            graphics,
+                            font,
+                            box,
+                            new TrackColumns.Cells(
+                                    String.valueOf(track.number()),
+                                    track.title(),
+                                    track.composers(),
+                                    track.moods(),
+                                    track.playing(),
+                                    true),
+                            hovered);
             }
         }
         graphics.disableScissor();
@@ -95,33 +120,6 @@ final class TrackList extends AbstractWidget {
                     list.y() + 20,
                     Theme.TEXT_MUTED);
         }
-    }
-
-    private void drawHeader(GuiGraphicsExtractor graphics, Columns columns) {
-        int y = getY() + 3;
-        graphics.text(font, "#", columns.number() + 4, y, Theme.TEXT_FAINT, false);
-        graphics.text(
-                font,
-                Component.translatable("spoticraft.player.column.title"),
-                columns.title(),
-                y,
-                Theme.TEXT_FAINT,
-                false);
-        graphics.text(
-                font,
-                Component.translatable("spoticraft.player.column.composer"),
-                columns.composer(),
-                y,
-                Theme.TEXT_FAINT,
-                false);
-        graphics.text(
-                font,
-                Component.translatable("spoticraft.player.column.mood"),
-                columns.moods(),
-                y,
-                Theme.TEXT_FAINT,
-                false);
-        graphics.horizontalLine(getX(), getX() + width - 1, getY() + HEADER - 2, Theme.DIVIDER);
     }
 
     private void drawAlbum(GuiGraphicsExtractor graphics, AlbumRow album, Box box, boolean hovered) {
@@ -149,46 +147,6 @@ final class TrackList extends AbstractWidget {
                         .getString();
         int metaX = textX + font.width(title) + 8;
         graphics.text(font, Paint.fit(font, meta, box.right() - metaX), metaX, titleY, Theme.TEXT_FAINT, false);
-    }
-
-    private void drawTrack(GuiGraphicsExtractor graphics, TrackRow track, Box box, Columns columns, boolean hovered) {
-        if (track.playing()) {
-            graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.NOW_FILL);
-            graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.NOW_BORDER);
-        } else if (hovered) {
-            graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.HOVER);
-        }
-        int textY = box.y() + (box.height() - font.lineHeight) / 2 + 1;
-        if (track.playing()) {
-            Icon.NOTE.drawCentered(graphics, columns.number(), box.y(), 16, box.height(), Theme.ACCENT);
-        } else if (hovered) {
-            Icon.PLAY.drawCentered(graphics, columns.number(), box.y(), 16, box.height(), Theme.LIGHT);
-        } else {
-            String number = String.valueOf(track.number());
-            graphics.text(font, number, columns.number() + 8 - font.width(number) / 2, textY, Theme.TEXT_FAINT, false);
-        }
-        int titleColor = track.playing() ? Theme.NOW_TEXT : Theme.TEXT;
-        graphics.text(
-                font,
-                Paint.fit(font, track.title(), columns.composer() - columns.title() - 6),
-                columns.title(),
-                textY,
-                titleColor,
-                false);
-        graphics.text(
-                font,
-                Paint.fit(font, track.composers(), columns.moods() - columns.composer() - 6),
-                columns.composer(),
-                textY,
-                Theme.TEXT_MUTED,
-                false);
-        int chipX = columns.moods();
-        for (String mood : track.moods()) {
-            if (chipX + font.width(mood) + 6 > box.right()) {
-                break;
-            }
-            chipX += Paint.chip(graphics, font, mood, chipX, box.y() + 1, Theme.mood(mood)) + 3;
-        }
     }
 
     private void drawScrollbar(GuiGraphicsExtractor graphics, Box list, int contentHeight) {
@@ -234,12 +192,39 @@ final class TrackList extends AbstractWidget {
                 stale = true;
             }
             case TrackRow track -> {
-                if (!track.playing()) {
-                    rows();
-                    play.accept(track.trackId(), listed);
-                }
+                // Whether it plays or goes to a playlist shows once the mouse lets go.
+                held = track;
+                pressX = event.x();
+                pressY = event.y();
             }
             case null -> {}
+        }
+    }
+
+    @Override
+    protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+        TrackRow track = held;
+        if (track != null
+                && drag.trackId() == null
+                && Math.abs(event.x() - pressX) + Math.abs(event.y() - pressY) > DRAG_START) {
+            drag.start(track.trackId(), track.title());
+        }
+    }
+
+    /** Drops a dragged track where it is, or plays a held track the mouse did not move. */
+    @Override
+    public void onRelease(MouseButtonEvent event) {
+        TrackRow track = held;
+        held = null;
+        if (track == null) {
+            return;
+        }
+        if (drag.trackId() != null) {
+            drag.end();
+            dropper.drop(track.trackId(), event.x(), event.y());
+        } else if (!track.playing()) {
+            rows();
+            play.accept(track.trackId(), listed);
         }
     }
 
@@ -287,13 +272,6 @@ final class TrackList extends AbstractWidget {
     }
 
     private Box listBox() {
-        return new Box(getX(), getY() + HEADER, width, Math.max(0, height - HEADER));
-    }
-
-    /** Where each column starts, in screen pixels. */
-    private record Columns(int number, int title, int composer, int moods) {
-        Columns(Box list) {
-            this(list.x(), list.x() + 22, list.x() + list.width() * 45 / 100, list.x() + list.width() * 66 / 100);
-        }
+        return new Box(getX(), getY() + TrackColumns.HEADER, width, Math.max(0, height - TrackColumns.HEADER));
     }
 }
