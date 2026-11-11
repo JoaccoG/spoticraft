@@ -405,11 +405,15 @@ public final class PlayerScreen extends Screen {
         if (playback != null) {
             playback.update();
         }
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        // While a menu or a dialog covers the screen, what lies behind it does not light up under the pointer.
+        boolean covered = menu != null || dialog() != null;
+        int behindX = covered ? -1 : mouseX;
+        int behindY = covered ? -1 : mouseY;
+        super.extractRenderState(graphics, behindX, behindY, partialTick);
         if (playback != null) {
             playback.draw(graphics);
         }
-        drawFilters(graphics, mouseX, mouseY);
+        drawFilters(graphics, behindX, behindY);
         drawHeading(graphics);
         PopupMenu open = menu;
         if (open != null) {
