@@ -477,6 +477,11 @@ public final class PlayerScreen extends Screen {
         public void sortPlaylists(PlaylistSort sort) {
             store.dispatch(new LibraryIntent.SortPlaylists(sort));
         }
+
+        @Override
+        public void movePlaylist(int from, int to, String playlistId) {
+            store.dispatch(new LibraryIntent.MovePlaylist(from, to, playlistId));
+        }
     }
 
     @Override

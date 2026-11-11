@@ -26,6 +26,8 @@ final class Sidebar extends AbstractWidget {
     private static final int ROW = 13;
     private static final int SECTION_GAP = 8;
     private static final int SCROLL_STEP = ROW * 2;
+    /** How far the mouse moves a held playlist before it drags it rather than clicks it. */
+    private static final int DRAG_START = 3;
 
     private final Font font;
     private final Supplier<LibraryState> state;
@@ -33,6 +35,15 @@ final class Sidebar extends AbstractWidget {
     private final Actions actions;
     private final List<Line> lines;
     private double scroll;
+
+    /** The playlist the mouse holds and where it shows, or null. */
+    private @Nullable Held held;
+    /** Where the mouse took it and where the mouse is now, as heights on the screen. */
+    private double pressY;
+
+    private double holdY;
+    /** Whether the mouse moved the held playlist far enough to drag it. */
+    private boolean dragging;
 
     /**
      * @param view tells which page shows, to mark it
@@ -179,8 +190,12 @@ final class Sidebar extends AbstractWidget {
         scroll = Math.clamp(scroll, 0, Math.max(0, playlists.size() * ROW - area.height()));
         graphics.enableScissor(area.x(), area.y() - 2, area.right(), area.bottom());
         int y = area.y() - (int) scroll;
+        Held dragged = dragging ? held : null;
         for (Playlist playlist : playlists) {
-            if (y + ROW > area.y() && y < area.bottom()) {
+            if (dragged != null && playlist.id().equals(dragged.playlistId())) {
+                Box row = rowBox(y);
+                graphics.outline(row.x(), row.y(), row.width(), row.height(), Theme.BORDER);
+            } else if (y + ROW > area.y() && y < area.bottom()) {
                 Box row = rowBox(y);
                 boolean open = playlist.id().equals(view.playlistId());
                 if (open) {
@@ -198,7 +213,32 @@ final class Sidebar extends AbstractWidget {
             }
             y += ROW;
         }
+        if (dragged != null) {
+            int to = Reorder.to(playlists.size(), dragged.place(), ROW, offsetIn(area, holdY));
+            if (to >= 0) {
+                int lineY = area.y() - 2 - (int) scroll + (to > dragged.place() ? to + 1 : to) * ROW;
+                graphics.fill(area.x() + 2, lineY - 1, area.right() - 2, lineY + 1, Theme.ACCENT);
+            }
+        }
         graphics.disableScissor();
+        if (dragged != null) {
+            graphics.nextStratum();
+            Box row = rowBox((int) holdY - ROW / 2 + 2);
+            graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.MENU);
+            graphics.outline(row.x(), row.y(), row.width(), row.height(), Theme.NOW_BORDER);
+            graphics.text(
+                    font,
+                    Paint.fit(font, playlists.get(dragged.place()).name(), width - 2 * PADDING),
+                    getX() + PADDING,
+                    row.y() + 2,
+                    Theme.TEXT,
+                    false);
+        }
+    }
+
+    /** How far from the top of the playlists, as scrolled, a height on the screen is. */
+    private int offsetIn(Box area, double screenY) {
+        return (int) (screenY - area.y() + 2 + scroll);
     }
 
     /** Right-clicking a playlist opens what else can be done with it. */
@@ -236,7 +276,40 @@ final class Sidebar extends AbstractWidget {
         }
         Playlist playlist = playlistAt(placed.playlists(), event.x(), event.y());
         if (playlist != null) {
-            actions.openPlaylist(playlist.id());
+            // Whether it opens or moves shows once the mouse lets go.
+            held = new Held(playlist.id(), state.get().playlists().indexOf(playlist));
+            pressY = event.y();
+            holdY = event.y();
+            dragging = false;
+        }
+    }
+
+    /** Only playlists sorted by hand can be dragged. */
+    @Override
+    protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+        if (held != null && state.get().playlistSort() == PlaylistSort.CUSTOM) {
+            holdY = event.y();
+            dragging |= Math.abs(holdY - pressY) > DRAG_START;
+        }
+    }
+
+    /** Drops a dragged playlist where it is, or opens a held playlist the mouse did not move. */
+    @Override
+    public void onRelease(MouseButtonEvent event) {
+        Held playlist = held;
+        held = null;
+        if (playlist == null) {
+            return;
+        }
+        if (!dragging) {
+            actions.openPlaylist(playlist.playlistId());
+            return;
+        }
+        dragging = false;
+        int to = Reorder.to(
+                state.get().playlists().size(), playlist.place(), ROW, offsetIn(placed().playlists(), event.y()));
+        if (to >= 0) {
+            actions.movePlaylist(playlist.place(), to, playlist.playlistId());
         }
     }
 
@@ -287,7 +360,17 @@ final class Sidebar extends AbstractWidget {
         void playlistMenu(String playlistId, double mouseX, double mouseY);
 
         void sortPlaylists(PlaylistSort sort);
+
+        /** Moves a playlist sorted by hand to another place, as {@link LibraryIntent.MovePlaylist} takes it. */
+        void movePlaylist(int from, int to, String playlistId);
     }
+
+    /**
+     * A playlist the mouse holds.
+     *
+     * @param place where it shows among the playlists, from 0
+     */
+    private record Held(String playlistId, int place) {}
 
     /** What a line leads to. */
     private enum Target {
