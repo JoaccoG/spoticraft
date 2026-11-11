@@ -26,6 +26,8 @@ final class Sidebar extends AbstractWidget {
     private static final int ROW = 13;
     private static final int SECTION_GAP = 8;
     private static final int SCROLL_STEP = ROW * 2;
+    /** How many playlists the sidebar makes room for before the mixes. */
+    private static final int MIN_PLAYLISTS = 3;
     /** How far the mouse moves a held playlist before it drags it rather than clicks it. */
     private static final int DRAG_START = 3;
 
@@ -35,6 +37,9 @@ final class Sidebar extends AbstractWidget {
     private final TrackDrag drag;
     private final Actions actions;
     private final List<Line> lines;
+    /** The lines without the mixes, for a sidebar too short to also show the playlists. */
+    private final List<Line> withoutMixes;
+
     private double scroll;
 
     /** The playlist the mouse holds and where it shows, or null. */
@@ -57,20 +62,23 @@ final class Sidebar extends AbstractWidget {
         this.view = view;
         this.drag = drag;
         this.actions = actions;
-        this.lines = lines();
+        this.lines = lines(true);
+        this.withoutMixes = lines(false);
     }
 
-    private static List<Line> lines() {
+    private static List<Line> lines(boolean mixes) {
         List<Line> lines = new ArrayList<>();
         lines.add(Line.item("spoticraft.player.library", null, Target.LIBRARY));
         lines.add(Line.item("spoticraft.player.liked", null, Target.SOON));
         lines.add(Line.item("spoticraft.player.recent", null, Target.SOON));
-        lines.add(Line.header("spoticraft.player.mixes"));
-        for (String mix : List.of("building", "exploring", "nether", "night")) {
-            lines.add(Line.item("spoticraft.player.mix." + mix, "spoticraft.player.auto", Target.SOON));
+        if (mixes) {
+            lines.add(Line.header("spoticraft.player.mixes"));
+            for (String mix : List.of("building", "exploring", "nether", "night")) {
+                lines.add(Line.item("spoticraft.player.mix." + mix, "spoticraft.player.auto", Target.SOON));
+            }
+            lines.add(Line.item("spoticraft.player.mix.favorites", null, Target.SOON));
+            lines.add(Line.item("spoticraft.player.mix.classics", null, Target.SOON));
         }
-        lines.add(Line.item("spoticraft.player.mix.favorites", null, Target.SOON));
-        lines.add(Line.item("spoticraft.player.mix.classics", null, Target.SOON));
         lines.add(new Line(Kind.HEADER, Component.translatable("spoticraft.player.playlists"), null, Target.SORT));
         lines.add(Line.item("spoticraft.player.playlists.new", null, Target.NEW_PLAYLIST));
         return List.copyOf(lines);
@@ -88,10 +96,16 @@ final class Sidebar extends AbstractWidget {
     }
 
     /**
-     * Where the lines go, top to bottom. On a short screen the lines that do not fit are left out instead of spilling
-     * past the panel, and the playlists get the room left.
+     * Where the lines go, top to bottom. On a short screen the mixes make way for a few of the player's playlists, the
+     * lines that still do not fit are left out instead of spilling past the panel, and the playlists get the room left.
      */
     private Placed placed() {
+        Placed placed = placed(lines);
+        int wanted = Math.min(state.get().playlists().size(), MIN_PLAYLISTS) * ROW;
+        return placed.playlists().height() < wanted ? placed(withoutMixes) : placed;
+    }
+
+    private Placed placed(List<Line> lines) {
         int y = getY() + PADDING + ROW + SECTION_GAP;
         int bottom = getY() + height - PADDING;
         List<PlacedLine> placed = new ArrayList<>();
