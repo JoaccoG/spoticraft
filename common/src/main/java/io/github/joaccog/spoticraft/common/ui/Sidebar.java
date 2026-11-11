@@ -110,10 +110,12 @@ final class Sidebar extends AbstractWidget {
         int x = getX() + PADDING;
         int textWidth = width - 2 * PADDING;
         if (line.kind() == Kind.HEADER) {
-            graphics.text(font, line.label(), x, y, Theme.TEXT_FAINT, false);
+            int labelWidth = textWidth;
             if (line.target() == Target.SORT) {
+                labelWidth -= font.width(sortLabel(state.get().playlistSort())) + 6;
                 drawSort(graphics, y, mouseX, mouseY);
             }
+            graphics.text(font, Paint.fit(font, line.label().getString(), labelWidth), x, y, Theme.TEXT_FAINT, false);
             return;
         }
         Box row = rowBox(y);
