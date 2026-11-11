@@ -47,6 +47,9 @@ public final class PlayerScreen extends Screen {
     /** Whether the search field takes the keys once the screen is built again. */
     private boolean searching;
 
+    private final TrackDrag drag = new TrackDrag();
+    private @Nullable Sidebar sidebar;
+
     PlayerScreen(LibraryStore store, PlayerView view, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
         this.store = store;
@@ -66,7 +69,9 @@ public final class PlayerScreen extends Screen {
                 heading.bottom() + 2,
                 content.width(),
                 Math.max(0, content.bottom() - heading.bottom() - 2));
-        addRenderableWidget(new Sidebar(layout.sidebar(), font, store::state, view, new SidebarActions()));
+        Sidebar side = new Sidebar(layout.sidebar(), font, store::state, view, drag, new SidebarActions());
+        sidebar = side;
+        addRenderableWidget(side);
         EditBox field = searchField();
         addRenderableWidget(field);
         if (searching) {
@@ -181,7 +186,9 @@ public final class PlayerScreen extends Screen {
                     store::state,
                     () -> query,
                     (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
-                    this::openTrackMenu);
+                    this::openTrackMenu,
+                    drag,
+                    this::dropTrack);
             tracks = shown;
         } else {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
@@ -227,6 +234,15 @@ public final class PlayerScreen extends Screen {
 
     private void openMenu(List<PopupMenu.Entry> entries, double mouseX, double mouseY) {
         menu = new PopupMenu(font, entries, (int) mouseX, (int) mouseY, new Box(0, 0, width, height));
+    }
+
+    /** Adds a track dropped on a playlist in the sidebar to it. A track dropped anywhere else stays where it was. */
+    private void dropTrack(String trackId, double mouseX, double mouseY) {
+        Sidebar side = sidebar;
+        String playlistId = side == null ? null : side.playlistIdAt(mouseX, mouseY);
+        if (playlistId != null) {
+            addToPlaylist(playlistId, trackId);
+        }
     }
 
     /** Adds a track to a playlist, asking first when the playlist has it already. */
@@ -386,6 +402,7 @@ public final class PlayerScreen extends Screen {
         if (open != null) {
             open.draw(graphics, mouseX, mouseY);
         }
+        drag.draw(graphics, font, mouseX, mouseY);
         Dialog asking = dialog();
         if (asking != null) {
             asking.draw(graphics, new Box(0, 0, width, height), mouseX, mouseY, partialTick);

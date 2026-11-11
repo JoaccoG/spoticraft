@@ -23,20 +23,30 @@ import org.jspecify.annotations.Nullable;
 /**
  * The library's tracks, grouped by album, in a scrolling list that draws only the rows in view (ADR-0005). Clicking a
  * track plays it and goes on through the tracks listed, the search's results while searching, folded albums included.
- * Right-clicking a track opens what else can be done with it. Clicking an album's header folds its tracks away or
+ * Right-clicking a track opens what else can be done with it, and dragging it takes it to a playlist. Clicking an album's header folds its tracks away or
  * brings them back.
  */
 final class TrackList extends AbstractWidget {
     private static final int SCROLLBAR = 3;
     private static final int SCROLL_STEP = TrackRows.TRACK_HEIGHT * 3;
     private static final int COVER = 16;
+    /** How far the mouse moves a held track before it drags it rather than clicks it. */
+    private static final int DRAG_START = 3;
 
     private final Font font;
     private final Supplier<LibraryState> state;
     private final Supplier<String> query;
     private final BiConsumer<String, List<String>> play;
     private final TrackMenuOpener menu;
+    private final TrackDrag drag;
+    private final TrackDropper dropper;
     private final Set<String> collapsed = new HashSet<>();
+
+    /** The track the mouse holds, or null. */
+    private @Nullable TrackRow held;
+
+    private double pressX;
+    private double pressY;
     private double scroll;
 
     private @Nullable LibraryState shownState;
@@ -57,13 +67,17 @@ final class TrackList extends AbstractWidget {
             Supplier<LibraryState> state,
             Supplier<String> query,
             BiConsumer<String, List<String>> play,
-            TrackMenuOpener menu) {
+            TrackMenuOpener menu,
+            TrackDrag drag,
+            TrackDropper dropper) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
         this.query = query;
         this.play = play;
         this.menu = menu;
+        this.drag = drag;
+        this.dropper = dropper;
     }
 
     @Override
@@ -178,12 +192,39 @@ final class TrackList extends AbstractWidget {
                 stale = true;
             }
             case TrackRow track -> {
-                if (!track.playing()) {
-                    rows();
-                    play.accept(track.trackId(), listed);
-                }
+                // Whether it plays or goes to a playlist shows once the mouse lets go.
+                held = track;
+                pressX = event.x();
+                pressY = event.y();
             }
             case null -> {}
+        }
+    }
+
+    @Override
+    protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+        TrackRow track = held;
+        if (track != null
+                && drag.trackId() == null
+                && Math.abs(event.x() - pressX) + Math.abs(event.y() - pressY) > DRAG_START) {
+            drag.start(track.trackId(), track.title());
+        }
+    }
+
+    /** Drops a dragged track where it is, or plays a held track the mouse did not move. */
+    @Override
+    public void onRelease(MouseButtonEvent event) {
+        TrackRow track = held;
+        held = null;
+        if (track == null) {
+            return;
+        }
+        if (drag.trackId() != null) {
+            drag.end();
+            dropper.drop(track.trackId(), event.x(), event.y());
+        } else if (!track.playing()) {
+            rows();
+            play.accept(track.trackId(), listed);
         }
     }
 

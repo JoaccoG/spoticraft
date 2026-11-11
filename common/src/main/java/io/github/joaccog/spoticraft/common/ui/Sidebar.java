@@ -32,6 +32,7 @@ final class Sidebar extends AbstractWidget {
     private final Font font;
     private final Supplier<LibraryState> state;
     private final PlayerView view;
+    private final TrackDrag drag;
     private final Actions actions;
     private final List<Line> lines;
     private double scroll;
@@ -47,12 +48,14 @@ final class Sidebar extends AbstractWidget {
 
     /**
      * @param view tells which page shows, to mark it
+     * @param drag a track the player drags, to mark the playlist it would go to
      */
-    Sidebar(Box box, Font font, Supplier<LibraryState> state, PlayerView view, Actions actions) {
+    Sidebar(Box box, Font font, Supplier<LibraryState> state, PlayerView view, TrackDrag drag, Actions actions) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
         this.view = view;
+        this.drag = drag;
         this.actions = actions;
         this.lines = lines();
     }
@@ -198,10 +201,14 @@ final class Sidebar extends AbstractWidget {
             } else if (y + ROW > area.y() && y < area.bottom()) {
                 Box row = rowBox(y);
                 boolean open = playlist.id().equals(view.playlistId());
+                boolean hovered = area.contains(mouseX, mouseY) && row.contains(mouseX, mouseY);
                 if (open) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
-                } else if (area.contains(mouseX, mouseY) && row.contains(mouseX, mouseY)) {
+                } else if (hovered) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);
+                }
+                if (hovered && drag.trackId() != null) {
+                    graphics.outline(row.x(), row.y(), row.width(), row.height(), Theme.ACCENT);
                 }
                 graphics.text(
                         font,
@@ -311,6 +318,13 @@ final class Sidebar extends AbstractWidget {
         if (to >= 0) {
             actions.movePlaylist(playlist.place(), to, playlist.playlistId());
         }
+    }
+
+    /** The ID of the playlist under a point of the screen, if any. */
+    @Nullable
+    String playlistIdAt(double x, double y) {
+        Playlist playlist = playlistAt(placed().playlists(), x, y);
+        return playlist == null ? null : playlist.id();
     }
 
     /** The playlist under a point of the screen, if any. */
