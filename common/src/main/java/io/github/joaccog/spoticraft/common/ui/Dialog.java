@@ -29,6 +29,9 @@ final class Dialog {
     private final Component cancel;
     private final Runnable onConfirm;
     private final Box box;
+    /** What the field shows while empty, or nothing. */
+    private String hint = "";
+
     private boolean closed;
 
     private Dialog(
@@ -88,9 +91,8 @@ final class Dialog {
         EditBox field = new EditBox(font, 0, 0, 0, 0, title);
         field.setBordered(false);
         field.setMaxLength(maxLength);
-        field.setHint(Component.literal(hint));
         field.setValue(value);
-        return new Dialog(
+        Dialog dialog = new Dialog(
                 font,
                 screen,
                 title,
@@ -99,6 +101,8 @@ final class Dialog {
                 confirm,
                 Component.translatable("spoticraft.player.dialog.cancel"),
                 () -> named.accept(field.getValue().isBlank() ? hint : field.getValue()));
+        dialog.hint = hint;
+        return dialog;
     }
 
     /** Asks whether to go ahead with something. */
@@ -135,6 +139,16 @@ final class Dialog {
             Box fieldBox = fieldBox();
             Paint.panel(graphics, fieldBox.x(), fieldBox.y(), fieldBox.width(), fieldBox.height(), Theme.FIELD);
             shown.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            // The game hides a field's hint while it takes the keys, and this field always does.
+            if (shown.getValue().isEmpty() && !hint.isEmpty()) {
+                graphics.text(
+                        font,
+                        Paint.fit(font, hint, fieldBox.width() - 14),
+                        shown.getX() + 6,
+                        shown.getY(),
+                        Theme.TEXT_FAINT,
+                        false);
+            }
         }
         drawButton(graphics, cancelBox(), cancel, false, mouseX, mouseY);
         drawButton(graphics, confirmBox(), confirm, true, mouseX, mouseY);
