@@ -145,8 +145,13 @@ public final class PlayerScreen extends Screen {
     /** What can be done with a playlist the player right-clicked in the sidebar. */
     private void openPlaylistMenu(String playlistId, double mouseX, double mouseY) {
         openMenu(
-                List.of(new PopupMenu.Entry(
-                        Component.translatable("spoticraft.player.playlist.rename"), () -> renamePlaylist(playlistId))),
+                List.of(
+                        new PopupMenu.Entry(
+                                Component.translatable("spoticraft.player.playlist.rename"),
+                                () -> renamePlaylist(playlistId)),
+                        new PopupMenu.Entry(
+                                Component.translatable("spoticraft.player.playlist.delete"),
+                                () -> deletePlaylist(playlistId))),
                 mouseX,
                 mouseY);
     }
