@@ -8,13 +8,16 @@ import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Plays a list of tracks one after another through the {@link Player}: the list the listener chose a track from, in
  * order or shuffled, and repeated as they ask. Tracks the listener queues play first, in the order they set, and the
- * list goes on where it was once they are done. The modes are kept for the next game. Safe to use from any thread.
+ * list goes on where it was once they are done. Tracks the {@link TrackFilter} does not allow never play: going on,
+ * back or ahead skips them. The modes are kept for the next game. Safe to use from any thread.
  */
 @Singleton
 public final class PlayerQueue {
@@ -25,6 +28,7 @@ public final class PlayerQueue {
     private final EventBus events;
     private final InstantSource clock;
     private final PlayModeStore store;
+    private final TrackFilter filter;
     private final RandomGenerator random;
 
     /** Where the player is in the list it goes through, or null when it goes through none. */
@@ -42,15 +46,22 @@ public final class PlayerQueue {
     private PlayModes modes = PlayModes.DEFAULT;
 
     @Inject
-    public PlayerQueue(Player player, EventBus events, InstantSource clock, PlayModeStore store) {
-        this(player, events, clock, store, RandomGenerator.getDefault());
+    public PlayerQueue(Player player, EventBus events, InstantSource clock, PlayModeStore store, TrackFilter filter) {
+        this(player, events, clock, store, filter, RandomGenerator.getDefault());
     }
 
-    PlayerQueue(Player player, EventBus events, InstantSource clock, PlayModeStore store, RandomGenerator random) {
+    PlayerQueue(
+            Player player,
+            EventBus events,
+            InstantSource clock,
+            PlayModeStore store,
+            TrackFilter filter,
+            RandomGenerator random) {
         this.player = player;
         this.events = events;
         this.clock = clock;
         this.store = store;
+        this.filter = filter;
         this.random = random;
     }
 
@@ -67,9 +78,12 @@ public final class PlayerQueue {
      * Plays a track and makes the list it was chosen from the one to go through.
      *
      * @param tracks the IDs of the list's tracks, as listed. A list without the track plays the track alone.
-     * @return false when the player does not know the track
+     * @return false when the player does not know the track or the filter does not allow it
      */
     public synchronized boolean play(List<String> tracks, String trackId) {
+        if (!filter.allows(trackId)) {
+            return false;
+        }
         PlayOrder chosen = PlayOrder.of(tracks.contains(trackId) ? tracks : List.of(trackId), trackId);
         return playAt(modes.shuffle() ? chosen.shuffled(random) : chosen);
     }
@@ -80,10 +94,11 @@ public final class PlayerQueue {
      *
      * @param tracks the IDs of the list's tracks, as listed
      * @param place where the track is in the list, from 0
-     * @return false when the list has no track there or the player does not know the track
+     * @return false when the list has no track there, the player does not know the track or the filter does not allow
+     *     it
      */
     public synchronized boolean play(List<String> tracks, int place) {
-        if (place < 0 || place >= tracks.size()) {
+        if (place < 0 || place >= tracks.size() || !filter.allows(tracks.get(place))) {
             return false;
         }
         PlayOrder chosen = PlayOrder.of(tracks, place);
@@ -95,13 +110,17 @@ public final class PlayerQueue {
      * through.
      *
      * @param tracks the IDs of the list's tracks, as listed
-     * @return false when the list is empty or the player does not know the track
+     * @return false when the list has no track the filter allows or the player does not know the track
      */
     public synchronized boolean playAll(List<String> tracks) {
-        if (tracks.isEmpty()) {
+        List<Integer> allowed = IntStream.range(0, tracks.size())
+                .filter(place -> filter.allows(tracks.get(place)))
+                .boxed()
+                .toList();
+        if (allowed.isEmpty()) {
             return false;
         }
-        return play(tracks, modes.shuffle() ? random.nextInt(tracks.size()) : 0);
+        return play(tracks, modes.shuffle() ? allowed.get(random.nextInt(allowed.size())) : allowed.getFirst());
     }
 
     /**
@@ -110,11 +129,36 @@ public final class PlayerQueue {
      * @return false with nothing queued at the end of the list, or when there is no list
      */
     public synchronized boolean next() {
-        if (!queued.isEmpty()) {
-            return playQueued(queued.removeFirst());
+        while (!queued.isEmpty()) {
+            String trackId = queued.removeFirst();
+            if (filter.allows(trackId)) {
+                return playQueued(trackId);
+            }
         }
         PlayOrder listed = order;
-        return listed != null && listed.next(modes.repeat()).map(this::playAt).orElse(false);
+        return listed != null
+                && step(listed, order -> order.next(modes.repeat()))
+                        .map(this::playAt)
+                        .orElse(false);
+    }
+
+    /**
+     * The order at the first track the filter allows, going one step at a time from a track. Empty when it runs out of
+     * the list or goes all the way round.
+     */
+    private Optional<PlayOrder> step(PlayOrder from, Function<PlayOrder, Optional<PlayOrder>> move) {
+        PlayOrder at = from;
+        for (int steps = 0; steps < from.order().size(); steps++) {
+            Optional<PlayOrder> moved = move.apply(at);
+            if (moved.isEmpty()) {
+                return moved;
+            }
+            at = moved.get();
+            if (filter.allows(at.current())) {
+                return moved;
+            }
+        }
+        return Optional.empty();
     }
 
     /** Queues a track after the tracks already queued. */
@@ -182,10 +226,10 @@ public final class PlayerQueue {
         if (listed == null || progress.get().positionAt(clock.instant()).compareTo(RESTART_AFTER) > 0) {
             return player.seek(Duration.ZERO);
         }
-        if (fromQueue) {
+        if (fromQueue && filter.allows(listed.current())) {
             return playAt(listed);
         }
-        Optional<PlayOrder> before = listed.previous(modes.repeat());
+        Optional<PlayOrder> before = step(listed, order -> order.previous(modes.repeat()));
         return before.isPresent() ? playAt(before.get()) : player.seek(Duration.ZERO);
     }
 
@@ -226,7 +270,7 @@ public final class PlayerQueue {
      * @return false when that track is no longer there
      */
     public synchronized boolean jumpToQueued(int place, String trackId) {
-        if (!queuedAt(place, trackId)) {
+        if (!queuedAt(place, trackId) || !filter.allows(trackId)) {
             return false;
         }
         queued.subList(0, place + 1).clear();
@@ -241,7 +285,7 @@ public final class PlayerQueue {
      */
     public synchronized boolean jumpAhead(int steps, String trackId) {
         PlayOrder listed = order;
-        if (listed == null) {
+        if (listed == null || !filter.allows(trackId)) {
             return false;
         }
         Optional<PlayOrder> ahead = listed.ahead(steps, modes.repeat());
@@ -281,7 +325,7 @@ public final class PlayerQueue {
                 || !ended.trackId().equals(finished)) {
             return;
         }
-        if (modes.repeat() == Repeat.ONE) {
+        if (modes.repeat() == Repeat.ONE && filter.allows(finished)) {
             player.play(finished);
             return;
         }

@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +21,11 @@ class PlayerQueueTest {
 
     private final PlayerRig rig = new PlayerRig(KEY, SWEDEN, CAT, WARD, LONG);
     private final SavedModes saved = new SavedModes();
-    private final PlayerQueue queue = new PlayerQueue(rig.player, rig.events, rig.clock, saved, new Random(3));
+    /** The tracks the listener never wants to hear. */
+    private final Set<String> blocked = new HashSet<>();
+
+    private final PlayerQueue queue =
+            new PlayerQueue(rig.player, rig.events, rig.clock, saved, id -> !blocked.contains(id), new Random(3));
 
     @BeforeEach
     void start() {
@@ -76,6 +82,90 @@ class PlayerQueueTest {
     @Test
     void playsNothingFromAnEmptyList() {
         assertThat(queue.playAll(List.of())).isFalse();
+    }
+
+    @Test
+    void skipsATrackTheListenerNeverWantsToHear() {
+        blocked.add(SWEDEN);
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, CAT);
+    }
+
+    @Test
+    void skipsBlockedTracksInTheQueue() {
+        blocked.add(CAT);
+        queue.add(CAT);
+        queue.add(WARD);
+
+        queue.next();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(WARD);
+        assertThat(queue.upNext().queued()).isEmpty();
+    }
+
+    @Test
+    void goesBackPastABlockedTrack() {
+        queue.play(LIST, CAT);
+        rig.worker.runAll();
+        blocked.add(SWEDEN);
+
+        queue.previous();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(CAT, KEY);
+    }
+
+    @Test
+    void stopsWhenEveryTrackLeftIsBlocked() {
+        blocked.add(SWEDEN);
+        blocked.add(CAT);
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+
+        assertThat(queue.next()).isFalse();
+    }
+
+    @Test
+    void goesRoundToTheOnlyAllowedTrackWhenRepeatingTheList() {
+        blocked.add(SWEDEN);
+        blocked.add(CAT);
+        queue.repeat(Repeat.ALL);
+        queue.play(LIST, KEY);
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(KEY, KEY);
+    }
+
+    @Test
+    void playsNoBlockedTrackWhenAskedTo() {
+        blocked.add(SWEDEN);
+
+        assertThat(queue.play(LIST, SWEDEN)).isFalse();
+        assertThat(queue.play(LIST, 1)).isFalse();
+        queue.play(LIST, KEY);
+        assertThat(queue.jumpAhead(1, SWEDEN)).isFalse();
+        queue.add(SWEDEN);
+        assertThat(queue.jumpToQueued(0, SWEDEN)).isFalse();
+    }
+
+    @Test
+    void playsAWholeListFromItsFirstAllowedTrack() {
+        blocked.add(KEY);
+
+        queue.playAll(LIST);
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN);
+        assertThat(queue.playAll(List.of(KEY))).isFalse();
     }
 
     @Test
@@ -213,7 +303,7 @@ class PlayerQueueTest {
     void takesBackTheSavedModes() {
         SavedModes earlier = new SavedModes();
         earlier.modes = new PlayModes(true, Repeat.ONE);
-        PlayerQueue later = new PlayerQueue(rig.player, rig.events, rig.clock, earlier, new Random(3));
+        PlayerQueue later = new PlayerQueue(rig.player, rig.events, rig.clock, earlier, TrackFilter.ALL, new Random(3));
 
         later.start();
 

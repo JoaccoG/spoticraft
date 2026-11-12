@@ -29,6 +29,7 @@ import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
+import io.github.joaccog.spoticraft.core.playback.TrackFilter;
 import io.github.joaccog.spoticraft.core.playback.UpNext;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -52,7 +53,8 @@ class LibraryStoreTest {
     private final Catalog catalog = new Catalog(Set.of(source), events);
     private final Player player =
             new Player(catalog, instantPipeline(), new SilentOutput(), events, InstantSource.system());
-    private final PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), new SavedModes());
+    private final PlayerQueue queue =
+            new PlayerQueue(player, events, InstantSource.system(), new SavedModes(), TrackFilter.ALL);
     private final Playlists playlists = new Playlists(new SavedPlaylists(), events, InstantSource.system());
     private final LibraryStore store = new LibraryStore(catalog, player, queue, playlists, events);
 
@@ -191,7 +193,7 @@ class LibraryStoreTest {
     void startsWithTheSavedModes() {
         SavedModes saved = new SavedModes();
         saved.save(new PlayModes(true, Repeat.ALL));
-        PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved);
+        PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved, TrackFilter.ALL);
         queue.start();
         LibraryStore store = new LibraryStore(catalog, player, queue, playlists, events);
 
