@@ -4,6 +4,10 @@ import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.collections.Likes;
+import io.github.joaccog.spoticraft.core.collections.LikesChanged;
+import io.github.joaccog.spoticraft.core.collections.NeverPlay;
+import io.github.joaccog.spoticraft.core.collections.NeverPlayChanged;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.PlaylistsChanged;
@@ -24,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Keeps the library screen's {@link LibraryState} and carries out its {@link LibraryIntent}s (ADR-0005). It follows
- * the catalog, the player and the playlists on the event bus and swaps in a new snapshot on every change, so the render thread
+ * the catalog, the player and the listener's collections on the event bus and swaps in a new snapshot on every change, so the render thread
  * always reads a whole, consistent state. Between changes the screen works out the position from the progress.
  */
 @Singleton
@@ -33,24 +37,37 @@ public final class LibraryStore {
     private final Player player;
     private final PlayerQueue queue;
     private final Playlists playlists;
+    private final Likes likes;
+    private final NeverPlay neverPlay;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
     @Inject
-    public LibraryStore(Catalog catalog, Player player, PlayerQueue queue, Playlists playlists, EventBus events) {
+    public LibraryStore(
+            Catalog catalog,
+            Player player,
+            PlayerQueue queue,
+            Playlists playlists,
+            Likes likes,
+            NeverPlay neverPlay,
+            EventBus events) {
         this.catalog = catalog;
         this.player = player;
         this.queue = queue;
         this.playlists = playlists;
+        this.likes = likes;
+        this.neverPlay = neverPlay;
         this.events = events;
     }
 
-    /** Starts following the catalog, the player, its queue and the playlists. Call it once. */
+    /** Starts following the catalog, the player, its queue and the listener's collections. Call it once. */
     public void start() {
         state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))
                 .withModes(queue.modes())
                 .withUpNext(queue.upNext())
-                .withPlaylists(playlists.shown(), playlists.sort()));
+                .withPlaylists(playlists.shown(), playlists.sort())
+                .withLiked(likes.liked())
+                .withNeverPlay(neverPlay.blocked()));
         events.subscribe(
                 CatalogUpdated.class,
                 updated -> state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))));
@@ -65,6 +82,8 @@ public final class LibraryStore {
         // The playlists are read again rather than taken from the event, so a late event never brings back an older
         // state than the one shown after a change made here.
         events.subscribe(PlaylistsChanged.class, changed -> followPlaylists());
+        events.subscribe(LikesChanged.class, changed -> followLikes());
+        events.subscribe(NeverPlayChanged.class, changed -> followNeverPlay());
     }
 
     /** The current snapshot. */
@@ -124,6 +143,14 @@ public final class LibraryStore {
         if (changed) {
             followPlaylists();
         }
+    }
+
+    private void followLikes() {
+        state.updateAndGet(current -> current.withLiked(likes.liked()));
+    }
+
+    private void followNeverPlay() {
+        state.updateAndGet(current -> current.withNeverPlay(neverPlay.blocked()));
     }
 
     private void followPlaylists() {

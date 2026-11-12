@@ -22,6 +22,8 @@ import org.jspecify.annotations.Nullable;
  * @param upNext what plays after the current track
  * @param playlists the listener's playlists, in the order they list
  * @param playlistSort how the playlists are sorted
+ * @param liked the IDs of the liked tracks, in the listener's order
+ * @param neverPlay the IDs of the tracks the listener never wants to hear, the latest first
  */
 public record LibraryState(
         List<AlbumGroup> albums,
@@ -30,13 +32,35 @@ public record LibraryState(
         PlayModes modes,
         UpNext upNext,
         List<Playlist> playlists,
-        PlaylistSort playlistSort) {
-    public static final LibraryState EMPTY =
-            new LibraryState(List.of(), null, null, PlayModes.DEFAULT, UpNext.EMPTY, List.of(), PlaylistSort.RECENT);
+        PlaylistSort playlistSort,
+        List<String> liked,
+        List<String> neverPlay) {
+    public static final LibraryState EMPTY = new LibraryState(
+            List.of(),
+            null,
+            null,
+            PlayModes.DEFAULT,
+            UpNext.EMPTY,
+            List.of(),
+            PlaylistSort.RECENT,
+            List.of(),
+            List.of());
 
     public LibraryState {
         albums = List.copyOf(albums);
         playlists = List.copyOf(playlists);
+        liked = List.copyOf(liked);
+        neverPlay = List.copyOf(neverPlay);
+    }
+
+    /** Whether the listener likes a track. */
+    public boolean likes(String trackId) {
+        return liked.contains(trackId);
+    }
+
+    /** Whether the listener never wants to hear a track. */
+    public boolean blocks(String trackId) {
+        return neverPlay.contains(trackId);
     }
 
     /** The playlist with an ID, unless it is gone. */
@@ -55,26 +79,34 @@ public record LibraryState(
     }
 
     LibraryState withAlbums(List<AlbumGroup> albums) {
-        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort);
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
     }
 
     LibraryState withNowPlaying(@Nullable Track nowPlaying, @Nullable PlaybackProgress progress) {
-        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort);
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
     }
 
     LibraryState withProgress(@Nullable PlaybackProgress progress) {
-        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort);
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
     }
 
     LibraryState withModes(PlayModes modes) {
-        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort);
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
     }
 
     LibraryState withUpNext(UpNext upNext) {
-        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort);
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
     }
 
     LibraryState withPlaylists(List<Playlist> playlists, PlaylistSort playlistSort) {
-        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort);
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
+    }
+
+    LibraryState withLiked(List<String> liked) {
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
+    }
+
+    LibraryState withNeverPlay(List<String> neverPlay) {
+        return new LibraryState(albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay);
     }
 }
