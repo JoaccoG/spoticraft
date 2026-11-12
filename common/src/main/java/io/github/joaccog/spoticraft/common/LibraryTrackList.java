@@ -11,7 +11,7 @@ import org.slf4j.LoggerFactory;
  * Keeps a list of tracks, such as the liked tracks, in its file in the library. A file that cannot be read or written
  * is logged and left as it is, so the listener's own edits are never lost, and the game goes on without the list.
  */
-final class LibraryTrackList implements TrackListStore {
+class LibraryTrackList implements TrackListStore {
     private static final Logger LOGGER = LoggerFactory.getLogger(LibraryTrackList.class);
 
     private final TrackListFile file;
