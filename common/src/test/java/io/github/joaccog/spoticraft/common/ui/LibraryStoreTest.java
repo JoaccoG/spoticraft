@@ -243,6 +243,37 @@ class LibraryStoreTest {
     }
 
     @Test
+    void likesAndOrdersTracksWhenAsked() {
+        store.start();
+
+        store.dispatch(new LibraryIntent.Like(SWEDEN));
+        store.dispatch(new LibraryIntent.Like(CAT));
+        store.dispatch(new LibraryIntent.MoveLiked(0, 1, CAT));
+        assertThat(store.state().liked()).containsExactly(SWEDEN, CAT);
+
+        store.dispatch(new LibraryIntent.Unlike(SWEDEN));
+        assertThat(store.state().liked()).containsExactly(CAT);
+    }
+
+    @Test
+    void leavesATrackAsItIsBlockedAndLetsItPlayAgainWhenAsked() {
+        source.ids().add(CAT);
+        catalog.refresh(Dataset.empty(), Placements.none());
+        store.start();
+        store.dispatch(new LibraryIntent.PlayTrack(CAT, List.of(CAT, SWEDEN)));
+
+        store.dispatch(new LibraryIntent.Block(CAT));
+        assertThat(store.state().blocks(CAT)).isTrue();
+        assertThat(store.state().playing()).isEqualTo(SWEDEN);
+
+        store.dispatch(new LibraryIntent.Block(SWEDEN));
+        assertThat(store.state().playing()).isNull();
+
+        store.dispatch(new LibraryIntent.Allow(CAT));
+        assertThat(store.state().blocks(CAT)).isFalse();
+    }
+
+    @Test
     void makesAPlaylistWithItsFirstTracksAndTellsItsId() {
         store.start();
         List<String> told = new ArrayList<>();

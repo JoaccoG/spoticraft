@@ -4,6 +4,7 @@ import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Likes;
 import io.github.joaccog.spoticraft.core.collections.LikesChanged;
 import io.github.joaccog.spoticraft.core.collections.NeverPlay;
@@ -135,6 +136,32 @@ public final class LibraryStore {
             }
             case LibraryIntent.MovePlaylist move ->
                 changePlaylists(playlists.reorder(move.from(), move.to(), move.playlistId()));
+            case LibraryIntent.Like like -> {
+                likes.like(like.trackId());
+                followLikes();
+            }
+            case LibraryIntent.Unlike unlike -> {
+                likes.unlike(unlike.trackId());
+                followLikes();
+            }
+            case LibraryIntent.MoveLiked move -> {
+                likes.move(move.from(), move.to(), move.trackId());
+                followLikes();
+            }
+            case LibraryIntent.Block block -> block(block.trackId());
+            case LibraryIntent.Allow allow -> {
+                neverPlay.allow(allow.trackId());
+                followNeverPlay();
+            }
+        }
+    }
+
+    /** Never plays a track again. When it is the one playing, the player goes on to the next track, or stops. */
+    private void block(String trackId) {
+        neverPlay.block(trackId);
+        followNeverPlay();
+        if (player.playing().map(Track::id).filter(trackId::equals).isPresent() && !queue.next()) {
+            player.stop();
         }
     }
 
