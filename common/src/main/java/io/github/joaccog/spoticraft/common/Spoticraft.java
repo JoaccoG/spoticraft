@@ -4,6 +4,8 @@ import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.common.ui.LibraryStore;
 import io.github.joaccog.spoticraft.common.ui.PlayerKeys;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
+import io.github.joaccog.spoticraft.core.collections.Likes;
+import io.github.joaccog.spoticraft.core.collections.NeverPlay;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
@@ -39,6 +41,8 @@ public final class Spoticraft {
     private final HistoryRecorder history;
     private final PlayerQueue queue;
     private final Playlists playlists;
+    private final Likes likes;
+    private final NeverPlay neverPlay;
     private final LibraryStore libraryScreen;
     private final PlayerKeys keys;
     private final SoundEngineOutput output;
@@ -51,6 +55,8 @@ public final class Spoticraft {
             HistoryRecorder history,
             PlayerQueue queue,
             Playlists playlists,
+            Likes likes,
+            NeverPlay neverPlay,
             LibraryStore libraryScreen,
             PlayerKeys keys,
             SoundEngineOutput output) {
@@ -60,6 +66,8 @@ public final class Spoticraft {
         this.history = history;
         this.queue = queue;
         this.playlists = playlists;
+        this.likes = likes;
+        this.neverPlay = neverPlay;
         this.libraryScreen = libraryScreen;
         this.keys = keys;
         this.output = output;
@@ -78,8 +86,11 @@ public final class Spoticraft {
         events.subscribe(TransportEvent.class, Spoticraft::log);
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
+        // The queue asks the never-play list what may play, so the list is back before the queue starts.
+        neverPlay.start();
         queue.start();
         playlists.start();
+        likes.start();
         libraryScreen.start();
         Runtime.getRuntime()
                 .addShutdownHook(Thread.ofPlatform().name("spoticraft-shutdown").unstarted(this::close));

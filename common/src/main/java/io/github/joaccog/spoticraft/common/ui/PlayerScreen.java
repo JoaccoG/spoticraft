@@ -42,8 +42,8 @@ public final class PlayerScreen extends Screen {
     private @Nullable Dialog dialog;
     /** Kept across rebuilds, so the list keeps its scroll and folded albums. */
     private @Nullable TrackList tracks;
-    /** The open playlist's tracks, kept across rebuilds while it stays open, so the list keeps its scroll. */
-    private @Nullable PlaylistTracks playlistTracks;
+    /** The open collection's tracks, kept across rebuilds while it stays open, so the list keeps its scroll. */
+    private @Nullable CollectionTracks collectionTracks;
     /** Whether the search field takes the keys once the screen is built again. */
     private boolean searching;
 
@@ -82,29 +82,33 @@ public final class PlayerScreen extends Screen {
                 layout.bar(), font, store::state, store::dispatch, view::upNextOpen, this::toggleUpNext);
         playback.widgets().forEach(this::addRenderableWidget);
         bar = playback;
-        String playlistId = view.playlistId();
-        if (playlistId != null && store.state().playlist(playlistId).isEmpty()) {
+        TrackCollection collection = view.collection();
+        if (collection != null && !collection.exists(store.state())) {
             view.open(null);
-            playlistId = null;
+            collection = null;
         }
-        if (playlistId != null) {
-            PlaylistTracks open = playlistTracks;
-            if (open == null || !open.playlistId().equals(playlistId)) {
-                open = new PlaylistTracks(
+        if (collection != null) {
+            CollectionTracks open = collectionTracks;
+            if (open == null || !open.collection().equals(collection)) {
+                open = new CollectionTracks(
                         list,
                         font,
                         store::state,
-                        playlistId,
+                        collection,
                         store::dispatch,
                         this::openTrackMenu,
                         drag,
                         this::dropTrack);
-                playlistTracks = open;
+                collectionTracks = open;
             } else {
                 open.setRectangle(list.width(), list.height(), list.x(), list.y());
             }
             addRenderableWidget(open);
-            addPlaylistActions(playlistId);
+            switch (collection) {
+                case TrackCollection.OfPlaylist playlist -> addPlaylistActions(playlist.playlistId());
+                case TrackCollection.Liked liked -> addPlayButton(liked);
+                case TrackCollection.NeverPlayed neverPlayed -> {}
+            }
         } else {
             addRenderableWidget(trackList(list));
         }
@@ -115,17 +119,8 @@ public final class PlayerScreen extends Screen {
 
     /** The buttons at the right of a playlist's title. */
     private void addPlaylistActions(String playlistId) {
-        IconButton play = IconButton.primary(
-                ACTION,
-                Icon.PLAY,
-                Component.translatable("spoticraft.player.playlist.play"),
-                () -> store.state()
-                        .playlist(playlistId)
-                        .ifPresent(playlist -> store.dispatch(new LibraryIntent.PlayAll(
-                                PlaylistRows.of(playlist, store.state()).playable()))));
-        int y = heading.y() + (heading.height() - ACTION) / 2;
-        play.setPosition(heading.right() - ACTION, y);
-        addRenderableWidget(play);
+        IconButton play = addPlayButton(new TrackCollection.OfPlaylist(playlistId));
+        int y = play.getY();
         IconButton rename = IconButton.plain(
                 ACTION,
                 Icon.PENCIL,
@@ -140,6 +135,20 @@ public final class PlayerScreen extends Screen {
                 () -> deletePlaylist(playlistId));
         delete.setPosition(rename.getX() - 2 - ACTION, y);
         addRenderableWidget(delete);
+    }
+
+    /** The button at the right of a collection's title that plays it from the start, or from anywhere shuffling. */
+    private IconButton addPlayButton(TrackCollection collection) {
+        IconButton play = IconButton.primary(
+                ACTION,
+                Icon.PLAY,
+                Component.translatable("spoticraft.player.collection.play"),
+                () -> store.dispatch(
+                        new LibraryIntent.PlayAll(CollectionRows.of(collection.tracks(store.state()), store.state())
+                                .playable())));
+        play.setPosition(heading.right() - ACTION, heading.y() + (heading.height() - ACTION) / 2);
+        addRenderableWidget(play);
+        return play;
     }
 
     /** What can be done with a playlist the player right-clicked in the sidebar. */
@@ -194,14 +203,7 @@ public final class PlayerScreen extends Screen {
         TrackList shown = tracks;
         if (shown == null) {
             shown = new TrackList(
-                    list,
-                    font,
-                    store::state,
-                    () -> query,
-                    (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
-                    this::openTrackMenu,
-                    drag,
-                    this::dropTrack);
+                    list, font, store::state, () -> query, store::dispatch, this::openTrackMenu, drag, this::dropTrack);
             tracks = shown;
         } else {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
@@ -209,12 +211,16 @@ public final class PlayerScreen extends Screen {
         return shown;
     }
 
-    /** Shows a playlist in the main panel, or the library for null. */
-    private void open(@Nullable String playlistId) {
-        if (!Objects.equals(playlistId, view.playlistId())) {
-            view.open(playlistId);
+    /** Shows a collection in the main panel, or the library for null. */
+    private void open(@Nullable TrackCollection collection) {
+        if (!Objects.equals(collection, view.collection())) {
+            view.open(collection);
             rebuildWidgets();
         }
+    }
+
+    private void openPlaylist(String playlistId) {
+        open(new TrackCollection.OfPlaylist(playlistId));
     }
 
     private void toggleUpNext() {
@@ -230,14 +236,24 @@ public final class PlayerScreen extends Screen {
             playlists.add(new PopupMenu.Entry(
                     Component.literal(playlist.name()), () -> addToPlaylist(playlist.id(), trackId)));
         }
-        openMenu(
-                List.of(
-                        entry("play_next", new LibraryIntent.PlayNext(trackId)),
-                        entry("add_to_queue", new LibraryIntent.AddToQueue(trackId)),
-                        PopupMenu.Entry.more(
-                                Component.translatable("spoticraft.player.menu.add_to_playlist"), playlists)),
-                mouseX,
-                mouseY);
+        LibraryState current = store.state();
+        boolean blocked = current.blocks(trackId);
+        List<PopupMenu.Entry> entries = new ArrayList<>();
+        // A track that never plays has no place in the queue.
+        if (!blocked) {
+            entries.add(entry("play_next", new LibraryIntent.PlayNext(trackId)));
+            entries.add(entry("add_to_queue", new LibraryIntent.AddToQueue(trackId)));
+        }
+        entries.add(
+                current.likes(trackId)
+                        ? entry("unlike", new LibraryIntent.Unlike(trackId))
+                        : entry("like", new LibraryIntent.Like(trackId)));
+        entries.add(PopupMenu.Entry.more(Component.translatable("spoticraft.player.menu.add_to_playlist"), playlists));
+        entries.add(
+                blocked
+                        ? entry("allow", new LibraryIntent.Allow(trackId))
+                        : entry("block", new LibraryIntent.Block(trackId)));
+        openMenu(entries, mouseX, mouseY);
     }
 
     private PopupMenu.Entry entry(String key, LibraryIntent intent) {
@@ -249,9 +265,16 @@ public final class PlayerScreen extends Screen {
         menu = new PopupMenu(font, entries, (int) mouseX, (int) mouseY, new Box(0, 0, width, height));
     }
 
-    /** Adds a track dropped on a playlist in the sidebar to it. A track dropped anywhere else stays where it was. */
+    /**
+     * Adds a track dropped on a playlist in the sidebar to it, and likes a track dropped on the liked tracks. A track
+     * dropped anywhere else stays where it was.
+     */
     private void dropTrack(String trackId, double mouseX, double mouseY) {
         Sidebar side = sidebar;
+        if (side != null && side.onLiked(mouseX, mouseY)) {
+            store.dispatch(new LibraryIntent.Like(trackId));
+            return;
+        }
         String playlistId = side == null ? null : side.playlistIdAt(mouseX, mouseY);
         if (playlistId != null) {
             addToPlaylist(playlistId, trackId);
@@ -296,7 +319,7 @@ public final class PlayerScreen extends Screen {
                         number -> Component.translatable("spoticraft.player.playlist.default_name", number)
                                 .getString()),
                 Playlist.NAME_LIMIT,
-                name -> store.dispatch(new LibraryIntent.CreatePlaylist(name, tracks, this::open))));
+                name -> store.dispatch(new LibraryIntent.CreatePlaylist(name, tracks, this::openPlaylist))));
     }
 
     /** Shows a dialog, which takes every click and key until the player answers it. */
@@ -376,7 +399,7 @@ public final class PlayerScreen extends Screen {
         field.setResponder(value -> {
             query = value;
             // The search looks through the library, so typing there brings the library back.
-            if (!value.isBlank() && view.playlistId() != null) {
+            if (!value.isBlank() && view.collection() != null) {
                 searching = true;
                 open(null);
             }
@@ -453,16 +476,14 @@ public final class PlayerScreen extends Screen {
     }
 
     private void drawHeading(GuiGraphicsExtractor graphics) {
-        String playlistId = view.playlistId();
-        Playlist playlist =
-                playlistId == null ? null : store.state().playlist(playlistId).orElse(null);
-        if (playlist != null) {
+        LibraryState current = store.state();
+        TrackCollection collection = view.collection();
+        if (collection != null && collection.exists(current)) {
+            int count = collection.tracks(current).size();
             drawTitle(
                     graphics,
-                    Component.literal(playlist.name()),
-                    Component.translatable(
-                            playlist.tracks().size() == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks",
-                            playlist.tracks().size()));
+                    collection.title(current),
+                    Component.translatable(count == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks", count));
             return;
         }
         List<AlbumGroup> albums = store.state().albums();
@@ -493,8 +514,18 @@ public final class PlayerScreen extends Screen {
         }
 
         @Override
+        public void openLiked() {
+            open(new TrackCollection.Liked());
+        }
+
+        @Override
+        public void openNeverPlay() {
+            open(new TrackCollection.NeverPlayed());
+        }
+
+        @Override
         public void openPlaylist(String playlistId) {
-            open(playlistId);
+            PlayerScreen.this.openPlaylist(playlistId);
         }
 
         @Override

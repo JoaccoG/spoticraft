@@ -2,7 +2,10 @@ package io.github.joaccog.spoticraft.common;
 
 import dagger.Binds;
 import dagger.Module;
+import io.github.joaccog.spoticraft.core.collections.Liked;
+import io.github.joaccog.spoticraft.core.collections.NeverPlayed;
 import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
+import io.github.joaccog.spoticraft.core.collections.TrackListStore;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
 import io.github.joaccog.spoticraft.core.playback.PlayModeStore;
 import io.github.joaccog.spoticraft.infra.insights.SqliteListeningHistory;
@@ -26,4 +29,12 @@ public interface StorageModule {
 
     @Binds
     PlaylistStore playlists(LibraryPlaylists playlists);
+
+    @Binds
+    @Liked
+    TrackListStore liked(LikedTracksFile file);
+
+    @Binds
+    @NeverPlayed
+    TrackListStore neverPlay(NeverPlayFile file);
 }

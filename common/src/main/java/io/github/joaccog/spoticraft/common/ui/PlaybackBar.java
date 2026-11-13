@@ -18,9 +18,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The playback bar along the bottom of the player: the playing track on the left, the controls and the progress in
- * the middle, and the queue and volume on the right. The main button plays and pauses, and the buttons around it shuffle, go back, skip
- * and repeat. The queue button shows and hides Up next. The volume and like buttons stay in place, disabled, until
- * those features land.
+ * the middle, and the queue and volume on the right. The main button plays and pauses, and the buttons around it
+ * shuffle, go back, skip and repeat. The heart likes the playing track. The queue button shows and hides Up next. The
+ * volume button stays in place, disabled, until that feature lands.
  */
 final class PlaybackBar {
     private static final int BUTTON = 14;
@@ -39,6 +39,7 @@ final class PlaybackBar {
     private final IconButton next;
     private final IconButton repeat;
     private final IconButton queue;
+    private final IconButton like;
     private final BooleanSupplier upNextOpen;
     private final List<AbstractWidget> widgets;
     private final int infoWidth;
@@ -82,7 +83,7 @@ final class PlaybackBar {
         }
         IconButton volume = IconButton.soon(BUTTON, Icon.VOLUME, label("volume"));
         this.queue = IconButton.plain(BUTTON, Icon.QUEUE, label("up_next.show"), toggleUpNext);
-        IconButton like = IconButton.soon(BUTTON, Icon.HEART, label("like"));
+        this.like = IconButton.plain(BUTTON, Icon.HEART, label("like"), this::pressLike);
         int middle = box.y() + (box.height() - BUTTON) / 2;
         volume.setPosition(box.right() - 8 - BUTTON, middle);
         queue.setPosition(volume.getX() - GAP - BUTTON, middle);
@@ -95,6 +96,18 @@ final class PlaybackBar {
         return widgets;
     }
 
+    /** Likes the track that plays, or takes its like back. */
+    private void pressLike() {
+        LibraryState current = state.get();
+        Track playingTrack = current.nowPlaying();
+        if (playingTrack != null) {
+            dispatch.accept(
+                    current.likes(playingTrack.id())
+                            ? new LibraryIntent.Unlike(playingTrack.id())
+                            : new LibraryIntent.Like(playingTrack.id()));
+        }
+    }
+
     /** Shows the buttons as the current state asks. Call it before the buttons draw. */
     void update() {
         LibraryState current = state.get();
@@ -105,6 +118,11 @@ final class PlaybackBar {
         queue.setToggled(showing);
         queue.show(Icon.QUEUE, label(showing ? "up_next.hide" : "up_next.show"));
         previous.active = holding;
+        Track playingTrack = current.nowPlaying();
+        boolean liked = playingTrack != null && current.likes(playingTrack.id());
+        like.active = holding;
+        like.setToggled(liked);
+        like.show(liked ? Icon.HEART_FILLED : Icon.HEART, label(liked ? "unlike" : "like"));
         next.active = holding || !current.upNext().queued().isEmpty();
         boolean shuffled = current.modes().shuffle();
         shuffle.setToggled(shuffled);
