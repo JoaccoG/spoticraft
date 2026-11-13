@@ -194,14 +194,7 @@ public final class PlayerScreen extends Screen {
         TrackList shown = tracks;
         if (shown == null) {
             shown = new TrackList(
-                    list,
-                    font,
-                    store::state,
-                    () -> query,
-                    (trackId, listed) -> store.dispatch(new LibraryIntent.PlayTrack(trackId, listed)),
-                    this::openTrackMenu,
-                    drag,
-                    this::dropTrack);
+                    list, font, store::state, () -> query, store::dispatch, this::openTrackMenu, drag, this::dropTrack);
             tracks = shown;
         } else {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());

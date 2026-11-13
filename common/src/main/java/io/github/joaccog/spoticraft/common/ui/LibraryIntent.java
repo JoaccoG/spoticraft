@@ -144,6 +144,11 @@ public sealed interface LibraryIntent {
      */
     record MovePlaylist(int from, int to, String playlistId) implements LibraryIntent {}
 
+    /** Likes a track, or takes its like back when the listener likes it already. */
+    static LibraryIntent toggleLike(LibraryState state, String trackId) {
+        return state.likes(trackId) ? new Unlike(trackId) : new Like(trackId);
+    }
+
     /** Like a track, first of the liked tracks. */
     record Like(String trackId) implements LibraryIntent {}
 

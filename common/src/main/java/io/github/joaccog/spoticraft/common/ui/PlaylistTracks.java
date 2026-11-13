@@ -192,6 +192,10 @@ final class PlaylistTracks extends AbstractWidget {
             dispatch.accept(new LibraryIntent.RemoveFromPlaylist(playlistId, row.place(), row.trackId()));
             return;
         }
+        if (row.available() && TrackColumns.heartBox(rowBox(row), REMOVE + 2).contains(event.x(), event.y())) {
+            dispatch.accept(LibraryIntent.toggleLike(state.get(), row.trackId()));
+            return;
+        }
         // Whether it plays or moves shows once the mouse lets go.
         held = row;
         pressY = event.y();
@@ -225,7 +229,7 @@ final class PlaylistTracks extends AbstractWidget {
             return;
         }
         if (!dragging) {
-            if (row.available() && !row.playing()) {
+            if (row.available() && !row.playing() && !state.get().blocks(row.trackId())) {
                 dispatch.accept(new LibraryIntent.PlayFrom(rows().playable(), row.playablePlace()));
             }
             return;

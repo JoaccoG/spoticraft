@@ -9,7 +9,7 @@ import io.github.joaccog.spoticraft.core.catalog.Track;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -36,7 +36,7 @@ final class TrackList extends AbstractWidget {
     private final Font font;
     private final Supplier<LibraryState> state;
     private final Supplier<String> query;
-    private final BiConsumer<String, List<String>> play;
+    private final Consumer<LibraryIntent> dispatch;
     private final TrackMenuOpener menu;
     private final TrackDrag drag;
     private final TrackDropper dropper;
@@ -58,7 +58,7 @@ final class TrackList extends AbstractWidget {
     private boolean stale = true;
 
     /**
-     * @param play what to do with the ID of a track the player clicks and the IDs of the tracks listed
+     * @param dispatch carries out what the player asks of a track, such as playing it
      * @param menu opens the menu of a track the player right-clicks
      */
     TrackList(
@@ -66,7 +66,7 @@ final class TrackList extends AbstractWidget {
             Font font,
             Supplier<LibraryState> state,
             Supplier<String> query,
-            BiConsumer<String, List<String>> play,
+            Consumer<LibraryIntent> dispatch,
             TrackMenuOpener menu,
             TrackDrag drag,
             TrackDropper dropper) {
@@ -74,7 +74,7 @@ final class TrackList extends AbstractWidget {
         this.font = font;
         this.state = state;
         this.query = query;
-        this.play = play;
+        this.dispatch = dispatch;
         this.menu = menu;
         this.drag = drag;
         this.dropper = dropper;
@@ -196,6 +196,10 @@ final class TrackList extends AbstractWidget {
                 stale = true;
             }
             case TrackRow track -> {
+                if (TrackColumns.heartBox(rowBox(track), 0).contains(event.x(), event.y())) {
+                    dispatch.accept(LibraryIntent.toggleLike(state.get(), track.trackId()));
+                    return;
+                }
                 // Whether it plays or goes to a playlist shows once the mouse lets go.
                 held = track;
                 pressX = event.x();
@@ -226,10 +230,16 @@ final class TrackList extends AbstractWidget {
         if (drag.trackId() != null) {
             drag.end();
             dropper.drop(track.trackId(), event.x(), event.y());
-        } else if (!track.playing()) {
+        } else if (!track.playing() && !state.get().blocks(track.trackId())) {
             rows();
-            play.accept(track.trackId(), listed);
+            dispatch.accept(new LibraryIntent.PlayTrack(track.trackId(), listed));
         }
+    }
+
+    /** Where a row shows on the screen. */
+    private Box rowBox(Row row) {
+        Box list = listBox();
+        return new Box(list.x(), list.y() + row.top() - (int) scroll, list.width() - SCROLLBAR - 2, row.height());
     }
 
     /** The row under a height on the screen, if any. */
