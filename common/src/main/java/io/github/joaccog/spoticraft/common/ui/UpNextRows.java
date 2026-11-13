@@ -13,8 +13,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Up next as rows: the track playing, then the tracks queued, then the list's tracks still to come, each part under a
- * heading and left out while it is empty. Tracks the library no longer has are left out too, and the others keep
- * their places, so a row still names the place the player knows the track by.
+ * heading and left out while it is empty. Tracks the library no longer has and tracks the listener never wants to hear
+ * are left out too, since they never play, and the others keep their places, so a row still names the place the
+ * player knows the track by.
  *
  * @param rows every row, top to bottom
  */
@@ -39,8 +40,8 @@ record UpNextRows(List<Row> rows) {
                     new TrackRow(height(rows), Part.NOW_PLAYING, 0, playing.id(), playing.title(), composers(playing)));
         }
         UpNext upNext = state.upNext();
-        addPart(rows, Part.QUEUED, upNext.queued(), 0, library);
-        addPart(rows, Part.LISTED, upNext.listed(), 1, library);
+        addPart(rows, Part.QUEUED, upNext.queued(), 0, library, state);
+        addPart(rows, Part.LISTED, upNext.listed(), 1, library, state);
         return new UpNextRows(rows);
     }
 
@@ -102,12 +103,17 @@ record UpNextRows(List<Row> rows) {
      * @param first the place of the part's first track
      */
     private static void addPart(
-            List<Row> rows, Part part, List<String> trackIds, int first, Map<String, Track> library) {
+            List<Row> rows,
+            Part part,
+            List<String> trackIds,
+            int first,
+            Map<String, Track> library,
+            LibraryState state) {
         List<Row> tracks = new ArrayList<>();
         int top = height(rows) + HEADING_HEIGHT;
         for (int i = 0; i < trackIds.size(); i++) {
             Track track = library.get(trackIds.get(i));
-            if (track != null) {
+            if (track != null && !state.blocks(track.id())) {
                 tracks.add(new TrackRow(top, part, first + i, track.id(), track.title(), composers(track)));
                 top += TRACK_HEIGHT;
             }

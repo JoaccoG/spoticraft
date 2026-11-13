@@ -59,6 +59,16 @@ class UpNextRowsTest {
     }
 
     @Test
+    void leavesOutTracksTheListenerNeverWantsToHear() {
+        LibraryState state = library.withNeverPlay(List.of(CAT.id()))
+                .withUpNext(new UpNext(List.of(CAT.id(), KEY.id()), List.of(CAT.id(), SWEDEN.id())));
+
+        assertThat(UpNextRows.of(state).rows())
+                .extracting(UpNextRowsTest::describe)
+                .containsExactly("QUEUED", "QUEUED 1 Key C418", "LISTED", "LISTED 2 Sweden C418");
+    }
+
+    @Test
     void stacksTheRowsByTheirHeights() {
         UpNextRows rows = UpNextRows.of(
                 library.withNowPlaying(SWEDEN, null).withUpNext(new UpNext(List.of(CAT.id()), List.of())));
