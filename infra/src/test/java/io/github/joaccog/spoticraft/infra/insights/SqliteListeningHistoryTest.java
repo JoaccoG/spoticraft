@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.infra.insights;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.joaccog.spoticraft.core.insights.Listen;
+import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -50,9 +51,27 @@ class SqliteListeningHistoryTest {
     }
 
     @Test
+    void listsEachRecentTrackOnceByItsLastListen() throws IOException {
+        try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
+            SqliteListeningHistory history = new SqliteListeningHistory(library);
+            history.record(SWEDEN);
+            history.record(CAT);
+            history.record(new Listen(
+                    SWEDEN.trackId(), NIGHT.plusSeconds(900), Duration.ofSeconds(3), Listen.Outcome.STOPPED));
+
+            assertThat(history.recentTracks(10))
+                    .containsExactly(
+                            new RecentTrack(SWEDEN.trackId(), NIGHT.plusSeconds(900)),
+                            new RecentTrack(CAT.trackId(), NIGHT.plusSeconds(300)));
+            assertThat(history.recentTracks(1)).hasSize(1);
+        }
+    }
+
+    @Test
     void startsEmpty() throws IOException {
         try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
             assertThat(new SqliteListeningHistory(library).recent(10)).isEmpty();
+            assertThat(new SqliteListeningHistory(library).recentTracks(10)).isEmpty();
         }
     }
 }
