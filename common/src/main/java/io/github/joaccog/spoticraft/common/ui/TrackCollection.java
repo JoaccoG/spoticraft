@@ -1,0 +1,72 @@
+package io.github.joaccog.spoticraft.common.ui;
+
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A list of tracks the listener keeps, as the main panel shows it, and what can be done with its tracks there. Each
+ * kind of collection says how its tracks are taken out and whether the listener can put them in another order.
+ */
+sealed interface TrackCollection {
+    /** The IDs of its tracks, in order, as the state has them. */
+    List<String> tracks(LibraryState state);
+
+    /** What the list says while the collection is empty. */
+    Component empty();
+
+    /** What the cross at the end of a hovered track says, or null when the collection shows no cross. */
+    @Nullable
+    Component removeLabel();
+
+    /**
+     * What the cross does to a track.
+     *
+     * @param place where the track shows, from 0
+     */
+    LibraryIntent remove(int place, String trackId);
+
+    /** Whether the listener can drag its tracks to another place, rather than it keeping an order of its own. */
+    boolean reorderable();
+
+    /**
+     * Moves a track to another place. Only a {@link #reorderable()} collection is asked.
+     *
+     * @param from where the track shows, from 0
+     * @param to where it goes, as a place in the list once it is out of the way
+     */
+    LibraryIntent move(int from, int to, String trackId);
+
+    /** One of the listener's playlists. */
+    record OfPlaylist(String playlistId) implements TrackCollection {
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.playlist(playlistId).map(playlist -> playlist.tracks()).orElse(List.of());
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.playlist.empty");
+        }
+
+        @Override
+        public Component removeLabel() {
+            return Component.translatable("spoticraft.player.playlist.remove");
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            return new LibraryIntent.RemoveFromPlaylist(playlistId, place, trackId);
+        }
+
+        @Override
+        public boolean reorderable() {
+            return true;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            return new LibraryIntent.MovePlaylistTrack(playlistId, from, to, trackId);
+        }
+    }
+}

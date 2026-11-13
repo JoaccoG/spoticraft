@@ -6,7 +6,6 @@ import io.github.joaccog.spoticraft.core.catalog.FallbackTitle;
 import io.github.joaccog.spoticraft.core.catalog.Tag;
 import io.github.joaccog.spoticraft.core.catalog.TagKind;
 import io.github.joaccog.spoticraft.core.catalog.Track;
-import io.github.joaccog.spoticraft.core.collections.Playlist;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,27 +15,30 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A playlist's tracks as rows of fixed height, in the playlist's order. A track the library no longer has keeps its
- * place, named from its ID, and shows as unavailable until it comes back.
+ * A collection's tracks as rows of fixed height, in the collection's order. A track the library no longer has keeps
+ * its place, named from its ID, and shows as unavailable until it comes back.
  *
  * @param rows every row, top to bottom
  */
-record PlaylistRows(List<Row> rows) {
+record CollectionRows(List<Row> rows) {
     static final int TRACK_HEIGHT = TrackRows.TRACK_HEIGHT;
 
-    PlaylistRows {
+    CollectionRows {
         rows = List.copyOf(rows);
     }
 
-    static PlaylistRows of(Playlist playlist, LibraryState state) {
+    /**
+     * @param trackIds the IDs of the collection's tracks, in order
+     */
+    static CollectionRows of(List<String> trackIds, LibraryState state) {
         Map<String, Track> library = state.albums().stream()
                 .map(AlbumGroup::tracks)
                 .flatMap(List::stream)
                 .collect(Collectors.toMap(Track::id, Function.identity(), (first, second) -> first));
         List<Row> rows = new ArrayList<>();
         int available = 0;
-        for (int place = 0; place < playlist.tracks().size(); place++) {
-            String trackId = playlist.tracks().get(place);
+        for (int place = 0; place < trackIds.size(); place++) {
+            String trackId = trackIds.get(place);
             Track track = library.get(trackId);
             if (track == null) {
                 rows.add(new Row(place, -1, trackId, FallbackTitle.of(trackId), "", List.of(), false));
@@ -54,7 +56,7 @@ record PlaylistRows(List<Row> rows) {
                             .toList(),
                     Objects.equals(state.playing(), trackId)));
         }
-        return new PlaylistRows(rows);
+        return new CollectionRows(rows);
     }
 
     /** The height of every row together. */
@@ -69,7 +71,7 @@ record PlaylistRows(List<Row> rows) {
         return offset < 0 || place >= rows.size() ? null : rows.get(place);
     }
 
-    /** The IDs of the tracks the library has, in the playlist's order: the list the playlist plays. */
+    /** The IDs of the tracks the library has, in the collection's order: the list the collection plays. */
     List<String> playable() {
         return rows.stream().filter(Row::available).map(Row::trackId).toList();
     }
@@ -100,15 +102,15 @@ record PlaylistRows(List<Row> rows) {
     /**
      * Where a dragged track lands.
      *
-     * @param to its place in the playlist once it moves, as {@link LibraryIntent.MovePlaylistTrack} takes it
+     * @param to its place in the collection once it moves
      * @param line how far from the top of the list the line between the rows where it lands is
      */
     record Drop(int to, int line) {}
 
     /**
-     * A track of the playlist.
+     * A track of the collection.
      *
-     * @param place where it is in the playlist, from 0
+     * @param place where it is in the collection, from 0
      * @param playablePlace where it is in {@link #playable()}, or -1 when the library does not have it
      * @param moods the IDs of its mood tags
      * @param playing whether it is the track that plays

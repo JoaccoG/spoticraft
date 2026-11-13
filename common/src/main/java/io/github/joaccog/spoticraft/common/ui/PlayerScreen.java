@@ -42,8 +42,8 @@ public final class PlayerScreen extends Screen {
     private @Nullable Dialog dialog;
     /** Kept across rebuilds, so the list keeps its scroll and folded albums. */
     private @Nullable TrackList tracks;
-    /** The open playlist's tracks, kept across rebuilds while it stays open, so the list keeps its scroll. */
-    private @Nullable PlaylistTracks playlistTracks;
+    /** The open collection's tracks, kept across rebuilds while it stays open, so the list keeps its scroll. */
+    private @Nullable CollectionTracks collectionTracks;
     /** Whether the search field takes the keys once the screen is built again. */
     private boolean searching;
 
@@ -88,18 +88,19 @@ public final class PlayerScreen extends Screen {
             playlistId = null;
         }
         if (playlistId != null) {
-            PlaylistTracks open = playlistTracks;
-            if (open == null || !open.playlistId().equals(playlistId)) {
-                open = new PlaylistTracks(
+            TrackCollection collection = new TrackCollection.OfPlaylist(playlistId);
+            CollectionTracks open = collectionTracks;
+            if (open == null || !open.collection().equals(collection)) {
+                open = new CollectionTracks(
                         list,
                         font,
                         store::state,
-                        playlistId,
+                        collection,
                         store::dispatch,
                         this::openTrackMenu,
                         drag,
                         this::dropTrack);
-                playlistTracks = open;
+                collectionTracks = open;
             } else {
                 open.setRectangle(list.width(), list.height(), list.x(), list.y());
             }
@@ -121,8 +122,9 @@ public final class PlayerScreen extends Screen {
                 Component.translatable("spoticraft.player.playlist.play"),
                 () -> store.state()
                         .playlist(playlistId)
-                        .ifPresent(playlist -> store.dispatch(new LibraryIntent.PlayAll(
-                                PlaylistRows.of(playlist, store.state()).playable()))));
+                        .ifPresent(playlist -> store.dispatch(
+                                new LibraryIntent.PlayAll(CollectionRows.of(playlist.tracks(), store.state())
+                                        .playable()))));
         int y = heading.y() + (heading.height() - ACTION) / 2;
         play.setPosition(heading.right() - ACTION, y);
         addRenderableWidget(play);
