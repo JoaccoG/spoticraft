@@ -107,6 +107,7 @@ public final class PlayerScreen extends Screen {
             switch (collection) {
                 case TrackCollection.OfPlaylist playlist -> addPlaylistActions(playlist.playlistId());
                 case TrackCollection.Liked liked -> addPlayButton(liked);
+                case TrackCollection.NeverPlayed neverPlayed -> {}
             }
         } else {
             addRenderableWidget(trackList(list));
@@ -515,6 +516,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openLiked() {
             open(new TrackCollection.Liked());
+        }
+
+        @Override
+        public void openNeverPlay() {
+            open(new TrackCollection.NeverPlayed());
         }
 
         @Override

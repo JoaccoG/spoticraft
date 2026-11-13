@@ -71,6 +71,7 @@ final class Sidebar extends AbstractWidget {
         lines.add(Line.item("spoticraft.player.library", null, Target.LIBRARY));
         lines.add(Line.item("spoticraft.player.liked", null, Target.LIKED));
         lines.add(Line.item("spoticraft.player.recent", null, Target.SOON));
+        lines.add(Line.item("spoticraft.player.never_play", null, Target.NEVER_PLAY));
         if (mixes) {
             lines.add(Line.header("spoticraft.player.mixes"));
             for (String mix : List.of("building", "exploring", "nether", "night")) {
@@ -136,7 +137,7 @@ final class Sidebar extends AbstractWidget {
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
             case SORT -> {}
-            case LIBRARY, LIKED -> {
+            case LIBRARY, LIKED, NEVER_PLAY -> {
                 if (shows(line.target())) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
@@ -295,6 +296,7 @@ final class Sidebar extends AbstractWidget {
                 switch (line.line().target()) {
                     case LIBRARY -> actions.openLibrary();
                     case LIKED -> actions.openLiked();
+                    case NEVER_PLAY -> actions.openNeverPlay();
                     case NEW_PLAYLIST -> actions.newPlaylist();
                     case SOON, SORT -> {}
                 }
@@ -346,6 +348,7 @@ final class Sidebar extends AbstractWidget {
         return switch (target) {
             case LIBRARY -> open == null;
             case LIKED -> open instanceof TrackCollection.Liked;
+            case NEVER_PLAY -> open instanceof TrackCollection.NeverPlayed;
             case NEW_PLAYLIST, SORT, SOON -> false;
         };
     }
@@ -404,6 +407,8 @@ final class Sidebar extends AbstractWidget {
 
         void openLiked();
 
+        void openNeverPlay();
+
         void openPlaylist(String playlistId);
 
         /** Asks the player for a new playlist. */
@@ -429,6 +434,7 @@ final class Sidebar extends AbstractWidget {
     private enum Target {
         LIBRARY,
         LIKED,
+        NEVER_PLAY,
         NEW_PLAYLIST,
         /** How the playlists are sorted. */
         SORT,

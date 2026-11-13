@@ -5,6 +5,8 @@
   "spoticraft.player.liked": "Liked tracks",
   "spoticraft.player.liked.empty": "Tracks you like show up here. Like one with its heart.",
   "spoticraft.player.recent": "Recently played",
+  "spoticraft.player.never_play": "Never play",
+  "spoticraft.player.never_play.empty": "Tracks you never want to hear show up here.",
   "spoticraft.player.mixes": "SPOTICRAFT MIXES",
   "spoticraft.player.mix.building": "Building",
   "spoticraft.player.mix.exploring": "Exploring",

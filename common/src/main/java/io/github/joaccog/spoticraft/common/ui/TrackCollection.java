@@ -130,4 +130,47 @@ sealed interface TrackCollection {
             return new LibraryIntent.MoveLiked(from, to, trackId);
         }
     }
+
+    /** The tracks the listener never wants to hear, the latest first. Their cross lets them play again. */
+    record NeverPlayed() implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return true;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            return Component.translatable("spoticraft.player.never_play");
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.neverPlay();
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.never_play.empty");
+        }
+
+        @Override
+        public Component removeLabel() {
+            return Component.translatable("spoticraft.player.menu.allow");
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            return new LibraryIntent.Allow(trackId);
+        }
+
+        @Override
+        public boolean reorderable() {
+            return false;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            throw new UnsupportedOperationException("The never-play list keeps the latest first");
+        }
+    }
 }
