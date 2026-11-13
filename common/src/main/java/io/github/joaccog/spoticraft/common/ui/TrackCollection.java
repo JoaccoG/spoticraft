@@ -86,4 +86,48 @@ sealed interface TrackCollection {
             return new LibraryIntent.MovePlaylistTrack(playlistId, from, to, trackId);
         }
     }
+
+    /** The tracks the listener likes, in the order they set. */
+    record Liked() implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return true;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            return Component.translatable("spoticraft.player.liked");
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.liked();
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.liked.empty");
+        }
+
+        /** A liked track's heart takes its like back, so it needs no cross. */
+        @Override
+        public @Nullable Component removeLabel() {
+            return null;
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            return new LibraryIntent.Unlike(trackId);
+        }
+
+        @Override
+        public boolean reorderable() {
+            return true;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            return new LibraryIntent.MoveLiked(from, to, trackId);
+        }
+    }
 }

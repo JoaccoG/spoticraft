@@ -104,8 +104,9 @@ public final class PlayerScreen extends Screen {
                 open.setRectangle(list.width(), list.height(), list.x(), list.y());
             }
             addRenderableWidget(open);
-            if (collection instanceof TrackCollection.OfPlaylist playlist) {
-                addPlaylistActions(playlist.playlistId());
+            switch (collection) {
+                case TrackCollection.OfPlaylist playlist -> addPlaylistActions(playlist.playlistId());
+                case TrackCollection.Liked liked -> addPlayButton(liked);
             }
         } else {
             addRenderableWidget(trackList(list));
@@ -117,18 +118,8 @@ public final class PlayerScreen extends Screen {
 
     /** The buttons at the right of a playlist's title. */
     private void addPlaylistActions(String playlistId) {
-        IconButton play = IconButton.primary(
-                ACTION,
-                Icon.PLAY,
-                Component.translatable("spoticraft.player.playlist.play"),
-                () -> store.state()
-                        .playlist(playlistId)
-                        .ifPresent(playlist -> store.dispatch(
-                                new LibraryIntent.PlayAll(CollectionRows.of(playlist.tracks(), store.state())
-                                        .playable()))));
-        int y = heading.y() + (heading.height() - ACTION) / 2;
-        play.setPosition(heading.right() - ACTION, y);
-        addRenderableWidget(play);
+        IconButton play = addPlayButton(new TrackCollection.OfPlaylist(playlistId));
+        int y = play.getY();
         IconButton rename = IconButton.plain(
                 ACTION,
                 Icon.PENCIL,
@@ -143,6 +134,20 @@ public final class PlayerScreen extends Screen {
                 () -> deletePlaylist(playlistId));
         delete.setPosition(rename.getX() - 2 - ACTION, y);
         addRenderableWidget(delete);
+    }
+
+    /** The button at the right of a collection's title that plays it from the start, or from anywhere shuffling. */
+    private IconButton addPlayButton(TrackCollection collection) {
+        IconButton play = IconButton.primary(
+                ACTION,
+                Icon.PLAY,
+                Component.translatable("spoticraft.player.collection.play"),
+                () -> store.dispatch(
+                        new LibraryIntent.PlayAll(CollectionRows.of(collection.tracks(store.state()), store.state())
+                                .playable())));
+        play.setPosition(heading.right() - ACTION, heading.y() + (heading.height() - ACTION) / 2);
+        addRenderableWidget(play);
+        return play;
     }
 
     /** What can be done with a playlist the player right-clicked in the sidebar. */
@@ -259,9 +264,16 @@ public final class PlayerScreen extends Screen {
         menu = new PopupMenu(font, entries, (int) mouseX, (int) mouseY, new Box(0, 0, width, height));
     }
 
-    /** Adds a track dropped on a playlist in the sidebar to it. A track dropped anywhere else stays where it was. */
+    /**
+     * Adds a track dropped on a playlist in the sidebar to it, and likes a track dropped on the liked tracks. A track
+     * dropped anywhere else stays where it was.
+     */
     private void dropTrack(String trackId, double mouseX, double mouseY) {
         Sidebar side = sidebar;
+        if (side != null && side.onLiked(mouseX, mouseY)) {
+            store.dispatch(new LibraryIntent.Like(trackId));
+            return;
+        }
         String playlistId = side == null ? null : side.playlistIdAt(mouseX, mouseY);
         if (playlistId != null) {
             addToPlaylist(playlistId, trackId);
@@ -498,6 +510,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openLibrary() {
             open(null);
+        }
+
+        @Override
+        public void openLiked() {
+            open(new TrackCollection.Liked());
         }
 
         @Override

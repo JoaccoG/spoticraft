@@ -69,7 +69,7 @@ final class Sidebar extends AbstractWidget {
     private static List<Line> lines(boolean mixes) {
         List<Line> lines = new ArrayList<>();
         lines.add(Line.item("spoticraft.player.library", null, Target.LIBRARY));
-        lines.add(Line.item("spoticraft.player.liked", null, Target.SOON));
+        lines.add(Line.item("spoticraft.player.liked", null, Target.LIKED));
         lines.add(Line.item("spoticraft.player.recent", null, Target.SOON));
         if (mixes) {
             lines.add(Line.header("spoticraft.player.mixes"));
@@ -136,11 +136,14 @@ final class Sidebar extends AbstractWidget {
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
             case SORT -> {}
-            case LIBRARY -> {
-                if (view.collection() == null) {
+            case LIBRARY, LIKED -> {
+                if (shows(line.target())) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);
+                }
+                if (hovered && line.target() == Target.LIKED && drag.trackId() != null) {
+                    graphics.outline(row.x(), row.y(), row.width(), row.height(), Theme.ACCENT);
                 }
             }
             case NEW_PLAYLIST -> {
@@ -291,6 +294,7 @@ final class Sidebar extends AbstractWidget {
             if (line.line().kind() == Kind.ITEM && rowBox(line.y()).contains(event.x(), event.y())) {
                 switch (line.line().target()) {
                     case LIBRARY -> actions.openLibrary();
+                    case LIKED -> actions.openLiked();
                     case NEW_PLAYLIST -> actions.newPlaylist();
                     case SOON, SORT -> {}
                 }
@@ -334,6 +338,23 @@ final class Sidebar extends AbstractWidget {
         if (to >= 0) {
             actions.movePlaylist(playlist.place(), to, playlist.playlistId());
         }
+    }
+
+    /** Whether the main panel shows the page a line leads to. */
+    private boolean shows(Target target) {
+        TrackCollection open = view.collection();
+        return switch (target) {
+            case LIBRARY -> open == null;
+            case LIKED -> open instanceof TrackCollection.Liked;
+            case NEW_PLAYLIST, SORT, SOON -> false;
+        };
+    }
+
+    /** Whether a point of the screen is on the liked tracks' line, to drop a track there and like it. */
+    boolean onLiked(double x, double y) {
+        return placed().lines().stream()
+                .anyMatch(line ->
+                        line.line().target() == Target.LIKED && rowBox(line.y()).contains(x, y));
     }
 
     /** The ID of the playlist under a point of the screen, if any. */
@@ -381,6 +402,8 @@ final class Sidebar extends AbstractWidget {
     interface Actions {
         void openLibrary();
 
+        void openLiked();
+
         void openPlaylist(String playlistId);
 
         /** Asks the player for a new playlist. */
@@ -405,6 +428,7 @@ final class Sidebar extends AbstractWidget {
     /** What a line leads to. */
     private enum Target {
         LIBRARY,
+        LIKED,
         NEW_PLAYLIST,
         /** How the playlists are sorted. */
         SORT,
