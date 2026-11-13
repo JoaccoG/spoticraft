@@ -17,6 +17,8 @@ import net.minecraft.network.chat.Component;
 record TrackColumns(int number, int title, int composer, int moods) {
     /** The height of the header row. */
     static final int HEADER = 14;
+    /** The size of a row's heart. */
+    static final int HEART = 12;
 
     /** The columns of a list as wide as the box. */
     static TrackColumns of(Box list) {
@@ -41,12 +43,38 @@ record TrackColumns(int number, int title, int composer, int moods) {
         graphics.horizontalLine(box.x(), box.right() - 1, box.y() + HEADER - 2, Theme.DIVIDER);
     }
 
-    /** Draws a track's row: the playing track stands out, and a hovered one shows that a click plays it. */
-    void drawTrack(GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered) {
+    /**
+     * Draws a track's row: the playing track stands out, and a hovered one shows that a click plays it. A liked track
+     * shows a full heart at the end of the row, and a hovered one an empty heart that likes it. A blocked track is
+     * drawn faint and never shows that it plays.
+     *
+     * @param heartInset how far from the row's right edge the heart ends, to leave room for another button
+     */
+    void drawTrack(GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered, int heartInset) {
         if (!track.available()) {
             drawUnavailable(graphics, font, box, track);
             return;
         }
+        Box heart = heartBox(box, heartInset);
+        if (track.blocked()) {
+            drawBlocked(graphics, font, box, track, hovered);
+        } else {
+            drawPlayable(graphics, font, box, track, hovered, heart.x() - 4);
+        }
+        if (track.liked()) {
+            Icon.HEART_FILLED.drawCentered(graphics, heart.x(), heart.y(), HEART, HEART, Theme.ACCENT);
+        } else if (hovered) {
+            Icon.HEART.drawCentered(graphics, heart.x(), heart.y(), HEART, HEART, Theme.TEXT_MUTED);
+        }
+    }
+
+    /** Where a row's heart is, ending some way from the row's right edge. */
+    static Box heartBox(Box row, int inset) {
+        return new Box(row.right() - inset - HEART - 2, row.y() + (row.height() - HEART) / 2, HEART, HEART);
+    }
+
+    private void drawPlayable(
+            GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered, int chipsEnd) {
         if (track.playing()) {
             graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.NOW_FILL);
             graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.NOW_BORDER);
@@ -73,11 +101,29 @@ record TrackColumns(int number, int title, int composer, int moods) {
                 false);
         int chipX = moods;
         for (String mood : track.moods()) {
-            if (chipX + font.width(mood) + 6 > box.right()) {
+            if (chipX + font.width(mood) + 6 > chipsEnd) {
                 break;
             }
             chipX += Paint.chip(graphics, font, mood, chipX, box.y() + 1, Theme.mood(mood)) + 3;
         }
+    }
+
+    /** Draws, faint and marked, a track the listener never wants to hear. */
+    private void drawBlocked(GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered) {
+        if (hovered) {
+            graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.HOVER);
+        }
+        int textY = box.y() + (box.height() - font.lineHeight) / 2 + 1;
+        Icon.BLOCK.drawCentered(graphics, number, box.y(), 16, box.height(), Theme.TEXT_FAINT);
+        graphics.text(
+                font, Paint.fit(font, track.title(), composer - title - 6), title, textY, Theme.TEXT_FAINT, false);
+        graphics.text(
+                font,
+                Paint.fit(font, track.composers(), moods - composer - 6),
+                composer,
+                textY,
+                Theme.TEXT_FAINT,
+                false);
     }
 
     /** Draws, faint, a track the library no longer has, which a click cannot play. */
@@ -104,8 +150,18 @@ record TrackColumns(int number, int title, int composer, int moods) {
      * @param moods the IDs of its mood tags
      * @param playing whether it is the track that plays
      * @param available whether the library has the track, so it can play
+     * @param liked whether the listener likes it
+     * @param blocked whether the listener never wants to hear it
      */
-    record Cells(String label, String title, String composers, List<String> moods, boolean playing, boolean available) {
+    record Cells(
+            String label,
+            String title,
+            String composers,
+            List<String> moods,
+            boolean playing,
+            boolean available,
+            boolean liked,
+            boolean blocked) {
         Cells {
             moods = List.copyOf(moods);
         }

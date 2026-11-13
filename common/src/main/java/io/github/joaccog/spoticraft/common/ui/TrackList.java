@@ -86,6 +86,7 @@ final class TrackList extends AbstractWidget {
         Box list = listBox();
         scroll = Math.clamp(scroll, 0, Math.max(0, current.height() - list.height()));
         TrackColumns columns = TrackColumns.of(list);
+        LibraryState shown = state.get();
         columns.drawHeader(graphics, font, new Box(getX(), getY(), width, height));
         graphics.enableScissor(list.x(), list.y(), list.right(), list.bottom());
         int offset = (int) scroll;
@@ -106,8 +107,11 @@ final class TrackList extends AbstractWidget {
                                     track.composers(),
                                     track.moods(),
                                     track.playing(),
-                                    true),
-                            hovered);
+                                    true,
+                                    shown.likes(track.trackId()),
+                                    shown.blocks(track.trackId())),
+                            hovered,
+                            0);
             }
         }
         graphics.disableScissor();

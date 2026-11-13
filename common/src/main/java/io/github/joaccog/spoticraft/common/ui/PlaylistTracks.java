@@ -102,7 +102,7 @@ final class PlaylistTracks extends AbstractWidget {
                 continue;
             }
             boolean hovered = held == null && list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
-            columns.drawTrack(graphics, font, box, cells(row), hovered && row.available());
+            columns.drawTrack(graphics, font, box, cells(row), hovered && row.available(), REMOVE + 2);
             if (hovered) {
                 drawRemove(graphics, box, mouseX, mouseY);
             }
@@ -122,7 +122,7 @@ final class PlaylistTracks extends AbstractWidget {
             Box box = new Box(list.x(), (int) holdY - height / 2, list.width() - SCROLLBAR - 2, height);
             graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.MENU);
             graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.NOW_BORDER);
-            columns.drawTrack(graphics, font, box, cells(dragged), false);
+            columns.drawTrack(graphics, font, box, cells(dragged), false, REMOVE + 2);
         }
     }
 
@@ -138,14 +138,17 @@ final class PlaylistTracks extends AbstractWidget {
         Icon.CLOSE.drawCentered(graphics, remove.x(), remove.y(), REMOVE, REMOVE, Theme.TEXT_MUTED);
     }
 
-    private static TrackColumns.Cells cells(Row row) {
+    private TrackColumns.Cells cells(Row row) {
+        LibraryState current = state.get();
         return new TrackColumns.Cells(
                 String.valueOf(row.place() + 1),
                 row.title(),
                 row.composers(),
                 row.moods(),
                 row.playing(),
-                row.available());
+                row.available(),
+                current.likes(row.trackId()),
+                current.blocks(row.trackId()));
     }
 
     private void drawScrollbar(GuiGraphicsExtractor graphics, Box list, int contentHeight) {
