@@ -8,17 +8,23 @@ import org.jspecify.annotations.Nullable;
  */
 final class PlayerView {
     private boolean upNextOpen;
-    private @Nullable String playlistId;
+    private @Nullable TrackCollection collection;
 
-    /** The ID of the playlist the main panel shows, or null while it shows the library. */
+    /** The collection the main panel shows, or null while it shows the library. */
     @Nullable
-    String playlistId() {
-        return playlistId;
+    TrackCollection collection() {
+        return collection;
     }
 
-    /** Shows a playlist in the main panel, or the library for null. */
-    void open(@Nullable String playlistId) {
-        this.playlistId = playlistId;
+    /** The ID of the playlist the main panel shows, or null while it shows something else. */
+    @Nullable
+    String playlistId() {
+        return collection instanceof TrackCollection.OfPlaylist playlist ? playlist.playlistId() : null;
+    }
+
+    /** Shows a collection in the main panel, or the library for null. */
+    void open(@Nullable TrackCollection collection) {
+        this.collection = collection;
     }
 
     /** Whether Up next shows beside the track list. */

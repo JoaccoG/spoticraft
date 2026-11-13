@@ -137,7 +137,7 @@ final class Sidebar extends AbstractWidget {
         switch (line.target()) {
             case SORT -> {}
             case LIBRARY -> {
-                if (view.playlistId() == null) {
+                if (view.collection() == null) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);

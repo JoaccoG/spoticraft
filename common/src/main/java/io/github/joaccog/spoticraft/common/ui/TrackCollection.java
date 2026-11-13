@@ -9,6 +9,12 @@ import org.jspecify.annotations.Nullable;
  * kind of collection says how its tracks are taken out and whether the listener can put them in another order.
  */
 sealed interface TrackCollection {
+    /** Whether the state still has it: a deleted playlist is gone. */
+    boolean exists(LibraryState state);
+
+    /** Its name, as the main panel's title. */
+    Component title(LibraryState state);
+
     /** The IDs of its tracks, in order, as the state has them. */
     List<String> tracks(LibraryState state);
 
@@ -39,6 +45,17 @@ sealed interface TrackCollection {
 
     /** One of the listener's playlists. */
     record OfPlaylist(String playlistId) implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return state.playlist(playlistId).isPresent();
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            return Component.literal(
+                    state.playlist(playlistId).map(playlist -> playlist.name()).orElse(""));
+        }
+
         @Override
         public List<String> tracks(LibraryState state) {
             return state.playlist(playlistId).map(playlist -> playlist.tracks()).orElse(List.of());

@@ -82,13 +82,12 @@ public final class PlayerScreen extends Screen {
                 layout.bar(), font, store::state, store::dispatch, view::upNextOpen, this::toggleUpNext);
         playback.widgets().forEach(this::addRenderableWidget);
         bar = playback;
-        String playlistId = view.playlistId();
-        if (playlistId != null && store.state().playlist(playlistId).isEmpty()) {
+        TrackCollection collection = view.collection();
+        if (collection != null && !collection.exists(store.state())) {
             view.open(null);
-            playlistId = null;
+            collection = null;
         }
-        if (playlistId != null) {
-            TrackCollection collection = new TrackCollection.OfPlaylist(playlistId);
+        if (collection != null) {
             CollectionTracks open = collectionTracks;
             if (open == null || !open.collection().equals(collection)) {
                 open = new CollectionTracks(
@@ -105,7 +104,9 @@ public final class PlayerScreen extends Screen {
                 open.setRectangle(list.width(), list.height(), list.x(), list.y());
             }
             addRenderableWidget(open);
-            addPlaylistActions(playlistId);
+            if (collection instanceof TrackCollection.OfPlaylist playlist) {
+                addPlaylistActions(playlist.playlistId());
+            }
         } else {
             addRenderableWidget(trackList(list));
         }
@@ -204,12 +205,16 @@ public final class PlayerScreen extends Screen {
         return shown;
     }
 
-    /** Shows a playlist in the main panel, or the library for null. */
-    private void open(@Nullable String playlistId) {
-        if (!Objects.equals(playlistId, view.playlistId())) {
-            view.open(playlistId);
+    /** Shows a collection in the main panel, or the library for null. */
+    private void open(@Nullable TrackCollection collection) {
+        if (!Objects.equals(collection, view.collection())) {
+            view.open(collection);
             rebuildWidgets();
         }
+    }
+
+    private void openPlaylist(String playlistId) {
+        open(new TrackCollection.OfPlaylist(playlistId));
     }
 
     private void toggleUpNext() {
@@ -301,7 +306,7 @@ public final class PlayerScreen extends Screen {
                         number -> Component.translatable("spoticraft.player.playlist.default_name", number)
                                 .getString()),
                 Playlist.NAME_LIMIT,
-                name -> store.dispatch(new LibraryIntent.CreatePlaylist(name, tracks, this::open))));
+                name -> store.dispatch(new LibraryIntent.CreatePlaylist(name, tracks, this::openPlaylist))));
     }
 
     /** Shows a dialog, which takes every click and key until the player answers it. */
@@ -381,7 +386,7 @@ public final class PlayerScreen extends Screen {
         field.setResponder(value -> {
             query = value;
             // The search looks through the library, so typing there brings the library back.
-            if (!value.isBlank() && view.playlistId() != null) {
+            if (!value.isBlank() && view.collection() != null) {
                 searching = true;
                 open(null);
             }
@@ -458,16 +463,14 @@ public final class PlayerScreen extends Screen {
     }
 
     private void drawHeading(GuiGraphicsExtractor graphics) {
-        String playlistId = view.playlistId();
-        Playlist playlist =
-                playlistId == null ? null : store.state().playlist(playlistId).orElse(null);
-        if (playlist != null) {
+        LibraryState current = store.state();
+        TrackCollection collection = view.collection();
+        if (collection != null && collection.exists(current)) {
+            int count = collection.tracks(current).size();
             drawTitle(
                     graphics,
-                    Component.literal(playlist.name()),
-                    Component.translatable(
-                            playlist.tracks().size() == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks",
-                            playlist.tracks().size()));
+                    collection.title(current),
+                    Component.translatable(count == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks", count));
             return;
         }
         List<AlbumGroup> albums = store.state().albums();
@@ -499,7 +502,7 @@ public final class PlayerScreen extends Screen {
 
         @Override
         public void openPlaylist(String playlistId) {
-            open(playlistId);
+            PlayerScreen.this.openPlaylist(playlistId);
         }
 
         @Override
