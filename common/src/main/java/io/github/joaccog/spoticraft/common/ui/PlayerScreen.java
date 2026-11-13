@@ -230,14 +230,24 @@ public final class PlayerScreen extends Screen {
             playlists.add(new PopupMenu.Entry(
                     Component.literal(playlist.name()), () -> addToPlaylist(playlist.id(), trackId)));
         }
-        openMenu(
-                List.of(
-                        entry("play_next", new LibraryIntent.PlayNext(trackId)),
-                        entry("add_to_queue", new LibraryIntent.AddToQueue(trackId)),
-                        PopupMenu.Entry.more(
-                                Component.translatable("spoticraft.player.menu.add_to_playlist"), playlists)),
-                mouseX,
-                mouseY);
+        LibraryState current = store.state();
+        boolean blocked = current.blocks(trackId);
+        List<PopupMenu.Entry> entries = new ArrayList<>();
+        // A track that never plays has no place in the queue.
+        if (!blocked) {
+            entries.add(entry("play_next", new LibraryIntent.PlayNext(trackId)));
+            entries.add(entry("add_to_queue", new LibraryIntent.AddToQueue(trackId)));
+        }
+        entries.add(
+                current.likes(trackId)
+                        ? entry("unlike", new LibraryIntent.Unlike(trackId))
+                        : entry("like", new LibraryIntent.Like(trackId)));
+        entries.add(PopupMenu.Entry.more(Component.translatable("spoticraft.player.menu.add_to_playlist"), playlists));
+        entries.add(
+                blocked
+                        ? entry("allow", new LibraryIntent.Allow(trackId))
+                        : entry("block", new LibraryIntent.Block(trackId)));
+        openMenu(entries, mouseX, mouseY);
     }
 
     private PopupMenu.Entry entry(String key, LibraryIntent intent) {
