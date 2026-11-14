@@ -8,6 +8,7 @@ import io.github.joaccog.spoticraft.core.collections.Likes;
 import io.github.joaccog.spoticraft.core.collections.NeverPlay;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
+import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -39,6 +40,7 @@ public final class Spoticraft {
     private final EventBus events;
     private final LibraryDatabase library;
     private final HistoryRecorder history;
+    private final RecentlyPlayed recentlyPlayed;
     private final PlayerQueue queue;
     private final Playlists playlists;
     private final Likes likes;
@@ -53,6 +55,7 @@ public final class Spoticraft {
             EventBus events,
             LibraryDatabase library,
             HistoryRecorder history,
+            RecentlyPlayed recentlyPlayed,
             PlayerQueue queue,
             Playlists playlists,
             Likes likes,
@@ -64,6 +67,7 @@ public final class Spoticraft {
         this.events = events;
         this.library = library;
         this.history = history;
+        this.recentlyPlayed = recentlyPlayed;
         this.queue = queue;
         this.playlists = playlists;
         this.likes = likes;
@@ -86,6 +90,11 @@ public final class Spoticraft {
         events.subscribe(TransportEvent.class, Spoticraft::log);
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
+        try {
+            recentlyPlayed.start();
+        } catch (IOException e) {
+            LOGGER.warn("Could not read the tracks played lately, so the list starts empty: {}", e.getMessage());
+        }
         // The queue asks the never-play list what may play, so the list is back before the queue starts.
         neverPlay.start();
         queue.start();
