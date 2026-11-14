@@ -60,7 +60,7 @@ public final class SqliteListeningHistory implements ListeningHistory {
         });
     }
 
-    /** The tracks listened to lately, each once, the one that last started first. */
+    @Override
     public List<RecentTrack> recentTracks(int limit) throws IOException {
         return library.get().transaction(connection -> {
             List<RecentTrack> tracks = new ArrayList<>();

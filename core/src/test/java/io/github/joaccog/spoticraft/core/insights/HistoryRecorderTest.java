@@ -138,6 +138,11 @@ class HistoryRecorderTest {
         public List<Listen> recent(int limit) {
             return listens.reversed().stream().limit(limit).toList();
         }
+
+        @Override
+        public List<RecentTrack> recentTracks(int limit) {
+            return List.of();
+        }
     }
 
     private static final class FakeClock implements InstantSource {

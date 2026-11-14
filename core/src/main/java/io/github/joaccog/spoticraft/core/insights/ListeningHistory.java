@@ -9,4 +9,7 @@ public interface ListeningHistory {
 
     /** The latest listens, the most recent first. */
     List<Listen> recent(int limit) throws IOException;
+
+    /** The tracks listened to lately, each once, the one that last started first. */
+    List<RecentTrack> recentTracks(int limit) throws IOException;
 }
