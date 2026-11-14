@@ -56,18 +56,18 @@ record TrackColumns(int number, int title, int composer, int moods) {
     /**
      * Draws a track's row: the playing track stands out, and a hovered one shows that a click plays it. A liked track
      * shows a full heart at the end of the row, and a hovered one an empty heart that likes it. A blocked track is
-     * drawn faint and never shows that it plays.
+     * drawn faint and never shows that it plays. A track that cannot play still says when it played, faint.
      *
      * @param heartInset how far from the row's right edge the heart ends, to leave room for another button
      */
     void drawTrack(GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered, int heartInset) {
+        Box heart = heartBox(box, heartInset);
         if (!track.available()) {
-            drawUnavailable(graphics, font, box, track);
+            drawUnavailable(graphics, font, box, track, heart.x() - 4);
             return;
         }
-        Box heart = heartBox(box, heartInset);
         if (track.blocked()) {
-            drawBlocked(graphics, font, box, track, hovered);
+            drawBlocked(graphics, font, box, track, hovered, heart.x() - 4);
         } else {
             drawPlayable(graphics, font, box, track, hovered, heart.x() - 4);
         }
@@ -109,10 +109,8 @@ record TrackColumns(int number, int title, int composer, int moods) {
                 textY,
                 Theme.TEXT_MUTED,
                 false);
-        Component played = track.played();
-        if (played != null) {
-            graphics.text(
-                    font, Paint.fit(font, played.getString(), chipsEnd - moods), moods, textY, Theme.TEXT_MUTED, false);
+        if (track.played() != null) {
+            drawPlayed(graphics, font, track, textY, chipsEnd, Theme.TEXT_MUTED);
             return;
         }
         int chipX = moods;
@@ -125,7 +123,8 @@ record TrackColumns(int number, int title, int composer, int moods) {
     }
 
     /** Draws, faint and marked, a track the listener never wants to hear. */
-    private void drawBlocked(GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered) {
+    private void drawBlocked(
+            GuiGraphicsExtractor graphics, Font font, Box box, Cells track, boolean hovered, int playedEnd) {
         if (hovered) {
             graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.HOVER);
         }
@@ -140,10 +139,11 @@ record TrackColumns(int number, int title, int composer, int moods) {
                 textY,
                 Theme.TEXT_FAINT,
                 false);
+        drawPlayed(graphics, font, track, textY, playedEnd, Theme.TEXT_FAINT);
     }
 
     /** Draws, faint, a track the library no longer has, which a click cannot play. */
-    private void drawUnavailable(GuiGraphicsExtractor graphics, Font font, Box box, Cells track) {
+    private void drawUnavailable(GuiGraphicsExtractor graphics, Font font, Box box, Cells track, int playedEnd) {
         int textY = box.y() + (box.height() - font.lineHeight) / 2 + 1;
         String label = track.label();
         graphics.text(font, label, number + 8 - font.width(label) / 2, textY, Theme.TEXT_FAINT, false);
@@ -157,6 +157,15 @@ record TrackColumns(int number, int title, int composer, int moods) {
                 textY,
                 Theme.TEXT_FAINT,
                 false);
+        drawPlayed(graphics, font, track, textY, playedEnd, Theme.TEXT_FAINT);
+    }
+
+    /** Says, in the mood column, when the track last played, if the list shows it. */
+    private void drawPlayed(GuiGraphicsExtractor graphics, Font font, Cells track, int textY, int end, int color) {
+        Component played = track.played();
+        if (played != null) {
+            graphics.text(font, Paint.fit(font, played.getString(), end - moods), moods, textY, color, false);
+        }
     }
 
     /**
