@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.common.ui.CollectionRows.Row;
+import java.time.Instant;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -79,7 +80,12 @@ final class CollectionTracks extends AbstractWidget {
         Box list = listBox();
         scroll = Math.clamp(scroll, 0, Math.max(0, current.height() - list.height()));
         TrackColumns columns = TrackColumns.of(list);
-        columns.drawHeader(graphics, font, new Box(getX(), getY(), width, height));
+        Box header = new Box(getX(), getY(), width, height);
+        if (collection.showsPlayed()) {
+            columns.drawHeader(graphics, font, header, Component.translatable("spoticraft.player.column.played"));
+        } else {
+            columns.drawHeader(graphics, font, header);
+        }
         if (current.rows().isEmpty()) {
             graphics.centeredText(
                     font, collection.empty(), list.x() + list.width() / 2, list.y() + 20, Theme.TEXT_MUTED);
@@ -150,7 +156,19 @@ final class CollectionTracks extends AbstractWidget {
                 row.playing(),
                 row.available(),
                 current.likes(row.trackId()),
-                current.blocks(row.trackId()));
+                current.blocks(row.trackId()),
+                played(current, row));
+    }
+
+    /** When the row's track last played, for a collection that shows it: "playing now" for the one that plays. */
+    private @Nullable Component played(LibraryState current, Row row) {
+        Instant at = collection.playedAt(current, row.place());
+        if (at == null) {
+            return null;
+        }
+        return row.playing()
+                ? Component.translatable("spoticraft.player.played.playing")
+                : PlayedAgo.of(at, Instant.now());
     }
 
     private void drawScrollbar(GuiGraphicsExtractor graphics, Box list, int contentHeight) {

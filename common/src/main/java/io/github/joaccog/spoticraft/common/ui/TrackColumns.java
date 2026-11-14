@@ -4,6 +4,7 @@ import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The columns of a list of tracks: number, title, composer and mood. Every list of tracks draws its header and its
@@ -28,6 +29,15 @@ record TrackColumns(int number, int title, int composer, int moods) {
 
     /** Draws the header row at the top of the box, with a line under it. */
     void drawHeader(GuiGraphicsExtractor graphics, Font font, Box box) {
+        drawHeader(graphics, font, box, Component.translatable("spoticraft.player.column.mood"));
+    }
+
+    /**
+     * Draws the header row at the top of the box, with a line under it.
+     *
+     * @param last the name of the last column, which shows the moods in most lists
+     */
+    void drawHeader(GuiGraphicsExtractor graphics, Font font, Box box, Component last) {
         int y = box.y() + 3;
         graphics.text(font, "#", number + 4, y, Theme.TEXT_FAINT, false);
         graphics.text(
@@ -39,7 +49,7 @@ record TrackColumns(int number, int title, int composer, int moods) {
                 y,
                 Theme.TEXT_FAINT,
                 false);
-        graphics.text(font, Component.translatable("spoticraft.player.column.mood"), moods, y, Theme.TEXT_FAINT, false);
+        graphics.text(font, last, moods, y, Theme.TEXT_FAINT, false);
         graphics.horizontalLine(box.x(), box.right() - 1, box.y() + HEADER - 2, Theme.DIVIDER);
     }
 
@@ -99,6 +109,12 @@ record TrackColumns(int number, int title, int composer, int moods) {
                 textY,
                 Theme.TEXT_MUTED,
                 false);
+        Component played = track.played();
+        if (played != null) {
+            graphics.text(
+                    font, Paint.fit(font, played.getString(), chipsEnd - moods), moods, textY, Theme.TEXT_MUTED, false);
+            return;
+        }
         int chipX = moods;
         for (String mood : track.moods()) {
             if (chipX + font.width(mood) + 6 > chipsEnd) {
@@ -152,6 +168,7 @@ record TrackColumns(int number, int title, int composer, int moods) {
      * @param available whether the library has the track, so it can play
      * @param liked whether the listener likes it
      * @param blocked whether the listener never wants to hear it
+     * @param played when it last played, said in place of its moods, or null to show its moods
      */
     record Cells(
             String label,
@@ -161,7 +178,8 @@ record TrackColumns(int number, int title, int composer, int moods) {
             boolean playing,
             boolean available,
             boolean liked,
-            boolean blocked) {
+            boolean blocked,
+            @Nullable Component played) {
         Cells {
             moods = List.copyOf(moods);
         }
