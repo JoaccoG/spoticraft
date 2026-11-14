@@ -18,6 +18,10 @@ import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.TrackListStore;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
+import io.github.joaccog.spoticraft.core.insights.Listen;
+import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
+import io.github.joaccog.spoticraft.core.insights.RecentTrack;
+import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioFormat;
 import io.github.joaccog.spoticraft.core.playback.AudioOutput;
@@ -35,6 +39,7 @@ import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import io.github.joaccog.spoticraft.core.playback.TrackFilter;
 import io.github.joaccog.spoticraft.core.playback.UpNext;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
 import java.time.InstantSource;
@@ -61,7 +66,10 @@ class LibraryStoreTest {
     private final Playlists playlists = new Playlists(new SavedPlaylists(), events, InstantSource.system());
     private final Likes likes = new Likes(new SavedTracks(), events);
     private final NeverPlay neverPlay = new NeverPlay(new SavedTracks(), events);
-    private final LibraryStore store = new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, events);
+    private final RecentlyPlayed recentlyPlayed =
+            new RecentlyPlayed(new EmptyHistory(), events, InstantSource.system());
+    private final LibraryStore store =
+            new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, events);
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -200,7 +208,8 @@ class LibraryStoreTest {
         saved.save(new PlayModes(true, Repeat.ALL));
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved, TrackFilter.ALL);
         queue.start();
-        LibraryStore store = new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, events);
+        LibraryStore store =
+                new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, events);
 
         store.start();
 
@@ -240,6 +249,17 @@ class LibraryStoreTest {
         assertThat(store.state().liked()).containsExactly(SWEDEN);
         assertThat(store.state().blocks(CAT)).isTrue();
         assertThat(store.state().blocks(SWEDEN)).isFalse();
+    }
+
+    @Test
+    void followsTheTracksPlayedLately() throws IOException {
+        catalog.refresh(Dataset.empty(), Placements.none());
+        recentlyPlayed.start();
+        store.start();
+
+        store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN)));
+
+        assertThat(store.state().recent()).extracting(RecentTrack::trackId).containsExactly(SWEDEN);
     }
 
     @Test
@@ -405,6 +425,21 @@ class LibraryStoreTest {
         @Override
         public List<SourceTrack> tracks() {
             return ids.stream().map(SourceTrack::new).toList();
+        }
+    }
+
+    private static final class EmptyHistory implements ListeningHistory {
+        @Override
+        public void record(Listen listen) {}
+
+        @Override
+        public List<Listen> recent(int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<RecentTrack> recentTracks(int limit) {
+            return List.of();
         }
     }
 

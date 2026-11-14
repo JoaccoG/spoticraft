@@ -12,6 +12,8 @@ import io.github.joaccog.spoticraft.core.collections.NeverPlayChanged;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.PlaylistsChanged;
+import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
+import io.github.joaccog.spoticraft.core.insights.RecentlyPlayedChanged;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -40,6 +42,7 @@ public final class LibraryStore {
     private final Playlists playlists;
     private final Likes likes;
     private final NeverPlay neverPlay;
+    private final RecentlyPlayed recentlyPlayed;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
@@ -51,6 +54,7 @@ public final class LibraryStore {
             Playlists playlists,
             Likes likes,
             NeverPlay neverPlay,
+            RecentlyPlayed recentlyPlayed,
             EventBus events) {
         this.catalog = catalog;
         this.player = player;
@@ -58,17 +62,22 @@ public final class LibraryStore {
         this.playlists = playlists;
         this.likes = likes;
         this.neverPlay = neverPlay;
+        this.recentlyPlayed = recentlyPlayed;
         this.events = events;
     }
 
-    /** Starts following the catalog, the player, its queue and the listener's collections. Call it once. */
+    /**
+     * Starts following the catalog, the player, its queue, the listener's collections and what they played lately. Call
+     * it once.
+     */
     public void start() {
         state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))
                 .withModes(queue.modes())
                 .withUpNext(queue.upNext())
                 .withPlaylists(playlists.shown(), playlists.sort())
                 .withLiked(likes.liked())
-                .withNeverPlay(neverPlay.blocked()));
+                .withNeverPlay(neverPlay.blocked())
+                .withRecent(recentlyPlayed.tracks()));
         events.subscribe(
                 CatalogUpdated.class,
                 updated -> state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))));
@@ -85,6 +94,9 @@ public final class LibraryStore {
         events.subscribe(PlaylistsChanged.class, changed -> followPlaylists());
         events.subscribe(LikesChanged.class, changed -> followLikes());
         events.subscribe(NeverPlayChanged.class, changed -> followNeverPlay());
+        events.subscribe(
+                RecentlyPlayedChanged.class,
+                changed -> state.updateAndGet(current -> current.withRecent(recentlyPlayed.tracks())));
     }
 
     /** The current snapshot. */
