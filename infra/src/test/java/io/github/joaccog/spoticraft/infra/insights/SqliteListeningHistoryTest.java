@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.joaccog.spoticraft.core.insights.Listen;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
+import io.github.joaccog.spoticraft.core.insights.TrackListening;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -64,6 +65,24 @@ class SqliteListeningHistoryTest {
                             new RecentTrack(SWEDEN.trackId(), NIGHT.plusSeconds(900)),
                             new RecentTrack(CAT.trackId(), NIGHT.plusSeconds(300)));
             assertThat(history.recentTracks(1)).hasSize(1);
+        }
+    }
+
+    @Test
+    void addsUpEachTracksListeningFromAMomentOn() throws IOException {
+        try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
+            SqliteListeningHistory history = new SqliteListeningHistory(library);
+            history.record(SWEDEN);
+            history.record(CAT);
+            history.record(
+                    new Listen(CAT.trackId(), NIGHT.plusSeconds(900), Duration.ofSeconds(30), Listen.Outcome.STOPPED));
+
+            assertThat(history.listeningSince(NIGHT))
+                    .containsExactly(
+                            new TrackListening(SWEDEN.trackId(), Duration.ofMillis(215_123), 1),
+                            new TrackListening(CAT.trackId(), Duration.ofSeconds(42), 2));
+            assertThat(history.listeningSince(NIGHT.plusSeconds(600)))
+                    .containsExactly(new TrackListening(CAT.trackId(), Duration.ofSeconds(30), 1));
         }
     }
 
