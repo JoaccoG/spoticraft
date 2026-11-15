@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import io.github.joaccog.spoticraft.core.insights.StatsPeriod;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Consumer;
@@ -168,4 +169,7 @@ public sealed interface LibraryIntent {
 
     /** Let a track play again. */
     record Allow(String trackId) implements LibraryIntent {}
+
+    /** Show the listening statistics of a period. */
+    record ShowStats(StatsPeriod period) implements LibraryIntent {}
 }

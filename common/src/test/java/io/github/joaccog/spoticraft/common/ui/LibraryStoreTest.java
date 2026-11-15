@@ -20,8 +20,10 @@ import io.github.joaccog.spoticraft.core.collections.TrackListStore;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.insights.Listen;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
+import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
+import io.github.joaccog.spoticraft.core.insights.StatsPeriod;
 import io.github.joaccog.spoticraft.core.insights.TrackListening;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioFormat;
@@ -70,8 +72,10 @@ class LibraryStoreTest {
     private final NeverPlay neverPlay = new NeverPlay(new SavedTracks(), events);
     private final RecentlyPlayed recentlyPlayed =
             new RecentlyPlayed(new EmptyHistory(), events, InstantSource.system());
+    private final ListeningStatistics statistics =
+            new ListeningStatistics(new EmptyHistory(), catalog, events, InstantSource.system());
     private final LibraryStore store =
-            new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, events);
+            new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -210,8 +214,8 @@ class LibraryStoreTest {
         saved.save(new PlayModes(true, Repeat.ALL));
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved, TrackFilter.ALL);
         queue.start();
-        LibraryStore store =
-                new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, events);
+        LibraryStore store = new LibraryStore(
+                catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
 
         store.start();
 
@@ -262,6 +266,17 @@ class LibraryStoreTest {
         store.dispatch(new LibraryIntent.PlayTrack(SWEDEN, List.of(SWEDEN)));
 
         assertThat(store.state().recent()).extracting(RecentTrack::trackId).containsExactly(SWEDEN);
+    }
+
+    @Test
+    void showsTheStatisticsOfThePeriodAskedFor() {
+        statistics.start();
+        store.start();
+
+        store.dispatch(new LibraryIntent.ShowStats(StatsPeriod.ALL_TIME));
+
+        assertThat(store.state().statsPeriod()).isEqualTo(StatsPeriod.ALL_TIME);
+        assertThat(store.state().stats().period()).isEqualTo(StatsPeriod.ALL_TIME);
     }
 
     @Test

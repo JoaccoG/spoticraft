@@ -4,7 +4,9 @@ import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import io.github.joaccog.spoticraft.core.insights.ListeningStats;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
+import io.github.joaccog.spoticraft.core.insights.StatsPeriod;
 import io.github.joaccog.spoticraft.core.playback.PlayModes;
 import io.github.joaccog.spoticraft.core.playback.PlaybackProgress;
 import io.github.joaccog.spoticraft.core.playback.UpNext;
@@ -26,6 +28,8 @@ import org.jspecify.annotations.Nullable;
  * @param liked the IDs of the liked tracks, in the listener's order
  * @param neverPlay the IDs of the tracks the listener never wants to hear, the latest first
  * @param recent the tracks played lately, each once, the latest first
+ * @param statsPeriod the period the listener asked statistics for
+ * @param stats the statistics worked out last, which may still be of an earlier period
  */
 public record LibraryState(
         List<AlbumGroup> albums,
@@ -37,7 +41,9 @@ public record LibraryState(
         PlaylistSort playlistSort,
         List<String> liked,
         List<String> neverPlay,
-        List<RecentTrack> recent) {
+        List<RecentTrack> recent,
+        StatsPeriod statsPeriod,
+        ListeningStats stats) {
     public static final LibraryState EMPTY = new LibraryState(
             List.of(),
             null,
@@ -48,7 +54,9 @@ public record LibraryState(
             PlaylistSort.RECENT,
             List.of(),
             List.of(),
-            List.of());
+            List.of(),
+            StatsPeriod.WEEK,
+            ListeningStats.empty(StatsPeriod.WEEK));
 
     public LibraryState {
         albums = List.copyOf(albums);
@@ -85,46 +93,177 @@ public record LibraryState(
 
     LibraryState withAlbums(List<AlbumGroup> albums) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withNowPlaying(@Nullable Track nowPlaying, @Nullable PlaybackProgress progress) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withProgress(@Nullable PlaybackProgress progress) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withModes(PlayModes modes) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withUpNext(UpNext upNext) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withPlaylists(List<Playlist> playlists, PlaylistSort playlistSort) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withLiked(List<String> liked) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withNeverPlay(List<String> neverPlay) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 
     LibraryState withRecent(List<RecentTrack> recent) {
         return new LibraryState(
-                albums, nowPlaying, progress, modes, upNext, playlists, playlistSort, liked, neverPlay, recent);
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
+    }
+
+    LibraryState withStatsPeriod(StatsPeriod statsPeriod) {
+        return new LibraryState(
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
+    }
+
+    LibraryState withStats(ListeningStats stats) {
+        return new LibraryState(
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats);
     }
 }
