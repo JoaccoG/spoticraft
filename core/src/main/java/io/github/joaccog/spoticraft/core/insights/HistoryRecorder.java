@@ -20,8 +20,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Turns what the player plays into the listening history. It follows the player's events on the bus, so recording
- * never slows playback down. The time a track spends paused is not listened time. A listen that cannot be saved
- * reaches the bus's failure handler.
+ * never slows playback down. The time a track spends paused is not listened time. Each saved listen is announced with
+ * {@link ListenRecorded}. A listen that cannot be saved reaches the bus's failure handler.
  */
 @Singleton
 public final class HistoryRecorder {
@@ -92,11 +92,13 @@ public final class HistoryRecorder {
             return;
         }
         playing = null;
+        Listen listen = listenOf(started, outcome);
         try {
-            history.record(listenOf(started, outcome));
+            history.record(listen);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not save the listen of " + trackId, e);
         }
+        events.publish(new ListenRecorded(listen));
     }
 
     private Listen listenOf(Started started, Listen.Outcome outcome) {

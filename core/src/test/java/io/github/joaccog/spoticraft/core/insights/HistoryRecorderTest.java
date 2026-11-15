@@ -37,6 +37,20 @@ class HistoryRecorderTest {
     }
 
     @Test
+    void announcesEachListenItSaves() {
+        List<ListenRecorded> told = new ArrayList<>();
+        events.subscribe(ListenRecorded.class, Runnable::run, told::add);
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        clock.advance(Duration.ofSeconds(215));
+
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.FINISHED));
+
+        assertThat(told)
+                .containsExactly(new ListenRecorded(
+                        new Listen(SWEDEN, START, Duration.ofSeconds(215), Listen.Outcome.FINISHED)));
+    }
+
+    @Test
     void recordsATrackThatPlaysToItsEnd() {
         publish(new PlaybackStarted(SWEDEN, "Sweden"));
         clock.advance(Duration.ofSeconds(215));
