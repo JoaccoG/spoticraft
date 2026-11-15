@@ -166,6 +166,11 @@ class HistoryRecorderTest {
         public List<RecentTrack> recentTracks(int limit) {
             return List.of();
         }
+
+        @Override
+        public List<TrackListening> listeningSince(Instant since) {
+            return List.of();
+        }
     }
 
     private static final class FakeClock implements InstantSource {

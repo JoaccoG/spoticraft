@@ -22,6 +22,7 @@ import io.github.joaccog.spoticraft.core.insights.Listen;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
+import io.github.joaccog.spoticraft.core.insights.TrackListening;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioFormat;
 import io.github.joaccog.spoticraft.core.playback.AudioOutput;
@@ -42,6 +43,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
@@ -439,6 +441,11 @@ class LibraryStoreTest {
 
         @Override
         public List<RecentTrack> recentTracks(int limit) {
+            return List.of();
+        }
+
+        @Override
+        public List<TrackListening> listeningSince(Instant since) {
             return List.of();
         }
     }

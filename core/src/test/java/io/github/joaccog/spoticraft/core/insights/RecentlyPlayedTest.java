@@ -92,5 +92,10 @@ class RecentlyPlayedTest {
             }
             return saved.stream().limit(limit).toList();
         }
+
+        @Override
+        public List<TrackListening> listeningSince(Instant since) {
+            return List.of();
+        }
     }
 }
