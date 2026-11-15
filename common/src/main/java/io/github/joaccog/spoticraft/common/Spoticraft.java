@@ -111,8 +111,16 @@ public final class Spoticraft {
         output.tick();
     }
 
-    /** Closes the library when the game exits, which folds its write-ahead log into the file. */
+    /**
+     * Saves the listen of the track still playing and closes the library when the game exits, which folds its
+     * write-ahead log into the file.
+     */
     private void close() {
+        try {
+            history.stop();
+        } catch (IOException e) {
+            LOGGER.warn("Could not save the listen of the track still playing: {}", e.getMessage());
+        }
         try {
             library.close();
         } catch (IOException e) {
