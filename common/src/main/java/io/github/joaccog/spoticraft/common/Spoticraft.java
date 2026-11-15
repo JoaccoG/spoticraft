@@ -8,6 +8,7 @@ import io.github.joaccog.spoticraft.core.collections.Likes;
 import io.github.joaccog.spoticraft.core.collections.NeverPlay;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
+import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
@@ -41,6 +42,7 @@ public final class Spoticraft {
     private final LibraryDatabase library;
     private final HistoryRecorder history;
     private final RecentlyPlayed recentlyPlayed;
+    private final ListeningStatistics statistics;
     private final PlayerQueue queue;
     private final Playlists playlists;
     private final Likes likes;
@@ -56,6 +58,7 @@ public final class Spoticraft {
             LibraryDatabase library,
             HistoryRecorder history,
             RecentlyPlayed recentlyPlayed,
+            ListeningStatistics statistics,
             PlayerQueue queue,
             Playlists playlists,
             Likes likes,
@@ -68,6 +71,7 @@ public final class Spoticraft {
         this.library = library;
         this.history = history;
         this.recentlyPlayed = recentlyPlayed;
+        this.statistics = statistics;
         this.queue = queue;
         this.playlists = playlists;
         this.likes = likes;
@@ -90,6 +94,7 @@ public final class Spoticraft {
         events.subscribe(TransportEvent.class, Spoticraft::log);
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
+        statistics.start();
         try {
             recentlyPlayed.start();
         } catch (IOException e) {
