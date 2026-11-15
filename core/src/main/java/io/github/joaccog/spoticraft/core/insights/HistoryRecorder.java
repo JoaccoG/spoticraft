@@ -44,6 +44,20 @@ public final class HistoryRecorder {
         events.subscribe(TransportEvent.class, this::onTransport);
     }
 
+    /**
+     * Saves the listen of the track still playing, as stopped, so a game that closes mid-track keeps it. Call it once
+     * the player is done, before the history closes.
+     *
+     * @throws IOException when the listen cannot be saved
+     */
+    public synchronized void stop() throws IOException {
+        Started started = playing;
+        if (started != null) {
+            playing = null;
+            history.record(listenOf(started, Listen.Outcome.STOPPED));
+        }
+    }
+
     private synchronized void on(PlaybackEvent event) {
         switch (event) {
             case PlaybackStarted started ->
@@ -78,12 +92,15 @@ public final class HistoryRecorder {
             return;
         }
         playing = null;
-        Duration playedFor = started.playedFor(clock.instant());
         try {
-            history.record(new Listen(trackId, started.at(), playedFor, outcome));
+            history.record(listenOf(started, outcome));
         } catch (IOException e) {
             throw new UncheckedIOException("Could not save the listen of " + trackId, e);
         }
+    }
+
+    private Listen listenOf(Started started, Listen.Outcome outcome) {
+        return new Listen(started.trackId(), started.at(), started.playedFor(clock.instant()), outcome);
     }
 
     /**
