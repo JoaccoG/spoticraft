@@ -1,5 +1,7 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import io.github.joaccog.spoticraft.core.insights.RecentTrack;
+import java.time.Instant;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
@@ -31,6 +33,20 @@ sealed interface TrackCollection {
      * @param place where the track shows, from 0
      */
     LibraryIntent remove(int place, String trackId);
+
+    /** Whether its last column shows when each track played, in place of the moods. */
+    default boolean showsPlayed() {
+        return false;
+    }
+
+    /**
+     * When the track at a place last played, for a collection that {@link #showsPlayed()}, or null.
+     *
+     * @param place where the track shows, from 0
+     */
+    default @Nullable Instant playedAt(LibraryState state, int place) {
+        return null;
+    }
 
     /** Whether the listener can drag its tracks to another place, rather than it keeping an order of its own. */
     boolean reorderable();
@@ -171,6 +187,59 @@ sealed interface TrackCollection {
         @Override
         public LibraryIntent move(int from, int to, String trackId) {
             throw new UnsupportedOperationException("The never-play list keeps the latest first");
+        }
+    }
+
+    /** The tracks played lately, each once, the latest first, with when each played. */
+    record Recent() implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return true;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            return Component.translatable("spoticraft.player.recent");
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.recent().stream().map(RecentTrack::trackId).toList();
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.recent.empty");
+        }
+
+        @Override
+        public @Nullable Component removeLabel() {
+            return null;
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            throw new UnsupportedOperationException("The tracks played lately stay in the history");
+        }
+
+        @Override
+        public boolean showsPlayed() {
+            return true;
+        }
+
+        @Override
+        public Instant playedAt(LibraryState state, int place) {
+            return state.recent().get(place).lastPlayed();
+        }
+
+        @Override
+        public boolean reorderable() {
+            return false;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            throw new UnsupportedOperationException("The tracks played lately keep the latest first");
         }
     }
 }

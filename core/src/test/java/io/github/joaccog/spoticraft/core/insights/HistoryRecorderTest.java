@@ -29,10 +29,11 @@ class HistoryRecorderTest {
             new ExecutorEventBus(Runnable::run, (event, failure) -> failures.add(failure));
     private final FakeHistory history = new FakeHistory();
     private final FakeClock clock = new FakeClock();
+    private final HistoryRecorder recorder = new HistoryRecorder(events, history, clock);
 
     @BeforeEach
     void start() {
-        new HistoryRecorder(events, history, clock).start();
+        recorder.start();
     }
 
     @Test
@@ -107,6 +108,28 @@ class HistoryRecorderTest {
     }
 
     @Test
+    void savesTheTrackStillPlayingWhenItStops() throws IOException {
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        clock.advance(Duration.ofSeconds(30));
+
+        recorder.stop();
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.STOPPED));
+
+        assertThat(history.listens)
+                .containsExactly(new Listen(SWEDEN, START, Duration.ofSeconds(30), Listen.Outcome.STOPPED));
+    }
+
+    @Test
+    void savesNothingWhenItStopsWithNothingPlaying() throws IOException {
+        publish(new PlaybackStarted(SWEDEN, "Sweden"));
+        publish(new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.FINISHED));
+
+        recorder.stop();
+
+        assertThat(history.listens).hasSize(1);
+    }
+
+    @Test
     void reportsAListenItCannotSave() {
         history.broken = true;
 
@@ -137,6 +160,11 @@ class HistoryRecorderTest {
         @Override
         public List<Listen> recent(int limit) {
             return listens.reversed().stream().limit(limit).toList();
+        }
+
+        @Override
+        public List<RecentTrack> recentTracks(int limit) {
+            return List.of();
         }
     }
 

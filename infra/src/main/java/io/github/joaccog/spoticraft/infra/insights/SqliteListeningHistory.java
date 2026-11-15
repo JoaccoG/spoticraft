@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.infra.insights;
 
 import io.github.joaccog.spoticraft.core.insights.Listen;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
+import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import jakarta.inject.Inject;
 import java.io.IOException;
@@ -56,6 +57,24 @@ public final class SqliteListeningHistory implements ListeningHistory {
                 }
             }
             return listens;
+        });
+    }
+
+    @Override
+    public List<RecentTrack> recentTracks(int limit) throws IOException {
+        return library.get().transaction(connection -> {
+            List<RecentTrack> tracks = new ArrayList<>();
+            try (PreparedStatement select =
+                    connection.prepareStatement("SELECT track_id, MAX(started_at) AS last_played"
+                            + " FROM listens GROUP BY track_id ORDER BY last_played DESC, track_id LIMIT ?")) {
+                select.setInt(1, limit);
+                try (ResultSet rows = select.executeQuery()) {
+                    while (rows.next()) {
+                        tracks.add(new RecentTrack(rows.getString(1), Instant.ofEpochMilli(rows.getLong(2))));
+                    }
+                }
+            }
+            return tracks;
         });
     }
 }
