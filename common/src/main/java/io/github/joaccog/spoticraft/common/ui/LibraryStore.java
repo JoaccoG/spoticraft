@@ -12,8 +12,10 @@ import io.github.joaccog.spoticraft.core.collections.NeverPlayChanged;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.PlaylistsChanged;
+import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayedChanged;
+import io.github.joaccog.spoticraft.core.insights.StatsChanged;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -43,6 +45,7 @@ public final class LibraryStore {
     private final Likes likes;
     private final NeverPlay neverPlay;
     private final RecentlyPlayed recentlyPlayed;
+    private final ListeningStatistics statistics;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
@@ -55,6 +58,7 @@ public final class LibraryStore {
             Likes likes,
             NeverPlay neverPlay,
             RecentlyPlayed recentlyPlayed,
+            ListeningStatistics statistics,
             EventBus events) {
         this.catalog = catalog;
         this.player = player;
@@ -63,6 +67,7 @@ public final class LibraryStore {
         this.likes = likes;
         this.neverPlay = neverPlay;
         this.recentlyPlayed = recentlyPlayed;
+        this.statistics = statistics;
         this.events = events;
     }
 
@@ -97,6 +102,8 @@ public final class LibraryStore {
         events.subscribe(
                 RecentlyPlayedChanged.class,
                 changed -> state.updateAndGet(current -> current.withRecent(recentlyPlayed.tracks())));
+        events.subscribe(
+                StatsChanged.class, changed -> state.updateAndGet(current -> current.withStats(changed.stats())));
     }
 
     /** The current snapshot. */
@@ -161,6 +168,10 @@ public final class LibraryStore {
                 followLikes();
             }
             case LibraryIntent.Block block -> block(block.trackId());
+            case LibraryIntent.ShowStats show -> {
+                state.updateAndGet(current -> current.withStatsPeriod(show.period()));
+                statistics.request(show.period());
+            }
             case LibraryIntent.Allow allow -> {
                 neverPlay.allow(allow.trackId());
                 followNeverPlay();

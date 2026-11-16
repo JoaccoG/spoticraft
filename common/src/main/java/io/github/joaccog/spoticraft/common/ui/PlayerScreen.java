@@ -110,6 +110,8 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.NeverPlayed neverPlayed -> {}
                 case TrackCollection.Recent recent -> {}
             }
+        } else if (view.stats()) {
+            addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
         } else {
             addRenderableWidget(trackList(list));
         }
@@ -214,8 +216,17 @@ public final class PlayerScreen extends Screen {
 
     /** Shows a collection in the main panel, or the library for null. */
     private void open(@Nullable TrackCollection collection) {
-        if (!Objects.equals(collection, view.collection())) {
+        if (!Objects.equals(collection, view.collection()) || view.stats()) {
             view.open(collection);
+            rebuildWidgets();
+        }
+    }
+
+    /** Shows the listening statistics, worked out anew for the period picked last. */
+    private void openStats() {
+        store.dispatch(new LibraryIntent.ShowStats(store.state().statsPeriod()));
+        if (!view.stats()) {
+            view.openStats();
             rebuildWidgets();
         }
     }
@@ -400,7 +411,7 @@ public final class PlayerScreen extends Screen {
         field.setResponder(value -> {
             query = value;
             // The search looks through the library, so typing there brings the library back.
-            if (!value.isBlank() && view.collection() != null) {
+            if (!value.isBlank() && !view.library()) {
                 searching = true;
                 open(null);
             }
@@ -487,6 +498,13 @@ public final class PlayerScreen extends Screen {
                     Component.translatable(count == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks", count));
             return;
         }
+        if (view.stats()) {
+            drawTitle(
+                    graphics,
+                    Component.translatable("spoticraft.player.stats"),
+                    Component.translatable("spoticraft.player.stats.subtitle"));
+            return;
+        }
         List<AlbumGroup> albums = store.state().albums();
         int tracks = albums.stream().mapToInt(group -> group.tracks().size()).sum();
         long releases = albums.stream().filter(group -> group.album() != null).count();
@@ -522,6 +540,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openRecent() {
             open(new TrackCollection.Recent());
+        }
+
+        @Override
+        public void openStats() {
+            PlayerScreen.this.openStats();
         }
 
         @Override

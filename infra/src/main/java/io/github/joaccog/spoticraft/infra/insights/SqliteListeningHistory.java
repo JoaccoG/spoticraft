@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.infra.insights;
 import io.github.joaccog.spoticraft.core.insights.Listen;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
+import io.github.joaccog.spoticraft.core.insights.TrackListening;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import jakarta.inject.Inject;
 import java.io.IOException;
@@ -71,6 +72,25 @@ public final class SqliteListeningHistory implements ListeningHistory {
                 try (ResultSet rows = select.executeQuery()) {
                     while (rows.next()) {
                         tracks.add(new RecentTrack(rows.getString(1), Instant.ofEpochMilli(rows.getLong(2))));
+                    }
+                }
+            }
+            return tracks;
+        });
+    }
+
+    @Override
+    public List<TrackListening> listeningSince(Instant since) throws IOException {
+        return library.get().transaction(connection -> {
+            List<TrackListening> tracks = new ArrayList<>();
+            try (PreparedStatement select =
+                    connection.prepareStatement("SELECT track_id, SUM(played_ms) AS listened, COUNT(*) FROM listens"
+                            + " WHERE started_at >= ? GROUP BY track_id ORDER BY listened DESC, track_id")) {
+                select.setLong(1, since.toEpochMilli());
+                try (ResultSet rows = select.executeQuery()) {
+                    while (rows.next()) {
+                        tracks.add(new TrackListening(
+                                rows.getString(1), Duration.ofMillis(rows.getLong(2)), rows.getInt(3)));
                     }
                 }
             }
