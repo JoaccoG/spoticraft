@@ -18,6 +18,7 @@
   "spoticraft.player.never_play": "Never play",
   "spoticraft.player.never_play.empty": "Tracks you never want to hear show up here.",
   "spoticraft.player.stats": "Stats",
+  "spoticraft.player.stats.subtitle": "What you listened to the most",
   "spoticraft.player.stats.period.week": "Last week",
   "spoticraft.player.stats.period.month": "Last month",
   "spoticraft.player.stats.period.all_time": "All time",

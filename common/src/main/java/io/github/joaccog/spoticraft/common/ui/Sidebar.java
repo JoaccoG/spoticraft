@@ -72,6 +72,7 @@ final class Sidebar extends AbstractWidget {
         lines.add(Line.item("spoticraft.player.liked", null, Target.LIKED));
         lines.add(Line.item("spoticraft.player.recent", null, Target.RECENT));
         lines.add(Line.item("spoticraft.player.never_play", null, Target.NEVER_PLAY));
+        lines.add(Line.item("spoticraft.player.stats", null, Target.STATS));
         if (mixes) {
             lines.add(Line.header("spoticraft.player.mixes"));
             for (String mix : List.of("building", "exploring", "nether", "night")) {
@@ -137,7 +138,7 @@ final class Sidebar extends AbstractWidget {
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
             case SORT -> {}
-            case LIBRARY, LIKED, RECENT, NEVER_PLAY -> {
+            case LIBRARY, LIKED, RECENT, NEVER_PLAY, STATS -> {
                 if (shows(line.target())) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
@@ -298,6 +299,7 @@ final class Sidebar extends AbstractWidget {
                     case LIKED -> actions.openLiked();
                     case RECENT -> actions.openRecent();
                     case NEVER_PLAY -> actions.openNeverPlay();
+                    case STATS -> actions.openStats();
                     case NEW_PLAYLIST -> actions.newPlaylist();
                     case SOON, SORT -> {}
                 }
@@ -347,7 +349,8 @@ final class Sidebar extends AbstractWidget {
     private boolean shows(Target target) {
         TrackCollection open = view.collection();
         return switch (target) {
-            case LIBRARY -> open == null;
+            case LIBRARY -> view.library();
+            case STATS -> view.stats();
             case LIKED -> open instanceof TrackCollection.Liked;
             case RECENT -> open instanceof TrackCollection.Recent;
             case NEVER_PLAY -> open instanceof TrackCollection.NeverPlayed;
@@ -413,6 +416,8 @@ final class Sidebar extends AbstractWidget {
 
         void openNeverPlay();
 
+        void openStats();
+
         void openPlaylist(String playlistId);
 
         /** Asks the player for a new playlist. */
@@ -440,6 +445,7 @@ final class Sidebar extends AbstractWidget {
         LIKED,
         RECENT,
         NEVER_PLAY,
+        STATS,
         NEW_PLAYLIST,
         /** How the playlists are sorted. */
         SORT,
