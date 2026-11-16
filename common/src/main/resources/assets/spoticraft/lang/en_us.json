@@ -23,6 +23,7 @@
   "spoticraft.player.stats.period.month": "Last month",
   "spoticraft.player.stats.period.all_time": "All time",
   "spoticraft.player.stats.summary": "%s listened · %s listens",
+  "spoticraft.player.stats.summary.one": "%s listened · 1 listen",
   "spoticraft.player.stats.top_tracks": "TOP TRACKS",
   "spoticraft.player.stats.top_albums": "TOP ALBUMS",
   "spoticraft.player.stats.top_composers": "TOP COMPOSERS",

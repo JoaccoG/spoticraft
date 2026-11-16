@@ -66,8 +66,10 @@ final class StatsPanel extends AbstractWidget {
         scroll = Math.clamp(scroll, 0, Math.max(0, contentHeight(stats) - content.height()));
         graphics.enableScissor(content.x(), content.y(), content.right(), content.bottom());
         int y = content.y() - (int) scroll;
-        Component summary = Component.translatable(
-                "spoticraft.player.stats.summary", ListenedTime.of(stats.listened()), stats.listens());
+        Component summary = stats.listens() == 1
+                ? Component.translatable("spoticraft.player.stats.summary.one", ListenedTime.of(stats.listened()))
+                : Component.translatable(
+                        "spoticraft.player.stats.summary", ListenedTime.of(stats.listened()), stats.listens());
         graphics.text(font, summary, content.x(), y + 2, Theme.TEXT, false);
         y += ROW + SECTION_GAP;
         y = drawHeading(graphics, "top_tracks", content.x(), y, content.width());
