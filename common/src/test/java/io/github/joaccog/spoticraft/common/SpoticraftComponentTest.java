@@ -34,8 +34,9 @@ class SpoticraftComponentTest {
     }
 
     @Test
-    void leavesTheGameMusicAloneWhileNothingPlays() {
-        assertThat(component.gameMusic().muted()).isFalse();
+    void sharesOneGameMusicThatLeavesTheGameNoMusicToPlay() {
+        assertThat(component.gameMusic()).isSameAs(component.gameMusic());
+        assertThat(component.gameMusic().select(null)).isNull();
     }
 
     @Test

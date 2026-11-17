@@ -36,6 +36,15 @@
   "spoticraft.player.mix.favorites": "Community Favorites",
   "spoticraft.player.mix.classics": "All Time Classics",
   "spoticraft.player.auto": "auto",
+  "spoticraft.player.auto_place": "Auto · %s",
+  "spoticraft.player.place.menu": "Title screen",
+  "spoticraft.player.place.survival": "Overworld",
+  "spoticraft.player.place.creative": "Creative",
+  "spoticraft.player.place.under_water": "Under water",
+  "spoticraft.player.place.end": "The End",
+  "spoticraft.player.place.dragon_fight": "Dragon fight",
+  "spoticraft.player.place.credits": "Credits",
+  "spoticraft.player.place.music_disc": "Music disc",
   "spoticraft.player.playlists": "YOUR PLAYLISTS",
   "spoticraft.player.playlists.empty": "Playlists you make show up here.",
   "spoticraft.player.playlists.new": "+ New playlist",
@@ -114,5 +123,6 @@
   "commands.spoticraft.play.success": "♪ Playing %s",
   "commands.spoticraft.play.unknown": "Spoticraft has no track called %s",
   "commands.spoticraft.stop.success": "♪ Stopped the music",
-  "commands.spoticraft.stop.idle": "Nothing is playing"
+  "commands.spoticraft.stop.idle": "Nothing is playing",
+  "spoticraft.subtitle.playing": "♪ %s"
 }

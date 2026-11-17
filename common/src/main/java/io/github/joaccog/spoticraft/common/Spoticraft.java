@@ -50,6 +50,7 @@ public final class Spoticraft {
     private final LibraryStore libraryScreen;
     private final PlayerKeys keys;
     private final SoundEngineOutput output;
+    private final GameMusic gameMusic;
 
     @Inject
     Spoticraft(
@@ -65,7 +66,8 @@ public final class Spoticraft {
             NeverPlay neverPlay,
             LibraryStore libraryScreen,
             PlayerKeys keys,
-            SoundEngineOutput output) {
+            SoundEngineOutput output,
+            GameMusic gameMusic) {
         this.platform = platform;
         this.events = events;
         this.library = library;
@@ -79,6 +81,7 @@ public final class Spoticraft {
         this.libraryScreen = libraryScreen;
         this.keys = keys;
         this.output = output;
+        this.gameMusic = gameMusic;
     }
 
     public void start() {
@@ -114,6 +117,7 @@ public final class Spoticraft {
     public void tick() {
         keys.tick();
         output.tick();
+        gameMusic.tick();
     }
 
     /**

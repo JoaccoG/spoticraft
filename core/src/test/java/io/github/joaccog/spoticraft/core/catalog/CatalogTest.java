@@ -27,6 +27,31 @@ class CatalogTest {
     }
 
     @Test
+    void findsTheTracksTheGamePlaysSomewhere() {
+        vanilla.provide("minecraft:music/game/clark", "minecraft:music/game/nether/pigstep", "minecraft:records/cat");
+        Placements placements = Placements.builder()
+                .event(
+                        "minecraft:music.game",
+                        false,
+                        List.of(new Placements.SoundEntry.File("minecraft:music/game/clark")))
+                .event(
+                        "minecraft:music.nether.nether_wastes",
+                        false,
+                        List.of(new Placements.SoundEntry.File("minecraft:music/game/nether/pigstep")))
+                .build();
+
+        catalog.refresh(Dataset.empty(), placements);
+
+        assertThat(catalog.playedAt(Place.Situation.SURVIVAL))
+                .extracting(Track::id)
+                .containsExactly("minecraft:music/game/clark");
+        assertThat(catalog.playedAt(Place.of("minecraft:music.nether.nether_wastes")))
+                .extracting(Track::id)
+                .containsExactly("minecraft:music/game/nether/pigstep");
+        assertThat(catalog.playedAt(Place.Situation.END)).isEmpty();
+    }
+
+    @Test
     void isEmptyUntilTheFirstRefresh() {
         vanilla.provide("minecraft:music/game/clark");
 
