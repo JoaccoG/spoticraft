@@ -16,6 +16,7 @@ import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayedChanged;
 import io.github.joaccog.spoticraft.core.insights.StatsChanged;
+import io.github.joaccog.spoticraft.core.playback.AutoMusicChanged;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -23,6 +24,7 @@ import io.github.joaccog.spoticraft.core.playback.PlaybackProgress;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
 import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
+import io.github.joaccog.spoticraft.core.playback.SituationalMusic;
 import io.github.joaccog.spoticraft.core.playback.TransportEvent;
 import io.github.joaccog.spoticraft.core.playback.UpNextChanged;
 import jakarta.inject.Inject;
@@ -46,6 +48,7 @@ public final class LibraryStore {
     private final NeverPlay neverPlay;
     private final RecentlyPlayed recentlyPlayed;
     private final ListeningStatistics statistics;
+    private final SituationalMusic situational;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
@@ -59,6 +62,7 @@ public final class LibraryStore {
             NeverPlay neverPlay,
             RecentlyPlayed recentlyPlayed,
             ListeningStatistics statistics,
+            SituationalMusic situational,
             EventBus events) {
         this.catalog = catalog;
         this.player = player;
@@ -68,6 +72,7 @@ public final class LibraryStore {
         this.neverPlay = neverPlay;
         this.recentlyPlayed = recentlyPlayed;
         this.statistics = statistics;
+        this.situational = situational;
         this.events = events;
     }
 
@@ -104,6 +109,10 @@ public final class LibraryStore {
                 changed -> state.updateAndGet(current -> current.withRecent(recentlyPlayed.tracks())));
         events.subscribe(
                 StatsChanged.class, changed -> state.updateAndGet(current -> current.withStats(changed.stats())));
+        events.subscribe(
+                AutoMusicChanged.class,
+                changed -> state.updateAndGet(
+                        current -> current.withAuto(situational.playing().orElse(null))));
     }
 
     /** The current snapshot. */

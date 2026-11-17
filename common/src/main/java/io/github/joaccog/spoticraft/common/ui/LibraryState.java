@@ -7,6 +7,7 @@ import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
 import io.github.joaccog.spoticraft.core.insights.ListeningStats;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import io.github.joaccog.spoticraft.core.insights.StatsPeriod;
+import io.github.joaccog.spoticraft.core.playback.AutoTrack;
 import io.github.joaccog.spoticraft.core.playback.PlayModes;
 import io.github.joaccog.spoticraft.core.playback.PlaybackProgress;
 import io.github.joaccog.spoticraft.core.playback.UpNext;
@@ -30,6 +31,7 @@ import org.jspecify.annotations.Nullable;
  * @param recent the tracks played lately, each once, the latest first
  * @param statsPeriod the period the listener asked statistics for
  * @param stats the statistics worked out last, which may still be of an earlier period
+ * @param auto the track Spoticraft plays for the situation in the game, or null when it plays none
  */
 public record LibraryState(
         List<AlbumGroup> albums,
@@ -43,7 +45,8 @@ public record LibraryState(
         List<String> neverPlay,
         List<RecentTrack> recent,
         StatsPeriod statsPeriod,
-        ListeningStats stats) {
+        ListeningStats stats,
+        @Nullable AutoTrack auto) {
     public static final LibraryState EMPTY = new LibraryState(
             List.of(),
             null,
@@ -56,7 +59,8 @@ public record LibraryState(
             List.of(),
             List.of(),
             StatsPeriod.WEEK,
-            ListeningStats.empty(StatsPeriod.WEEK));
+            ListeningStats.empty(StatsPeriod.WEEK),
+            null);
 
     public LibraryState {
         albums = List.copyOf(albums);
@@ -104,7 +108,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withNowPlaying(@Nullable Track nowPlaying, @Nullable PlaybackProgress progress) {
@@ -120,7 +125,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withProgress(@Nullable PlaybackProgress progress) {
@@ -136,7 +142,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withModes(PlayModes modes) {
@@ -152,7 +159,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withUpNext(UpNext upNext) {
@@ -168,7 +176,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withPlaylists(List<Playlist> playlists, PlaylistSort playlistSort) {
@@ -184,7 +193,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withLiked(List<String> liked) {
@@ -200,7 +210,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withNeverPlay(List<String> neverPlay) {
@@ -216,7 +227,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withRecent(List<RecentTrack> recent) {
@@ -232,7 +244,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withStatsPeriod(StatsPeriod statsPeriod) {
@@ -248,7 +261,8 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
     }
 
     LibraryState withStats(ListeningStats stats) {
@@ -264,6 +278,30 @@ public record LibraryState(
                 neverPlay,
                 recent,
                 statsPeriod,
-                stats);
+                stats,
+                auto);
+    }
+
+    LibraryState withAuto(@Nullable AutoTrack auto) {
+        return new LibraryState(
+                albums,
+                nowPlaying,
+                progress,
+                modes,
+                upNext,
+                playlists,
+                playlistSort,
+                liked,
+                neverPlay,
+                recent,
+                statsPeriod,
+                stats,
+                auto);
+    }
+
+    /** The place whose music Spoticraft plays now for the situation, or null while it plays something else. */
+    public @Nullable AutoTrack playingAuto() {
+        AutoTrack track = auto;
+        return track != null && track.trackId().equals(playing()) ? track : null;
     }
 }

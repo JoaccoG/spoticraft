@@ -38,6 +38,7 @@ import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
+import io.github.joaccog.spoticraft.core.playback.SituationalMusic;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import io.github.joaccog.spoticraft.core.playback.TrackFilter;
 import io.github.joaccog.spoticraft.core.playback.UpNext;
@@ -74,8 +75,9 @@ class LibraryStoreTest {
             new RecentlyPlayed(new EmptyHistory(), events, InstantSource.system());
     private final ListeningStatistics statistics =
             new ListeningStatistics(new EmptyHistory(), catalog, events, InstantSource.system());
-    private final LibraryStore store =
-            new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
+    private final SituationalMusic situational = new SituationalMusic(catalog, player, TrackFilter.ALL, events);
+    private final LibraryStore store = new LibraryStore(
+            catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, situational, events);
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -215,7 +217,7 @@ class LibraryStoreTest {
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved, TrackFilter.ALL);
         queue.start();
         LibraryStore store = new LibraryStore(
-                catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
+                catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, situational, events);
 
         store.start();
 
