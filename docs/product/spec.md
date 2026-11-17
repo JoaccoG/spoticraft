@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. Decisions are approved. Open questions are listed in §9. |
-| **Last updated** | 2026-10-21 |
+| **Last updated** | 2026-11-17 |
 | **Target** | Minecraft Java Edition 26.3 · Fabric + NeoForge |
 | **Related** | [Architecture Decision Records](../adr/README.md) |
 
@@ -126,10 +126,30 @@ Legend for the **Release** column:
 
 | Feature | Release |
 |---|---|
-| Presets ("Nether", "Night", "Combat", "Underwater", "Boss fight"…) assignable to a playlist in one click | v1 |
+| Presets ("Nether", "Night", "Caves", "Building"…) assignable to a playlist in one click | v1 |
 | Presets are stored as data (JSON rules) | v1 |
 | Advanced rule editor: combinable conditions (AND/OR), priorities | v1.x |
 | Conditions: biome, dimension, time of day, weather, combat, underwater, altitude, boss nearby, … | v1 (preset set) / v1.x (full editor) |
+
+The v1 presets, from the highest priority to the lowest:
+
+| Priority | Preset | Matches when |
+|---|---|---|
+| 1 | Deep Dark | The player is in the Deep Dark biome. |
+| 2 | Caves | In the Overworld, the player cannot see the sky and stands below sea level (Y 63). |
+| 3 | Nether | The player is in the Nether. |
+| 4 | The End | The player is in the End. |
+| 5 | Building | The player placed or broke several blocks in the last 30 seconds and stayed in about the same spot. |
+| 6 | Exploring | The player keeps entering chunks they had not visited in this session. |
+| 7 | Night | In the Overworld, from sunset to sunrise. |
+
+How presets pick the music:
+
+- A preset holds one playlist. Assigning another one replaces it. A playlist can serve several presets.
+- When several presets match, the one with the highest priority plays. When it has no playlist, the next
+  matching preset with a playlist plays. When none has one, the vanilla music of the situation plays.
+- When the preset changes, the playing track ends first. The next track comes from the new preset.
+- The player assigns a playlist from its menu ("Use for") or from the Contexts page in the sidebar.
 
 ### 4.6 Personal library
 
