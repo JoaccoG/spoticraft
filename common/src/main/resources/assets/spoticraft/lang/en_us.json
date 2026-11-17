@@ -123,5 +123,6 @@
   "commands.spoticraft.play.success": "♪ Playing %s",
   "commands.spoticraft.play.unknown": "Spoticraft has no track called %s",
   "commands.spoticraft.stop.success": "♪ Stopped the music",
-  "commands.spoticraft.stop.idle": "Nothing is playing"
+  "commands.spoticraft.stop.idle": "Nothing is playing",
+  "spoticraft.subtitle.playing": "♪ %s"
 }

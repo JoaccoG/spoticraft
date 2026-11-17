@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,6 +40,7 @@ final class SoundEngineOutput implements AudioOutput {
             stopPlaying(client);
             client.getMusicManager().stopPlaying();
             PipelineSound sound = sounds.create(stream);
+            sound.subtitle(Component.translatable("spoticraft.subtitle.playing", track.title()));
             if (client.getSoundManager().play(sound) == SoundEngine.PlayResult.NOT_STARTED) {
                 stream.close();
                 heard.completeExceptionally(new IOException("The sound engine did not start the track"));
