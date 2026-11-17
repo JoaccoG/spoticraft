@@ -125,7 +125,12 @@ public final class LibraryStore {
             case LibraryIntent.PlayTrack play -> queue.play(play.list(), play.trackId());
             case LibraryIntent.Stop stop -> player.stop();
             case LibraryIntent.TogglePause toggle -> togglePause();
-            case LibraryIntent.Next next -> queue.next();
+            case LibraryIntent.Next next -> {
+                // With nothing of the listener's left, next is another track of the situation.
+                if (!queue.next()) {
+                    situational.skip();
+                }
+            }
             case LibraryIntent.Previous previous -> queue.previous();
             case LibraryIntent.Seek seek -> player.seek(seek.position());
             case LibraryIntent.ToggleShuffle toggle -> {
