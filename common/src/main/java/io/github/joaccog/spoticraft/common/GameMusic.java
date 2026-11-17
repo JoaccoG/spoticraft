@@ -3,7 +3,6 @@ package io.github.joaccog.spoticraft.common;
 import io.github.joaccog.spoticraft.core.catalog.Place;
 import io.github.joaccog.spoticraft.core.playback.Interruption;
 import io.github.joaccog.spoticraft.core.playback.MusicSituation;
-import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.SituationalMusic;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -26,7 +25,6 @@ public final class GameMusic {
     private static final int FREQUENT_GAP = 10 * 60 * 20;
     private static final int CONSTANT_GAP = 100;
 
-    private final Player player;
     private final SituationalMusic situational;
     private final SettingsFile settings;
 
@@ -36,14 +34,9 @@ public final class GameMusic {
     private @Nullable Interruption interruption;
 
     @Inject
-    GameMusic(Player player, SituationalMusic situational, SettingsFile settings) {
-        this.player = player;
+    GameMusic(SituationalMusic situational, SettingsFile settings) {
         this.situational = situational;
         this.settings = settings;
-    }
-
-    public boolean muted() {
-        return player.playing().isPresent();
     }
 
     /**
