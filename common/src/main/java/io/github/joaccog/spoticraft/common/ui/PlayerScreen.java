@@ -244,6 +244,14 @@ public final class PlayerScreen extends Screen {
         }
     }
 
+    /** Shows where the game plays its music. */
+    private void openGameMusic() {
+        if (!view.gameMusic()) {
+            view.openGameMusic();
+            rebuildWidgets();
+        }
+    }
+
     private void openPlaylist(String playlistId) {
         open(new TrackCollection.OfPlaylist(playlistId));
     }
@@ -565,6 +573,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openStats() {
             PlayerScreen.this.openStats();
+        }
+
+        @Override
+        public void openGameMusic() {
+            PlayerScreen.this.openGameMusic();
         }
 
         @Override
