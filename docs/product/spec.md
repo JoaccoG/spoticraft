@@ -237,6 +237,5 @@ Candidate features once a server side exists:
 | Q3 | Does playlist sharing (file / code) ship in v1 or v1.x? | |
 | Q4 | Do OS media keys (SMTC / MPRIS) ship in v1 or v1.x? | Requires native interop per OS. |
 | Q5 | Crowdin or Weblate? | Both offer free plans for open source. |
-| Q6 | Which presets make the v1 set? | Proposal to be drafted. |
 | Q7 | Who produces the original cover art? | Community contributions under CC-BY-4.0. |
 | Q8 | Does the base package move to a GitHub organization before the API is published? | Moving later means renaming `io.github.joaccog.spoticraft` in every API consumer. |
