@@ -82,7 +82,7 @@ Legend for the **Release** column:
 | Feature | Release |
 |---|---|
 | Spoticraft replaces the vanilla situational music system | v1 |
-| Configurable silence between tracks per playlist/context: none (continuous), short, vanilla-like, custom range | v1 |
+| Configurable silence between tracks for each situation or biome: none (continuous), short, like vanilla, custom range | v1 |
 | Volume normalization so imported and vanilla tracks play at a consistent loudness | v1 |
 | Equalizer with presets and adjustable bands | v1.x |
 | Crossfade | Not planned |
