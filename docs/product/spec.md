@@ -122,34 +122,33 @@ Legend for the **Release** column:
 | Queue and "Up next", reorderable | v1 |
 | Respects Minecraft's volume sliders and subtitles | v1 |
 
-### 4.5 Contexts (situational playlists)
+### 4.5 Situations (what plays where)
+
+The automatic music follows the rules of vanilla Minecraft, and the player sees them and can adjust a few of them.
 
 | Feature | Release |
 |---|---|
-| Presets ("Nether", "Night", "Caves", "Building"…) assignable to a playlist in one click | v1 |
-| Presets are stored as data (JSON rules) | v1 |
-| Advanced rule editor: combinable conditions (AND/OR), priorities | v1.x |
-| Conditions: biome, dimension, time of day, weather, combat, underwater, altitude, boss nearby, … | v1 (preset set) / v1.x (full editor) |
+| The automatic music plays where vanilla Minecraft plays it, with the same tracks and silences | v1 |
+| A page lists each situation and biome with its tracks and silence, says these are the vanilla rules and marks what the player changed | v1 |
+| Add a playlist to a situation or biome, to play next to its vanilla tracks | v1 |
+| Replace the tracks of a situation or biome with a playlist | v1 |
+| Leave a track out of one situation or biome while it still plays everywhere else | v1 |
+| Presets of Spoticraft's own ("Caves", "Building", "Exploring", "Night"…) stored as JSON rules | Later |
+| Advanced rule editor: combinable conditions (AND/OR), priorities | Later |
 
-The v1 presets, from the highest priority to the lowest:
+How vanilla Minecraft picks the music, in order:
 
-| Priority | Preset | Matches when |
-|---|---|---|
-| 1 | Deep Dark | The player is in the Deep Dark biome. |
-| 2 | Caves | In the Overworld, the player cannot see the sky and stands below sea level (Y 63). |
-| 3 | Nether | The player is in the Nether. |
-| 4 | The End | The player is in the End. |
-| 5 | Building | The player placed or broke several blocks in the last 30 seconds and stayed in about the same spot. |
-| 6 | Exploring | The player keeps entering chunks they had not visited in this session. |
-| 7 | Night | In the Overworld, from sunset to sunrise. |
+1. A screen with music of its own plays it: the title screen and the end credits.
+2. In the End, the dragon fight plays its music while the boss bar asks for it.
+3. Otherwise the biome where the camera is decides. Each biome can have one music for survival, one for
+   creative mode and one for under water:
+   - under water, only oceans and rivers have music of their own;
+   - in creative mode, the creative music plays in biomes with no music of their own;
+   - everywhere else, the biome's own music plays, or the general Overworld music when it has none.
+4. The Pale Garden has no music. The End and each Nether biome have their own.
 
-How presets pick the music:
-
-- A preset holds one playlist. Assigning another one replaces it. A playlist can serve several presets.
-- When several presets match, the one with the highest priority plays. When it has no playlist, the next
-  matching preset with a playlist plays. When none has one, the vanilla music of the situation plays.
-- When the preset changes, the playing track ends first. The next track comes from the new preset.
-- The player assigns a playlist from its menu ("Use for") or from the Contexts page in the sidebar.
+The title screen, the credits, the End and the dragon fight cut the music already playing. The silence between tracks is
+the one each music sets, capped by the game's "Music Frequency" option.
 
 ### 4.6 Personal library
 
@@ -157,7 +156,7 @@ How presets pick the music:
 |---|---|
 | Playlists (create, edit, reorder) | v1 |
 | "Liked" tracks | v1 |
-| A "never play" list that blocks tracks in every context and playlist | v1 |
+| A "never play" list that blocks tracks in every situation and playlist | v1 |
 | History and recently played | v1 |
 | Basic listening statistics | v1 |
 | Playlist folders | v1.x |
