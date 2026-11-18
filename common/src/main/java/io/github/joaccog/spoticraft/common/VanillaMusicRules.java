@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.common;
 
+import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.Place;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -29,12 +30,16 @@ import org.jspecify.annotations.Nullable;
  * Reads where vanilla Minecraft plays its music, by the game's own rules. The title screen, the credits and the dragon
  * fight have music wherever the player is. Every other music belongs to biomes: a biome plays the music it sets, or
  * the music of its dimension when it sets none. In a world the biomes come from the world, so those of mods and data
- * packs show too. Outside a world the places show without their biomes.
+ * packs show too. Outside a world the places come from the catalog and show without their biomes.
  */
 @Singleton
 public final class VanillaMusicRules {
+    private final Catalog catalog;
+
     @Inject
-    VanillaMusicRules() {}
+    VanillaMusicRules(Catalog catalog) {
+        this.catalog = catalog;
+    }
 
     /** Each place with music, in the order the library lists places. */
     public List<PlaceMusic> places() {
@@ -48,6 +53,11 @@ public final class VanillaMusicRules {
             for (Music music : List.of(Musics.GAME, Musics.CREATIVE, Musics.UNDER_WATER, Musics.END)) {
                 add(found, music, null);
             }
+            // Every biome music waits as the game's general music does.
+            catalog.tracks().stream()
+                    .flatMap(track -> track.places().stream())
+                    .filter(place -> place instanceof Place.Biome)
+                    .forEach(place -> add(found, place, Musics.GAME, null));
         } else {
             readBiomes(level.registryAccess(), found);
         }
@@ -100,7 +110,11 @@ public final class VanillaMusicRules {
     }
 
     private static void add(Map<Place, Found> found, Music music, @Nullable String biome) {
-        Place place = Place.of(music.sound().value().location().toString());
+        add(found, Place.of(music.sound().value().location().toString()), music, biome);
+    }
+
+    /** Adds a biome that plays a place's music, or only the place for a null biome. */
+    private static void add(Map<Place, Found> found, Place place, Music music, @Nullable String biome) {
         Found entry = found.computeIfAbsent(place, key -> new Found(music, new ArrayList<>()));
         if (biome != null && !entry.biomes().contains(biome)) {
             entry.biomes().add(biome);
