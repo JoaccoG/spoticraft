@@ -8,7 +8,6 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
-import net.minecraft.client.sounds.MusicManager;
 import net.minecraft.sounds.Music;
 import org.jspecify.annotations.Nullable;
 
@@ -19,12 +18,6 @@ import org.jspecify.annotations.Nullable;
  */
 @Singleton
 public final class GameMusic {
-    /** The longest silence between tracks for each music frequency, in game ticks, as the game counts it. */
-    private static final int DEFAULT_GAP = 20 * 60 * 20;
-
-    private static final int FREQUENT_GAP = 10 * 60 * 20;
-    private static final int CONSTANT_GAP = 100;
-
     private final SituationalMusic situational;
     private final SettingsFile settings;
 
@@ -69,14 +62,8 @@ public final class GameMusic {
 
     private static MusicSituation situation(Music music, Minecraft minecraft) {
         Place place = Place.of(music.sound().value().location().toString());
-        MusicManager.MusicFrequency frequency =
-                minecraft.options.musicFrequency().get();
-        if (frequency == MusicManager.MusicFrequency.CONSTANT) {
-            return new MusicSituation(place, CONSTANT_GAP, CONSTANT_GAP, music.replaceCurrentMusic());
-        }
-        int longest = frequency == MusicManager.MusicFrequency.FREQUENT ? FREQUENT_GAP : DEFAULT_GAP;
-        int min = Math.min(music.minDelay(), longest);
-        int max = Math.max(min, Math.min(music.maxDelay(), longest));
-        return new MusicSituation(place, min, max, music.replaceCurrentMusic());
+        MusicSilence silence =
+                MusicSilence.of(music, minecraft.options.musicFrequency().get());
+        return new MusicSituation(place, silence.minDelay(), silence.maxDelay(), music.replaceCurrentMusic());
     }
 }

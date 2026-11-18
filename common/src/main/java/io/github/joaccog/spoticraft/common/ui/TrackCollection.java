@@ -1,5 +1,7 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import io.github.joaccog.spoticraft.core.catalog.Place;
+import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import java.time.Instant;
 import java.util.List;
@@ -187,6 +189,53 @@ sealed interface TrackCollection {
         @Override
         public LibraryIntent move(int from, int to, String trackId) {
             throw new UnsupportedOperationException("The never-play list keeps the latest first");
+        }
+    }
+
+    /** The tracks vanilla Minecraft plays in one place, in the library's order. */
+    record OfPlace(Place place) implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return true;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            return PlaceNames.of(place);
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.albums().stream()
+                    .flatMap(group -> group.tracks().stream())
+                    .filter(track -> track.places().contains(place))
+                    .map(Track::id)
+                    .toList();
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.place.empty");
+        }
+
+        @Override
+        public @Nullable Component removeLabel() {
+            return null;
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            throw new UnsupportedOperationException("The game decides the tracks of a place");
+        }
+
+        @Override
+        public boolean reorderable() {
+            return false;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            throw new UnsupportedOperationException("The tracks of a place keep the library's order");
         }
     }
 

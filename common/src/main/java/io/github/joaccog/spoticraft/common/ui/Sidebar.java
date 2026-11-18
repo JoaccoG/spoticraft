@@ -68,21 +68,19 @@ final class Sidebar extends AbstractWidget {
 
     private static List<Line> lines(boolean mixes) {
         List<Line> lines = new ArrayList<>();
-        lines.add(Line.item("spoticraft.player.library", null, Target.LIBRARY));
-        lines.add(Line.item("spoticraft.player.liked", null, Target.LIKED));
-        lines.add(Line.item("spoticraft.player.recent", null, Target.RECENT));
-        lines.add(Line.item("spoticraft.player.never_play", null, Target.NEVER_PLAY));
-        lines.add(Line.item("spoticraft.player.stats", null, Target.STATS));
+        lines.add(Line.item("spoticraft.player.library", Target.LIBRARY));
+        lines.add(Line.item("spoticraft.player.liked", Target.LIKED));
+        lines.add(Line.item("spoticraft.player.recent", Target.RECENT));
+        lines.add(Line.item("spoticraft.player.never_play", Target.NEVER_PLAY));
+        lines.add(Line.item("spoticraft.player.stats", Target.STATS));
+        lines.add(Line.item("spoticraft.player.game_music", Target.GAME_MUSIC));
         if (mixes) {
             lines.add(Line.header("spoticraft.player.mixes"));
-            for (String mix : List.of("building", "exploring", "nether", "night")) {
-                lines.add(Line.item("spoticraft.player.mix." + mix, "spoticraft.player.auto", Target.SOON));
-            }
-            lines.add(Line.item("spoticraft.player.mix.favorites", null, Target.SOON));
-            lines.add(Line.item("spoticraft.player.mix.classics", null, Target.SOON));
+            lines.add(Line.item("spoticraft.player.mix.favorites", Target.SOON));
+            lines.add(Line.item("spoticraft.player.mix.classics", Target.SOON));
         }
-        lines.add(new Line(Kind.HEADER, Component.translatable("spoticraft.player.playlists"), null, Target.SORT));
-        lines.add(Line.item("spoticraft.player.playlists.new", null, Target.NEW_PLAYLIST));
+        lines.add(new Line(Kind.HEADER, Component.translatable("spoticraft.player.playlists"), Target.SORT));
+        lines.add(Line.item("spoticraft.player.playlists.new", Target.NEW_PLAYLIST));
         return List.copyOf(lines);
     }
 
@@ -138,7 +136,7 @@ final class Sidebar extends AbstractWidget {
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
             case SORT -> {}
-            case LIBRARY, LIKED, RECENT, NEVER_PLAY, STATS -> {
+            case LIBRARY, LIKED, RECENT, NEVER_PLAY, STATS, GAME_MUSIC -> {
                 if (shows(line.target())) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
@@ -160,14 +158,8 @@ final class Sidebar extends AbstractWidget {
                 }
             }
         }
-        int tagWidth = 0;
-        Component tag = line.tag();
-        if (tag != null) {
-            tagWidth = font.width(tag) + 4;
-            graphics.text(font, tag, row.right() - PADDING + 2 - font.width(tag), y, Theme.TEXT_FAINT, false);
-        }
         int color = line.target() == Target.SOON ? Theme.TEXT_MUTED : Theme.TEXT;
-        graphics.text(font, Paint.fit(font, line.label().getString(), textWidth - tagWidth), x, y, color, false);
+        graphics.text(font, Paint.fit(font, line.label().getString(), textWidth), x, y, color, false);
     }
 
     /** How the playlists are sorted, at the right of their header. Clicking it sorts them the next way. */
@@ -300,6 +292,7 @@ final class Sidebar extends AbstractWidget {
                     case RECENT -> actions.openRecent();
                     case NEVER_PLAY -> actions.openNeverPlay();
                     case STATS -> actions.openStats();
+                    case GAME_MUSIC -> actions.openGameMusic();
                     case NEW_PLAYLIST -> actions.newPlaylist();
                     case SOON, SORT -> {}
                 }
@@ -351,6 +344,7 @@ final class Sidebar extends AbstractWidget {
         return switch (target) {
             case LIBRARY -> view.library();
             case STATS -> view.stats();
+            case GAME_MUSIC -> view.gameMusic() || open instanceof TrackCollection.OfPlace;
             case LIKED -> open instanceof TrackCollection.Liked;
             case RECENT -> open instanceof TrackCollection.Recent;
             case NEVER_PLAY -> open instanceof TrackCollection.NeverPlayed;
@@ -418,6 +412,9 @@ final class Sidebar extends AbstractWidget {
 
         void openStats();
 
+        /** Opens where the game plays its music. */
+        void openGameMusic();
+
         void openPlaylist(String playlistId);
 
         /** Asks the player for a new playlist. */
@@ -446,6 +443,7 @@ final class Sidebar extends AbstractWidget {
         RECENT,
         NEVER_PLAY,
         STATS,
+        GAME_MUSIC,
         NEW_PLAYLIST,
         /** How the playlists are sorted. */
         SORT,
@@ -453,15 +451,13 @@ final class Sidebar extends AbstractWidget {
         SOON
     }
 
-    private record Line(
-            Kind kind, Component label, @Nullable Component tag, Target target) {
+    private record Line(Kind kind, Component label, Target target) {
         static Line header(String key) {
-            return new Line(Kind.HEADER, Component.translatable(key), null, Target.SOON);
+            return new Line(Kind.HEADER, Component.translatable(key), Target.SOON);
         }
 
-        static Line item(String key, @Nullable String tag, Target target) {
-            return new Line(
-                    Kind.ITEM, Component.translatable(key), tag == null ? null : Component.translatable(tag), target);
+        static Line item(String key, Target target) {
+            return new Line(Kind.ITEM, Component.translatable(key), target);
         }
     }
 
