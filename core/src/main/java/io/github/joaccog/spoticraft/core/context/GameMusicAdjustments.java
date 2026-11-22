@@ -6,6 +6,7 @@ import io.github.joaccog.spoticraft.core.catalog.Place;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
+import io.github.joaccog.spoticraft.core.playback.PlaceTracks;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.HashMap;
@@ -19,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  * with {@link AdjustmentsChanged}. Safe to use from any thread.
  */
 @Singleton
-public final class GameMusicAdjustments {
+public final class GameMusicAdjustments implements PlaceTracks {
     private final GameMusicStore store;
     private final Catalog catalog;
     private final Playlists playlists;
@@ -118,6 +119,7 @@ public final class GameMusicAdjustments {
     }
 
     /** The IDs of the tracks a place plays, as the listener changed it, each once. */
+    @Override
     public List<String> tracks(Place place) {
         PlaceAdjustment adjustment = adjustment(place);
         List<String> own = catalog.playedAt(place).stream().map(Track::id).toList();

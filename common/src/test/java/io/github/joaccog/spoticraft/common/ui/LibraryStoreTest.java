@@ -75,7 +75,8 @@ class LibraryStoreTest {
             new RecentlyPlayed(new EmptyHistory(), events, InstantSource.system());
     private final ListeningStatistics statistics =
             new ListeningStatistics(new EmptyHistory(), catalog, events, InstantSource.system());
-    private final SituationalMusic situational = new SituationalMusic(catalog, player, TrackFilter.ALL, events);
+    private final SituationalMusic situational = new SituationalMusic(
+            place -> catalog.playedAt(place).stream().map(Track::id).toList(), player, TrackFilter.ALL, events);
     private final LibraryStore store = new LibraryStore(
             catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, situational, events);
 
