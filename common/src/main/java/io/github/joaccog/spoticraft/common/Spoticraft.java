@@ -7,6 +7,7 @@ import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
 import io.github.joaccog.spoticraft.core.collections.Likes;
 import io.github.joaccog.spoticraft.core.collections.NeverPlay;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
+import io.github.joaccog.spoticraft.core.context.GameMusicAdjustments;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
@@ -45,6 +46,7 @@ public final class Spoticraft {
     private final ListeningStatistics statistics;
     private final PlayerQueue queue;
     private final Playlists playlists;
+    private final GameMusicAdjustments adjustments;
     private final Likes likes;
     private final NeverPlay neverPlay;
     private final LibraryStore libraryScreen;
@@ -62,6 +64,7 @@ public final class Spoticraft {
             ListeningStatistics statistics,
             PlayerQueue queue,
             Playlists playlists,
+            GameMusicAdjustments adjustments,
             Likes likes,
             NeverPlay neverPlay,
             LibraryStore libraryScreen,
@@ -76,6 +79,7 @@ public final class Spoticraft {
         this.statistics = statistics;
         this.queue = queue;
         this.playlists = playlists;
+        this.adjustments = adjustments;
         this.likes = likes;
         this.neverPlay = neverPlay;
         this.libraryScreen = libraryScreen;
@@ -107,6 +111,7 @@ public final class Spoticraft {
         neverPlay.start();
         queue.start();
         playlists.start();
+        adjustments.start();
         likes.start();
         libraryScreen.start();
         Runtime.getRuntime()

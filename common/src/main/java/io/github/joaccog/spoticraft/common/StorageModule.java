@@ -6,6 +6,7 @@ import io.github.joaccog.spoticraft.core.collections.Liked;
 import io.github.joaccog.spoticraft.core.collections.NeverPlayed;
 import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
 import io.github.joaccog.spoticraft.core.collections.TrackListStore;
+import io.github.joaccog.spoticraft.core.context.GameMusicStore;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
 import io.github.joaccog.spoticraft.core.playback.PlayModeStore;
 import io.github.joaccog.spoticraft.infra.insights.SqliteListeningHistory;
@@ -33,6 +34,9 @@ public interface StorageModule {
     @Binds
     @Liked
     TrackListStore liked(LikedTracksFile file);
+
+    @Binds
+    GameMusicStore gameMusic(LibraryGameMusic store);
 
     @Binds
     @NeverPlayed
