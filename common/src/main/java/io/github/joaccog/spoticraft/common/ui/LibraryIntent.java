@@ -1,6 +1,8 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import io.github.joaccog.spoticraft.core.catalog.Place;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import io.github.joaccog.spoticraft.core.context.PlaylistUse;
 import io.github.joaccog.spoticraft.core.insights.StatsPeriod;
 import java.time.Duration;
 import java.util.List;
@@ -172,4 +174,19 @@ public sealed interface LibraryIntent {
 
     /** Show the listening statistics of a period. */
     record ShowStats(StatsPeriod period) implements LibraryIntent {}
+
+    /** Have a place of the game play a playlist, along with its own tracks or in their place. */
+    record UsePlaylistHere(Place place, String playlistId, PlaylistUse use) implements LibraryIntent {}
+
+    /** Stop a place of the game playing its playlist. */
+    record RemovePlaylistHere(Place place) implements LibraryIntent {}
+
+    /** Stop a place of the game playing one of its own tracks. */
+    record LeaveOut(Place place, String trackId) implements LibraryIntent {}
+
+    /** Have a place of the game play again one of its own tracks it left out. */
+    record BringBack(Place place, String trackId) implements LibraryIntent {}
+
+    /** Take a place of the game back to vanilla. */
+    record ResetPlace(Place place) implements LibraryIntent {}
 }
