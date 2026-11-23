@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.fabric;
 
 import io.github.joaccog.spoticraft.common.GameMusic;
+import net.minecraft.sounds.Music;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,8 +17,9 @@ public final class GameMusicHook {
         gameMusic = music;
     }
 
-    public static boolean muted() {
+    /** The music the game plays, out of the one it picked. */
+    public static @Nullable Music select(@Nullable Music picked) {
         GameMusic music = gameMusic;
-        return music != null && music.muted();
+        return music == null ? picked : music.select(picked);
     }
 }
