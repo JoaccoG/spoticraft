@@ -99,12 +99,14 @@ Legend for the **Release** column:
 |---|---|
 | Full vanilla soundtrack + all music discs | v1 |
 | Menu, credits, End, underwater and other special music | v1 |
-| Music registered by other installed mods, auto-detected | v1 |
-| Music added or replaced by active resource packs | v1 |
+| Music registered by other installed mods, auto-detected | v1.x |
+| Music added or replaced by active resource packs | v1.x |
 | Curated metadata dataset shipped with the mod: composer, album, year, game version added, Spoticraft tags | v1 |
-| User-defined tags and local metadata overrides | v1 |
-| Browse by composer, album, year, tag, source | v1 |
-| Search (fuzzy) with filters | v1 |
+| User-defined tags and local metadata overrides | v1.x |
+| Browse by composer and album | v1 |
+| Browse by year, tag and source | v1.x |
+| Search by title, composer, album and tag | v1 |
+| Fuzzy search with filters | v1.x |
 | Original cover art for vanilla albums and collections. Official album art is never used. | v1 (minimum set) |
 
 ### 4.3 Import
@@ -115,7 +117,7 @@ Legend for the **Release** column:
 | Watched folders that are read in place and never copied | v1 |
 | Single files imported by copying them into the Spoticraft library | v1 |
 | Read embedded tags (ID3, Vorbis comments) and embedded cover art | v1 |
-| Direct URL import (link to an audio file) | Open question (Q2) |
+| Direct URL import (link to an audio file) | Later |
 | Optional integration with a yt-dlp that the **user installs**. The mod never bundles or downloads it. | Later |
 | Noteblock versions: play `.mid` / `.nbs` with noteblock sounds | Later |
 | Experimental audio → noteblock conversion | Later |
@@ -153,7 +155,7 @@ situation comes later.
 | Basic listening statistics | v1 |
 | Playlist folders | v1.x |
 | "Wrapped"-style yearly summary, shareable | Later |
-| Share playlists as a file or a paste-able code. Imported tracks the receiver lacks show as "unavailable". | Open question (Q3) |
+| Share playlists as a file or a paste-able code. Imported tracks the receiver lacks show as "unavailable". | v1.x |
 | Library stored globally and shared across launcher instances. A per-instance library is optional. | v1 |
 
 ### 4.7 User interface
@@ -162,11 +164,11 @@ situation comes later.
 |---|---|
 | Full-screen player: sidebar, library, search, queue, now playing | v1 |
 | Opened via configurable keybind, pause-menu button and main-menu button | v1 |
-| Optional HUD mini-player with configurable position | v1 |
+| Optional HUD mini-player with configurable position | v1.x |
 | "Now playing" toast on track change | v1 |
 | Settings inside the Spoticraft UI (also reachable from Mod Menu / NeoForge mod list) | v1 |
 | Configurable keybinds (play/pause, next, previous, volume, like…) | v1 |
-| OS media keys and media overlay (Windows SMTC, Linux MPRIS) | Open question (Q4) |
+| OS media keys and media overlay (Windows SMTC, Linux MPRIS) | v1.x |
 | Aesthetic: "modern vanilla" | v1 |
 
 ### 4.8 Integrations
