@@ -37,10 +37,6 @@ public final class SpoticraftNeoForge {
         GameMusic gameMusic = spoticraft.gameMusic();
         NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
                 event.getDispatcher().register(spoticraft.playerCommands().tree(new NeoForgeCommandFeedback())));
-        NeoForge.EVENT_BUS.addListener((SelectMusicEvent event) -> {
-            if (gameMusic.muted()) {
-                event.setMusic(null);
-            }
-        });
+        NeoForge.EVENT_BUS.addListener((SelectMusicEvent event) -> event.setMusic(gameMusic.select(event.getMusic())));
     }
 }
