@@ -227,9 +227,6 @@ Candidate features once a server side exists:
 | # | Question | Notes |
 |---|---|---|
 | Q1 | How exactly do we detect "music" registered by other mods? | Candidates: sound events with `stream: true` in `sounds.json`, IDs under `music.*`, sounds played in the `MUSIC` source. Needs a spike. |
-| Q2 | Does direct URL import ship in v1 or later? | Network access, caching and error UX. |
-| Q3 | Does playlist sharing (file / code) ship in v1 or v1.x? | |
-| Q4 | Do OS media keys (SMTC / MPRIS) ship in v1 or v1.x? | Requires native interop per OS. |
 | Q5 | Crowdin or Weblate? | Both offer free plans for open source. |
 | Q7 | Who produces the original cover art? | Community contributions under CC-BY-4.0. |
 | Q8 | Does the base package move to a GitHub organization before the API is published? | Moving later means renaming `io.github.joaccog.spoticraft` in every API consumer. |
