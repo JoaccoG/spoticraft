@@ -2,9 +2,12 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.Place;
 import io.github.joaccog.spoticraft.core.catalog.Track;
+import io.github.joaccog.spoticraft.core.collections.Playlist;
+import io.github.joaccog.spoticraft.core.context.PlaylistUse;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -229,7 +232,11 @@ sealed interface TrackCollection {
         }
     }
 
-    /** The tracks vanilla Minecraft plays in one place, in the library's order. */
+    /**
+     * The tracks vanilla Minecraft plays in one place, in the library's order, then the tracks of the playlist the
+     * listener gave the place under its name. The place's own tracks it does not play show faint, and their cross
+     * leaves them out or brings them back.
+     */
     record OfPlace(Place place) implements TrackCollection {
         @Override
         public boolean exists(LibraryState state) {
@@ -243,11 +250,72 @@ sealed interface TrackCollection {
 
         @Override
         public List<String> tracks(LibraryState state) {
+            List<String> own = own(state);
+            Playlist playlist = playlist(state);
+            return playlist == null
+                    ? own
+                    : Stream.concat(own.stream(), playlist.tracks().stream()).toList();
+        }
+
+        /** The IDs of the tracks the place plays now, as the listener changed it. */
+        List<String> plays(LibraryState state) {
+            Playlist playlist = playlist(state);
+            return state.adjustment(place).tracks(own(state), playlist == null ? null : playlist.tracks());
+        }
+
+        /** The IDs of the tracks vanilla plays in the place. */
+        private List<String> own(LibraryState state) {
             return state.albums().stream()
                     .flatMap(group -> group.tracks().stream())
                     .filter(track -> track.places().contains(place))
                     .map(Track::id)
                     .toList();
+        }
+
+        /** The playlist the listener gave the place, unless it has none or the playlist is gone. */
+        private @Nullable Playlist playlist(LibraryState state) {
+            String playlistId = state.adjustment(place).playlistId();
+            return playlistId == null ? null : state.playlist(playlistId).orElse(null);
+        }
+
+        private boolean playsOnly(LibraryState state) {
+            Playlist playlist = playlist(state);
+            return state.adjustment(place).playsOnly(playlist == null ? null : playlist.tracks());
+        }
+
+        @Override
+        public @Nullable Component headingBefore(LibraryState state, int at) {
+            Playlist playlist = playlist(state);
+            if (playlist == null || at != own(state).size()) {
+                return null;
+            }
+            String key = state.adjustment(place).use() == PlaylistUse.ONLY
+                    ? "spoticraft.player.place.heading.only"
+                    : "spoticraft.player.place.heading.add";
+            return Component.translatable(key, playlist.name());
+        }
+
+        @Override
+        public boolean faint(LibraryState state, int at, String trackId) {
+            return at < own(state).size() && (state.adjustment(place).leavesOut(trackId) || playsOnly(state));
+        }
+
+        @Override
+        public @Nullable Component removeLabel(LibraryState state, int at, String trackId) {
+            if (at >= own(state).size() || playsOnly(state)) {
+                return null;
+            }
+            return Component.translatable(
+                    state.adjustment(place).leavesOut(trackId)
+                            ? "spoticraft.player.place.bring_back"
+                            : "spoticraft.player.place.leave_out");
+        }
+
+        @Override
+        public LibraryIntent remove(LibraryState state, int at, String trackId) {
+            return state.adjustment(place).leavesOut(trackId)
+                    ? new LibraryIntent.BringBack(place, trackId)
+                    : new LibraryIntent.LeaveOut(place, trackId);
         }
 
         @Override
@@ -261,8 +329,8 @@ sealed interface TrackCollection {
         }
 
         @Override
-        public LibraryIntent remove(int place, String trackId) {
-            throw new UnsupportedOperationException("The game decides the tracks of a place");
+        public LibraryIntent remove(int at, String trackId) {
+            throw new UnsupportedOperationException("The cross of a place's track depends on the state");
         }
 
         @Override

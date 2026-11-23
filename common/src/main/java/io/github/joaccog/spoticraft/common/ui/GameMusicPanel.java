@@ -173,7 +173,7 @@ final class GameMusicPanel extends AbstractWidget {
     }
 
     private static Component tracksText(PlaceMusic music, LibraryState current) {
-        int tracks = new TrackCollection.OfPlace(music.place()).tracks(current).size();
+        int tracks = new TrackCollection.OfPlace(music.place()).plays(current).size();
         return Component.translatable(tracks == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks", tracks);
     }
 
