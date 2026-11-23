@@ -48,7 +48,7 @@ final class CollectionTracks extends AbstractWidget {
     private boolean dragging;
 
     private @Nullable LibraryState shownState;
-    private CollectionRows rows = new CollectionRows(List.of());
+    private CollectionRows rows = new CollectionRows(List.of(), List.of());
 
     CollectionTracks(
             Box box,
@@ -93,6 +93,14 @@ final class CollectionTracks extends AbstractWidget {
         }
         graphics.enableScissor(list.x(), list.y(), list.right(), list.bottom());
         int offset = (int) scroll;
+        for (CollectionRows.Heading heading : current.headings()) {
+            int y = list.y() + heading.top() - offset;
+            int textY = y + (CollectionRows.TRACK_HEIGHT - font.lineHeight) / 2 + 1;
+            graphics.text(font, heading.label(), list.x() + 4, textY, Theme.TEXT_FAINT, false);
+            graphics.horizontalLine(
+                    list.x(), list.right() - SCROLLBAR - 3, y + CollectionRows.TRACK_HEIGHT - 1, Theme.DIVIDER);
+        }
+        LibraryState shown = state.get();
         for (Row row : current.rows()) {
             int y = list.y() + row.top() - offset;
             if (y + CollectionRows.TRACK_HEIGHT <= list.y() || y >= list.bottom()) {
@@ -104,8 +112,8 @@ final class CollectionTracks extends AbstractWidget {
                 continue;
             }
             boolean hovered = held == null && list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
-            columns.drawTrack(graphics, font, box, cells(row), hovered && row.available(), heartInset());
-            Component removeLabel = collection.removeLabel();
+            columns.drawTrack(graphics, font, box, cells(row), hovered && row.available(), heartInset(row));
+            Component removeLabel = collection.removeLabel(shown, row.place(), row.trackId());
             if (hovered && removeLabel != null) {
                 drawRemove(graphics, box, removeLabel, mouseX, mouseY);
             }
@@ -126,13 +134,13 @@ final class CollectionTracks extends AbstractWidget {
             Box box = new Box(list.x(), (int) holdY - height / 2, list.width() - SCROLLBAR - 2, height);
             graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.MENU);
             graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.NOW_BORDER);
-            columns.drawTrack(graphics, font, box, cells(dragged), false, heartInset());
+            columns.drawTrack(graphics, font, box, cells(dragged), false, heartInset(dragged));
         }
     }
 
-    /** How far from a row's right edge its heart ends: past the cross, when the collection has one. */
-    private int heartInset() {
-        return collection.removeLabel() == null ? 0 : REMOVE + 2;
+    /** How far from a row's right edge its heart ends: past the cross, when the row has one. */
+    private int heartInset(Row row) {
+        return collection.removeLabel(state.get(), row.place(), row.trackId()) == null ? 0 : REMOVE + 2;
     }
 
     /** The cross that takes a hovered track out. */
@@ -157,7 +165,8 @@ final class CollectionTracks extends AbstractWidget {
                 row.available(),
                 current.likes(row.trackId()),
                 current.blocks(row.trackId()),
-                played(current, row));
+                played(current, row),
+                row.faint());
     }
 
     /** When the row's track last played, for a collection that shows it: "playing now" for the one that plays. */
@@ -208,11 +217,14 @@ final class CollectionTracks extends AbstractWidget {
         if (row == null) {
             return;
         }
-        if (collection.removeLabel() != null && removeBox(rowBox(row)).contains(event.x(), event.y())) {
-            dispatch.accept(collection.remove(row.place(), row.trackId()));
+        LibraryState current = state.get();
+        if (collection.removeLabel(current, row.place(), row.trackId()) != null
+                && removeBox(rowBox(row)).contains(event.x(), event.y())) {
+            dispatch.accept(collection.remove(current, row.place(), row.trackId()));
             return;
         }
-        if (row.available() && TrackColumns.heartBox(rowBox(row), heartInset()).contains(event.x(), event.y())) {
+        if (row.available()
+                && TrackColumns.heartBox(rowBox(row), heartInset(row)).contains(event.x(), event.y())) {
             dispatch.accept(LibraryIntent.toggleLike(state.get(), row.trackId()));
             return;
         }
@@ -306,7 +318,7 @@ final class CollectionTracks extends AbstractWidget {
     CollectionRows rows() {
         LibraryState current = state.get();
         if (current != shownState) {
-            rows = CollectionRows.of(collection.tracks(current), current);
+            rows = CollectionRows.of(collection, current);
             shownState = current;
         }
         return rows;

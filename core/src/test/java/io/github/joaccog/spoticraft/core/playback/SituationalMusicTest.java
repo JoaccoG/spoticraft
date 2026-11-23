@@ -22,8 +22,12 @@ class SituationalMusicTest {
 
     private final PlayerRig rig = new PlayerRig(CLARK, SWEDEN, CAT);
     private final Set<String> blocked = new HashSet<>();
-    private final SituationalMusic music =
-            new SituationalMusic(rig.catalog, rig.player, id -> !blocked.contains(id), rig.events, new Random(7));
+    private final SituationalMusic music = new SituationalMusic(
+            place -> rig.catalog.playedAt(place).stream().map(Track::id).toList(),
+            rig.player,
+            id -> !blocked.contains(id),
+            rig.events,
+            new Random(7));
     private final List<AutoMusicChanged> told = new ArrayList<>();
 
     @BeforeEach

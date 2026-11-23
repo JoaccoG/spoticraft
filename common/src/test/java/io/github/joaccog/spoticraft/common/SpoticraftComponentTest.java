@@ -57,7 +57,8 @@ class SpoticraftComponentTest {
                 CatalogModule.class,
                 AudioModule.class,
                 StorageModule.class,
-                CollectionsModule.class
+                CollectionsModule.class,
+                ContextModule.class
             })
     interface TestComponent extends SpoticraftComponent {}
 

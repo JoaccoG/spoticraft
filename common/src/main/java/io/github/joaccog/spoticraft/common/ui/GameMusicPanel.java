@@ -2,7 +2,10 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.common.PlaceMusic;
 import io.github.joaccog.spoticraft.core.catalog.Place;
+import io.github.joaccog.spoticraft.core.context.PlaceAdjustment;
+import io.github.joaccog.spoticraft.core.context.PlaylistUse;
 import java.text.Collator;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
@@ -14,11 +17,13 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Where vanilla Minecraft plays its music: each situation and biome with music, how many tracks it plays, the silence
- * between them and the biomes that play it. Pointing at a place lists its biomes. Clicking it opens its tracks. The
+ * between them and the biomes that play it. A place the listener changed is tagged. Pointing at a place says what
+ * the listener changed there and lists its biomes. Clicking it opens its tracks. The
  * list scrolls when it does not fit.
  */
 final class GameMusicPanel extends AbstractWidget {
@@ -109,8 +114,11 @@ final class GameMusicPanel extends AbstractWidget {
             y += ROW;
         }
         graphics.disableScissor();
-        if (pointed != null && !pointed.biomes().isEmpty()) {
-            graphics.setTooltipForNextFrame(font, font.split(biomeNames(pointed), TOOLTIP_WIDTH), mouseX, mouseY);
+        if (pointed != null) {
+            List<FormattedCharSequence> lines = tooltip(pointed, current);
+            if (!lines.isEmpty()) {
+                graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
+            }
         }
     }
 
@@ -137,8 +145,17 @@ final class GameMusicPanel extends AbstractWidget {
             GuiGraphicsExtractor graphics, PlaceMusic music, Box row, LibraryState current, Columns columns) {
         int textY = row.y() + (row.height() - font.lineHeight) / 2 + 1;
         String name = PlaceNames.of(music.place()).getString();
-        graphics.text(
-                font, Paint.fit(font, name, columns.tracks() - row.x() - GAP), row.x() + 4, textY, Theme.TEXT, false);
+        int nameWidth = columns.tracks() - row.x() - GAP;
+        if (current.adjustment(music.place()).adjusts()) {
+            String tag = Component.translatable("spoticraft.player.game_music.adjusted")
+                    .getString();
+            int tagWidth = font.width(tag) + 4;
+            String shown = Paint.fit(font, name, nameWidth - tagWidth - 4);
+            graphics.text(font, shown, row.x() + 4, textY, Theme.TEXT, false);
+            Paint.chip(graphics, font, tag, row.x() + 4 + font.width(shown) + 4, row.y() + 1, Theme.ACCENT);
+        } else {
+            graphics.text(font, Paint.fit(font, name, nameWidth), row.x() + 4, textY, Theme.TEXT, false);
+        }
         graphics.text(font, tracksText(music, current), columns.tracks(), textY, Theme.TEXT_MUTED, false);
         graphics.text(font, silenceText(music), columns.silence(), textY, Theme.TEXT_MUTED, false);
         Component biomes = biomesText(music);
@@ -173,7 +190,7 @@ final class GameMusicPanel extends AbstractWidget {
     }
 
     private static Component tracksText(PlaceMusic music, LibraryState current) {
-        int tracks = new TrackCollection.OfPlace(music.place()).tracks(current).size();
+        int tracks = new TrackCollection.OfPlace(music.place()).plays(current).size();
         return Component.translatable(tracks == 1 ? "spoticraft.player.track" : "spoticraft.player.tracks", tracks);
     }
 
@@ -189,6 +206,35 @@ final class GameMusicPanel extends AbstractWidget {
         }
         return Component.translatable(
                 biomes == 1 ? "spoticraft.player.game_music.biome" : "spoticraft.player.game_music.biomes", biomes);
+    }
+
+    /** What the listener changed in a place, then the biomes that play its music. */
+    private List<FormattedCharSequence> tooltip(PlaceMusic music, LibraryState current) {
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        PlaceAdjustment adjustment = current.adjustment(music.place());
+        String playlistId = adjustment.playlistId();
+        if (playlistId != null) {
+            current.playlist(playlistId)
+                    .ifPresent(playlist -> lines.add(Component.translatable(
+                                    adjustment.use() == PlaylistUse.ONLY
+                                            ? "spoticraft.player.game_music.only"
+                                            : "spoticraft.player.game_music.adds",
+                                    playlist.name())
+                            .getVisualOrderText()));
+        }
+        int leftOut = adjustment.leftOut().size();
+        if (leftOut > 0) {
+            lines.add(Component.translatable(
+                            leftOut == 1
+                                    ? "spoticraft.player.game_music.left_out.one"
+                                    : "spoticraft.player.game_music.left_out",
+                            leftOut)
+                    .getVisualOrderText());
+        }
+        if (!music.biomes().isEmpty()) {
+            lines.addAll(font.split(biomeNames(music), TOOLTIP_WIDTH));
+        }
+        return lines;
     }
 
     /** The biomes that play a place's music, by the names the game gives them. */

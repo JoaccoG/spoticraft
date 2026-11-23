@@ -1,7 +1,6 @@
 package io.github.joaccog.spoticraft.core.playback;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
-import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -12,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Plays the game's music in place of the game, while the listener plays nothing of their own: a track of the place
- * that fits the situation, after a silence like the game's. What the listener plays comes first, unless the situation
+ * that fits the situation, after a silence like the game's. The {@link PlaceTracks} say which tracks a place plays. What the listener plays comes first, unless the situation
  * cuts it as the {@link Interruption} allows. A track of the situation goes on when the situation changes, unless the
  * new one cuts the music, as the game does. Tracks the {@link TrackFilter} does not allow never play.
  *
@@ -23,7 +22,7 @@ public final class SituationalMusic {
     /** The silence before the first track, in game ticks, as the game waits. */
     static final int STARTING_DELAY = 100;
 
-    private final Catalog catalog;
+    private final PlaceTracks places;
     private final Player player;
     private final TrackFilter filter;
     private final EventBus events;
@@ -41,12 +40,12 @@ public final class SituationalMusic {
     private @Nullable String last;
 
     @Inject
-    public SituationalMusic(Catalog catalog, Player player, TrackFilter filter, EventBus events) {
-        this(catalog, player, filter, events, RandomGenerator.getDefault());
+    public SituationalMusic(PlaceTracks places, Player player, TrackFilter filter, EventBus events) {
+        this(places, player, filter, events, RandomGenerator.getDefault());
     }
 
-    SituationalMusic(Catalog catalog, Player player, TrackFilter filter, EventBus events, RandomGenerator random) {
-        this.catalog = catalog;
+    SituationalMusic(PlaceTracks places, Player player, TrackFilter filter, EventBus events, RandomGenerator random) {
+        this.places = places;
         this.player = player;
         this.filter = filter;
         this.events = events;
@@ -140,8 +139,7 @@ public final class SituationalMusic {
      * @return false when the place has no track to play
      */
     private boolean start(MusicSituation now, @Nullable String besides) {
-        List<String> allowed = catalog.playedAt(now.place()).stream()
-                .map(Track::id)
+        List<String> allowed = places.tracks(now.place()).stream()
                 .filter(filter::allows)
                 .filter(id -> !id.equals(besides))
                 .toList();

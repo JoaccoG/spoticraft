@@ -12,6 +12,8 @@ import io.github.joaccog.spoticraft.core.collections.NeverPlayChanged;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.PlaylistsChanged;
+import io.github.joaccog.spoticraft.core.context.AdjustmentsChanged;
+import io.github.joaccog.spoticraft.core.context.GameMusicAdjustments;
 import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayedChanged;
@@ -49,6 +51,7 @@ public final class LibraryStore {
     private final RecentlyPlayed recentlyPlayed;
     private final ListeningStatistics statistics;
     private final SituationalMusic situational;
+    private final GameMusicAdjustments adjustments;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
@@ -63,6 +66,7 @@ public final class LibraryStore {
             RecentlyPlayed recentlyPlayed,
             ListeningStatistics statistics,
             SituationalMusic situational,
+            GameMusicAdjustments adjustments,
             EventBus events) {
         this.catalog = catalog;
         this.player = player;
@@ -73,6 +77,7 @@ public final class LibraryStore {
         this.recentlyPlayed = recentlyPlayed;
         this.statistics = statistics;
         this.situational = situational;
+        this.adjustments = adjustments;
         this.events = events;
     }
 
@@ -87,7 +92,8 @@ public final class LibraryStore {
                 .withPlaylists(playlists.shown(), playlists.sort())
                 .withLiked(likes.liked())
                 .withNeverPlay(neverPlay.blocked())
-                .withRecent(recentlyPlayed.tracks()));
+                .withRecent(recentlyPlayed.tracks())
+                .withAdjustments(adjustments.adjustments()));
         events.subscribe(
                 CatalogUpdated.class,
                 updated -> state.updateAndGet(current -> current.withAlbums(AlbumGroup.of(catalog.tracks()))));
@@ -109,6 +115,7 @@ public final class LibraryStore {
                 changed -> state.updateAndGet(current -> current.withRecent(recentlyPlayed.tracks())));
         events.subscribe(
                 StatsChanged.class, changed -> state.updateAndGet(current -> current.withStats(changed.stats())));
+        events.subscribe(AdjustmentsChanged.class, changed -> followAdjustments());
         events.subscribe(
                 AutoMusicChanged.class,
                 changed -> state.updateAndGet(
@@ -190,6 +197,26 @@ public final class LibraryStore {
                 neverPlay.allow(allow.trackId());
                 followNeverPlay();
             }
+            case LibraryIntent.UsePlaylistHere use -> {
+                adjustments.usePlaylist(use.place(), use.playlistId(), use.use());
+                followAdjustments();
+            }
+            case LibraryIntent.RemovePlaylistHere remove -> {
+                adjustments.removePlaylist(remove.place());
+                followAdjustments();
+            }
+            case LibraryIntent.LeaveOut leave -> {
+                adjustments.leaveOut(leave.place(), leave.trackId());
+                followAdjustments();
+            }
+            case LibraryIntent.BringBack bring -> {
+                adjustments.bringBack(bring.place(), bring.trackId());
+                followAdjustments();
+            }
+            case LibraryIntent.ResetPlace reset -> {
+                adjustments.reset(reset.place());
+                followAdjustments();
+            }
         }
     }
 
@@ -211,6 +238,11 @@ public final class LibraryStore {
 
     private void followLikes() {
         state.updateAndGet(current -> current.withLiked(likes.liked()));
+    }
+
+    // Read again rather than taken from the event, as with the playlists.
+    private void followAdjustments() {
+        state.updateAndGet(current -> current.withAdjustments(adjustments.adjustments()));
     }
 
     private void followNeverPlay() {
