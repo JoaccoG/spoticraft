@@ -36,6 +36,43 @@ sealed interface TrackCollection {
      */
     LibraryIntent remove(int place, String trackId);
 
+    /**
+     * What the cross of one track says, or null when that track shows no cross. Most collections give every track the
+     * same cross.
+     *
+     * @param place where the track shows, from 0
+     */
+    default @Nullable Component removeLabel(LibraryState state, int place, String trackId) {
+        return removeLabel();
+    }
+
+    /**
+     * What the cross of one track does.
+     *
+     * @param place where the track shows, from 0
+     */
+    default LibraryIntent remove(LibraryState state, int place, String trackId) {
+        return remove(place, trackId);
+    }
+
+    /**
+     * A heading to show above the track at a place, or null.
+     *
+     * @param place where the track shows, from 0
+     */
+    default @Nullable Component headingBefore(LibraryState state, int place) {
+        return null;
+    }
+
+    /**
+     * Whether a track shows faint, as one the collection holds but does not play.
+     *
+     * @param place where the track shows, from 0
+     */
+    default boolean faint(LibraryState state, int place, String trackId) {
+        return false;
+    }
+
     /** Whether its last column shows when each track played, in place of the moods. */
     default boolean showsPlayed() {
         return false;

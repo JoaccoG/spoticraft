@@ -159,9 +159,8 @@ public final class PlayerScreen extends Screen {
                 ACTION,
                 Icon.PLAY,
                 Component.translatable("spoticraft.player.collection.play"),
-                () -> store.dispatch(
-                        new LibraryIntent.PlayAll(CollectionRows.of(collection.tracks(store.state()), store.state())
-                                .playable())));
+                () -> store.dispatch(new LibraryIntent.PlayAll(
+                        CollectionRows.of(collection, store.state()).playable())));
         play.setPosition(heading.right() - ACTION, heading.y() + (heading.height() - ACTION) / 2);
         addRenderableWidget(play);
         return play;
