@@ -81,14 +81,16 @@ Legend for the **Release** column:
 - **v1.x**: the minor releases after it.
 - **Later**: planned for a future release that has no date yet.
 
-### 4.1 Music system takeover
+### 4.1 Vanilla music
 
 | Feature | Release |
 |---|---|
-| Spoticraft replaces the vanilla situational music system | v1 |
-| Configurable silence between tracks for each situation or biome: none (continuous), short, like vanilla, custom range | v1 |
-| Volume normalization so imported and vanilla tracks play at a consistent loudness | v1 |
+| The game's own music plays as in vanilla while Spoticraft plays nothing | v1 |
+| The game's own music stays quiet while Spoticraft plays a track | v1 |
+| The end credits and the dragon fight stop the track Spoticraft plays | v1 |
+| Volume normalization so imported and vanilla tracks play at a consistent loudness | v1.x |
 | Equalizer with presets and adjustable bands | v1.x |
+| Configurable silence between tracks | Later |
 | Crossfade | Not planned |
 
 ### 4.2 Library (catalog)
@@ -126,33 +128,19 @@ Legend for the **Release** column:
 | Queue and "Up next", reorderable | v1 |
 | Respects Minecraft's volume sliders and subtitles | v1 |
 
-### 4.5 Situations (what plays where)
+### 4.5 Situational music
 
-The automatic music follows the rules of vanilla Minecraft, and the player sees them and can adjust a few of them.
+Spoticraft leaves the game's own music to the game in the first release. Choosing what plays in each
+situation comes later.
 
 | Feature | Release |
 |---|---|
-| The automatic music plays where vanilla Minecraft plays it, with the same tracks and silences | v1 |
-| A page lists each situation and biome with its tracks and silence, says these are the vanilla rules and marks what the player changed | v1 |
-| Add a playlist to a situation or biome, to play next to its vanilla tracks | v1 |
-| Replace the tracks of a situation or biome with a playlist | v1 |
-| Leave a track out of one situation or biome while it still plays everywhere else | v1 |
+| Spoticraft plays the music of each situation and biome with the same rules as vanilla | Later |
+| A page lists each situation and biome with its tracks and silence | Later |
+| A playlist added to a situation or biome, or playing in place of its tracks | Later |
+| A track left out of one situation or biome | Later |
 | Presets of Spoticraft's own ("Caves", "Building", "Exploring", "Night"…) stored as JSON rules | Later |
 | Advanced rule editor: combinable conditions (AND/OR), priorities | Later |
-
-How vanilla Minecraft picks the music, in order:
-
-1. A screen with music of its own plays it: the title screen and the end credits.
-2. In the End, the dragon fight plays its music while the boss bar asks for it.
-3. Otherwise the biome where the camera is decides. Each biome can have one music for survival, one for
-   creative mode and one for under water:
-   - under water, only oceans and rivers have music of their own;
-   - in creative mode, the creative music plays in biomes with no music of their own;
-   - everywhere else, the biome's own music plays, or the general Overworld music when it has none.
-4. The Pale Garden has no music. The End and each Nether biome have their own.
-
-The title screen, the credits, the End and the dragon fight cut the music already playing. The silence between tracks is
-the one each music sets, capped by the game's "Music Frequency" option.
 
 ### 4.6 Personal library
 
@@ -160,7 +148,7 @@ the one each music sets, capped by the game's "Music Frequency" option.
 |---|---|
 | Playlists (create, edit, reorder) | v1 |
 | "Liked" tracks | v1 |
-| A "never play" list that blocks tracks in every situation and playlist | v1 |
+| A "never play" list that blocks tracks in everything Spoticraft plays | v1 |
 | History and recently played | v1 |
 | Basic listening statistics | v1 |
 | Playlist folders | v1.x |
@@ -187,7 +175,7 @@ the one each music sets, capped by the game's "Music Frequency" option.
 |---|---|
 | Discord Rich Presence (opt-in) | Later |
 | Explicit Sound Physics Remastered compatibility | Later |
-| Public, versioned API for other mods (sources, metadata, context conditions, events) | Once the core is stable |
+| Public, versioned API for other mods (sources, metadata, events) | Once the core is stable |
 | Until then: integration through resource packs / data files | v1 |
 
 ### 4.9 Localization
