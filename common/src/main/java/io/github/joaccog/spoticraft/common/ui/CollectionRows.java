@@ -10,79 +10,42 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.BiPredicate;
 import java.util.function.Function;
-import java.util.function.IntFunction;
 import java.util.stream.Collectors;
-import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A collection's tracks as rows of fixed height, in the collection's order, with the headings the collection puts
- * between them. A track the library no longer has keeps its place, named from its ID, and shows as unavailable until
- * it comes back.
+ * A collection's tracks as rows of fixed height, in the collection's order. A track the library no longer has keeps
+ * its place, named from its ID, and shows as unavailable until it comes back.
  *
  * @param rows every row, top to bottom
- * @param headings the headings between the rows, top to bottom
  */
-record CollectionRows(List<Row> rows, List<Heading> headings) {
+record CollectionRows(List<Row> rows) {
     static final int TRACK_HEIGHT = TrackRows.TRACK_HEIGHT;
 
     CollectionRows {
         rows = List.copyOf(rows);
-        headings = List.copyOf(headings);
-    }
-
-    /** The tracks of a collection, with its headings and its faint tracks. */
-    static CollectionRows of(TrackCollection collection, LibraryState state) {
-        return of(
-                collection.tracks(state),
-                state,
-                place -> collection.headingBefore(state, place),
-                (place, trackId) -> collection.faint(state, place, trackId));
     }
 
     /**
      * @param trackIds the IDs of the collection's tracks, in order
      */
     static CollectionRows of(List<String> trackIds, LibraryState state) {
-        return of(trackIds, state, place -> null, (place, trackId) -> false);
-    }
-
-    /**
-     * @param trackIds the IDs of the tracks, in order
-     * @param headingBefore the heading above the track at a place, or null
-     * @param faint whether the track at a place shows faint
-     */
-    static CollectionRows of(
-            List<String> trackIds,
-            LibraryState state,
-            IntFunction<@Nullable Component> headingBefore,
-            BiPredicate<Integer, String> faint) {
         Map<String, Track> library = state.albums().stream()
                 .map(AlbumGroup::tracks)
                 .flatMap(List::stream)
                 .collect(Collectors.toMap(Track::id, Function.identity(), (first, second) -> first));
         List<Row> rows = new ArrayList<>();
-        List<Heading> headings = new ArrayList<>();
         int available = 0;
-        int top = 0;
         for (int place = 0; place < trackIds.size(); place++) {
-            Component heading = headingBefore.apply(place);
-            if (heading != null) {
-                headings.add(new Heading(heading, top));
-                top += TRACK_HEIGHT;
-            }
             String trackId = trackIds.get(place);
             Track track = library.get(trackId);
             if (track == null) {
-                rows.add(new Row(place, top, -1, trackId, FallbackTitle.of(trackId), "", List.of(), false, false));
-                top += TRACK_HEIGHT;
+                rows.add(new Row(place, -1, trackId, FallbackTitle.of(trackId), "", List.of(), false));
                 continue;
             }
             rows.add(new Row(
                     place,
-                    top,
                     available++,
                     trackId,
                     track.title(),
@@ -91,25 +54,21 @@ record CollectionRows(List<Row> rows, List<Heading> headings) {
                             .filter(tag -> tag.kind() == TagKind.MOOD)
                             .map(Tag::id)
                             .toList(),
-                    Objects.equals(state.playing(), trackId),
-                    faint.test(place, trackId)));
-            top += TRACK_HEIGHT;
+                    Objects.equals(state.playing(), trackId)));
         }
-        return new CollectionRows(rows, headings);
+        return new CollectionRows(rows);
     }
 
-    /** The height of every row and heading together. */
+    /** The height of every row together. */
     int height() {
-        return (rows.size() + headings.size()) * TRACK_HEIGHT;
+        return rows.size() * TRACK_HEIGHT;
     }
 
     /** The row at a height from the top, if any. */
     @Nullable
     Row at(int offset) {
-        return rows.stream()
-                .filter(row -> row.top() <= offset && offset < row.top() + TRACK_HEIGHT)
-                .findFirst()
-                .orElse(null);
+        int place = Math.floorDiv(offset, TRACK_HEIGHT);
+        return offset < 0 || place >= rows.size() ? null : rows.get(place);
     }
 
     /** The IDs of the tracks the library has, in the collection's order: the list the collection plays. */
@@ -149,32 +108,21 @@ record CollectionRows(List<Row> rows, List<Heading> headings) {
     record Drop(int to, int line) {}
 
     /**
-     * A heading between the rows, such as the name of a playlist.
-     *
-     * @param top how far from the top of the list it starts
-     */
-    record Heading(Component label, int top) {}
-
-    /**
      * A track of the collection.
      *
      * @param place where it is in the collection, from 0
-     * @param top how far from the top of the list it starts
      * @param playablePlace where it is in {@link #playable()}, or -1 when the library does not have it
      * @param moods the IDs of its mood tags
      * @param playing whether it is the track that plays
-     * @param faint whether it shows faint, as a track the collection has but does not play
      */
     record Row(
             int place,
-            int top,
             int playablePlace,
             String trackId,
             String title,
             String composers,
             List<String> moods,
-            boolean playing,
-            boolean faint) {
+            boolean playing) {
         Row {
             moods = List.copyOf(moods);
         }
@@ -182,6 +130,11 @@ record CollectionRows(List<Row> rows, List<Heading> headings) {
         /** Whether the library has the track, so it can play. */
         boolean available() {
             return playablePlace >= 0;
+        }
+
+        /** How far from the top of the list it starts. */
+        int top() {
+            return place * TRACK_HEIGHT;
         }
     }
 }

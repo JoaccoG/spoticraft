@@ -16,7 +16,6 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Queue;
@@ -59,16 +58,6 @@ final class PlayerRig {
         catalog.refresh(Dataset.empty(), Placements.none());
         events.subscribe(PlaybackEvent.class, Runnable::run, published::add);
         events.subscribe(TransportEvent.class, Runnable::run, published::add);
-    }
-
-    /** Has the game play tracks at the place of a sound event, and nowhere else. */
-    void placeAt(String soundEvent, String... trackIds) {
-        List<Placements.SoundEntry> entries = Arrays.stream(trackIds)
-                .<Placements.SoundEntry>map(Placements.SoundEntry.File::new)
-                .toList();
-        catalog.refresh(
-                Dataset.empty(),
-                Placements.builder().event(soundEvent, false, entries).build());
     }
 
     private static AudioFile file(String trackId) {

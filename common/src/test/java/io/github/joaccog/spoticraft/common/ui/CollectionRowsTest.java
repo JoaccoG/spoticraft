@@ -7,7 +7,6 @@ import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import java.util.List;
-import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 class CollectionRowsTest {
@@ -68,23 +67,6 @@ class CollectionRowsTest {
         assertThat(rows.drop(last, 0)).isEqualTo(new CollectionRows.Drop(0, first.top()));
         assertThat(rows.drop(first, 0)).as("where it is").isNull();
         assertThat(rows.drop(last, rows.height())).as("where it is").isNull();
-    }
-
-    @Test
-    void putsTheCollectionsHeadingsBetweenTheRows() {
-        CollectionRows rows = CollectionRows.of(
-                List.of(SWEDEN.id(), CAT.id()),
-                library,
-                place -> place == 1 ? Component.literal("Records") : null,
-                (place, trackId) -> place == 0);
-
-        int height = CollectionRows.TRACK_HEIGHT;
-        assertThat(rows.headings()).extracting(CollectionRows.Heading::top).containsExactly(height);
-        assertThat(rows.rows()).extracting(Row::top).containsExactly(0, 2 * height);
-        assertThat(rows.rows()).extracting(Row::faint).containsExactly(true, false);
-        assertThat(rows.height()).isEqualTo(3 * height);
-        assertThat(rows.at(height + 1)).as("the heading").isNull();
-        assertThat(rows.at(2 * height + 1)).isEqualTo(rows.rows().get(1));
     }
 
     private static List<String> playlist(String... trackIds) {

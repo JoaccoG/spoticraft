@@ -57,13 +57,6 @@ public final class Catalog {
         return Optional.ofNullable(tracks.get(id));
     }
 
-    /** The tracks the game plays somewhere, sorted by ID: in a situation, a biome, from a music disc. */
-    public List<Track> playedAt(Place place) {
-        return tracks.values().stream()
-                .filter(track -> track.places().contains(place))
-                .toList();
-    }
-
     private static Track describe(String id, String source, Dataset dataset, Placements placements) {
         List<Place> places = placements.of(id);
         return dataset.track(id)
