@@ -222,6 +222,15 @@ public final class Player {
         if (ticket != request) {
             return;
         }
+        if (unwrap(problem) instanceof OutputInterruptedException) {
+            // The game dropped the sound, as when it changes worlds: the track carries on from what was heard.
+            target.position = target.positionAt(clock.instant());
+            target.since = null;
+            target.stream = null;
+            target.seeking = false;
+            open(target);
+            return;
+        }
         held = null;
         Throwable failure = problem == null ? failure(stream) : problem;
         events.publish(
@@ -242,13 +251,19 @@ public final class Player {
     }
 
     private static String describe(@Nullable Throwable failure) {
+        Throwable cause = unwrap(failure);
+        String message = cause == null ? null : cause.getMessage();
+        return message == null ? "Unknown problem" : message;
+    }
+
+    /** The problem a future or a stream wraps, if any. */
+    private static @Nullable Throwable unwrap(@Nullable Throwable failure) {
         Throwable cause = failure;
         while ((cause instanceof CompletionException || cause instanceof UncheckedIOException)
                 && cause.getCause() != null) {
             cause = cause.getCause();
         }
-        String message = cause == null ? null : cause.getMessage();
-        return message == null ? "Unknown problem" : message;
+        return cause;
     }
 
     /** The track the player holds and where it stands in it. Only touched while holding the player's lock. */

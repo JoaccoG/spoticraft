@@ -206,6 +206,25 @@ class PlayerTest {
     }
 
     @Test
+    void carriesOnFromWhatWasHeardWhenTheSoundEngineLetsGo() throws IOException {
+        player.play(SWEDEN);
+        worker.runAll();
+        clock.advance(Duration.ofMillis(4));
+
+        output.interrupt();
+        worker.runAll();
+
+        Duration heardUntil = STEREO.duration(STEREO.frames(Duration.ofMillis(4)));
+        float[] first = new float[2];
+        output.stream().read(first, 0, 2);
+        assertThat(first).containsExactly(352, 353);
+        assertThat(output.started).containsExactly(SWEDEN, SWEDEN);
+        assertThat(player.playing()).map(Track::id).contains(SWEDEN);
+        assertThat(published)
+                .containsExactly(new PlaybackStarted(SWEDEN, "Sweden"), new PlaybackResumed(SWEDEN, heardUntil));
+    }
+
+    @Test
     void waitsUntilTheReadAudioIsHeard() {
         player.play(SWEDEN);
         worker.runAll();

@@ -9,7 +9,8 @@ public interface AudioOutput {
      * Starts playing a stream, in place of the one playing before.
      *
      * @return completes once the stream has played out, which can be a few seconds after its last sample was read,
-     *     and completes exceptionally when it could not play to its end
+     *     and completes exceptionally when it could not play to its end: with an {@link OutputInterruptedException}
+     *     when the sound engine let go of a stream it had not read to its end
      */
     CompletableFuture<Void> start(Track track, PlaybackStream stream);
 
