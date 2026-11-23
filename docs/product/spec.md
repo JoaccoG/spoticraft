@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. Decisions are approved. Open questions are listed in §9. |
-| **Last updated** | 2026-11-17 |
+| **Last updated** | 2026-11-22 |
 | **Target** | Minecraft Java Edition 26.3 · Fabric + NeoForge |
 | **Related** | [Architecture Decision Records](../adr/README.md) |
 
@@ -18,8 +18,11 @@ volume and, indirectly, how often it plays. **Spoticraft turns Minecraft into a 
 feels like a modern streaming app. It is built first and foremost around Minecraft's own music.**
 
 Players can browse, search and organize every track by composer, album, year and tags; build
-playlists; decide what plays in which situation (the Nether, night, combat, underwater…); block the
-tracks they never want to hear; and bring their own music into the game.
+playlists; block the tracks they never want to hear; and bring their own music into the game.
+
+The first release is a player the listener drives. Spoticraft plays what the player picks, and the
+game's own music keeps playing as in vanilla whenever the player picks nothing. Deciding what plays in
+each situation of the game comes after the first release.
 
 ### 1.1 Positioning
 
@@ -32,8 +35,9 @@ Existing mods each cover a slice of this space:
 | Control vanilla music | Music Track Skip, Simple Music Control, Playlist | Lacks a library, search and context playlists |
 | Custom discs in the world | Etched, AudioPlayer | Focused on world content, which Spoticraft never adds |
 
-No mod combines **a full library (vanilla + other mods + resource packs + imported), contextual
-playlists, a Spotify-grade UI, and an extension API**. That combination is Spoticraft's identity.
+No mod combines **a full library (vanilla + other mods + resource packs + imported), a
+Spotify-grade UI, contextual playlists and an extension API**. That combination is Spoticraft's identity,
+and the first release starts with the library and the UI.
 
 ### 1.2 Principles
 
