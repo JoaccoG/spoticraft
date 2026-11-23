@@ -37,6 +37,9 @@ public final class PlaybackStream implements Closeable {
     private final BlockingQueue<float[]> chunks = new ArrayBlockingQueue<>(BUFFERED_CHUNKS);
     private final CompletableFuture<Void> ended = new CompletableFuture<>();
     private volatile boolean closed;
+    /** Whether the sound engine read the whole track, or as far as it could be decoded. */
+    private volatile boolean readToEnd;
+
     private volatile @Nullable IOException failure;
 
     private float @Nullable [] chunk;
@@ -80,6 +83,14 @@ public final class PlaybackStream implements Closeable {
      */
     public CompletableFuture<Void> whenEnded() {
         return ended.copy();
+    }
+
+    /**
+     * Whether the sound engine read the whole track, or as far as it could be decoded. A stream closed before that was
+     * cut short.
+     */
+    public boolean readToEnd() {
+        return readToEnd;
     }
 
     /**
@@ -189,6 +200,7 @@ public final class PlaybackStream implements Closeable {
     }
 
     private void finish() throws IOException {
+        readToEnd = true;
         IOException problem = failure;
         if (problem != null) {
             throw fail(problem);
@@ -198,6 +210,7 @@ public final class PlaybackStream implements Closeable {
 
     private IOException fail(IOException problem) {
         drained = true;
+        readToEnd = true;
         ended.completeExceptionally(problem);
         return problem;
     }
