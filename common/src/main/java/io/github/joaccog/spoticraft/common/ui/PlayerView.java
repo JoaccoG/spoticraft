@@ -9,9 +9,9 @@ import org.jspecify.annotations.Nullable;
 final class PlayerView {
     private boolean upNextOpen;
     private @Nullable TrackCollection collection;
-    private Page page = Page.LIBRARY;
+    private boolean stats;
 
-    /** The collection the main panel shows, or null while it shows another page. */
+    /** The collection the main panel shows, or null while it shows the library or the statistics. */
     @Nullable
     TrackCollection collection() {
         return collection;
@@ -26,34 +26,23 @@ final class PlayerView {
     /** Shows a collection in the main panel, or the library for null. */
     void open(@Nullable TrackCollection collection) {
         this.collection = collection;
-        page = Page.LIBRARY;
+        stats = false;
     }
 
     /** Whether the main panel shows the listening statistics. */
     boolean stats() {
-        return page == Page.STATS;
+        return stats;
     }
 
     /** Shows the listening statistics in the main panel. */
     void openStats() {
         collection = null;
-        page = Page.STATS;
-    }
-
-    /** Whether the main panel shows where the game plays its music. */
-    boolean gameMusic() {
-        return page == Page.GAME_MUSIC;
-    }
-
-    /** Shows where the game plays its music in the main panel. */
-    void openGameMusic() {
-        collection = null;
-        page = Page.GAME_MUSIC;
+        stats = true;
     }
 
     /** Whether the main panel shows the library. */
     boolean library() {
-        return collection == null && page == Page.LIBRARY;
+        return collection == null && !stats;
     }
 
     /** Whether Up next shows beside the track list. */
@@ -63,12 +52,5 @@ final class PlayerView {
 
     void setUpNextOpen(boolean open) {
         upNextOpen = open;
-    }
-
-    /** The pages of the main panel that are not a collection. */
-    private enum Page {
-        LIBRARY,
-        STATS,
-        GAME_MUSIC
     }
 }

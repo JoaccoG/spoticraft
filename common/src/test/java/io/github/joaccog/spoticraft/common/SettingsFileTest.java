@@ -2,7 +2,6 @@ package io.github.joaccog.spoticraft.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.joaccog.spoticraft.core.playback.Interruption;
 import io.github.joaccog.spoticraft.core.playback.PlayModes;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
 import java.io.IOException;
@@ -25,20 +24,17 @@ class SettingsFileTest {
                           "schemaVersion": 1,
                           "library": "global",
                           "shuffle": false,
-                          "repeat": "off",
-                          "situation_interrupts": "exceptional"
+                          "repeat": "off"
                         }
                         """);
     }
 
     @Test
     void readsWhatThePlayerSet() throws IOException {
-        write("{\"schemaVersion\": 1, \"library\": \"instance\", \"shuffle\": true, \"repeat\": \"one\","
-                + " \"situation_interrupts\": \"never\"}");
+        write("{\"schemaVersion\": 1, \"library\": \"instance\", \"shuffle\": true, \"repeat\": \"one\"}");
 
         assertThat(new SettingsFile(platform()).load())
-                .isEqualTo(
-                        new Settings(Settings.Library.INSTANCE, new PlayModes(true, Repeat.ONE), Interruption.NEVER));
+                .isEqualTo(new Settings(Settings.Library.INSTANCE, new PlayModes(true, Repeat.ONE)));
     }
 
     @Test
@@ -64,9 +60,7 @@ class SettingsFileTest {
 
         settings.update(current -> current.withPlayModes(new PlayModes(true, Repeat.ALL)));
 
-        assertThat(settings.load())
-                .isEqualTo(new Settings(
-                        Settings.Library.INSTANCE, new PlayModes(true, Repeat.ALL), Interruption.EXCEPTIONAL));
+        assertThat(settings.load()).isEqualTo(new Settings(Settings.Library.INSTANCE, new PlayModes(true, Repeat.ALL)));
     }
 
     @Test

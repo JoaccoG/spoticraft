@@ -2,7 +2,6 @@ package io.github.joaccog.spoticraft.common;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import io.github.joaccog.spoticraft.core.playback.Interruption;
 import io.github.joaccog.spoticraft.core.playback.PlayModes;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
 import io.github.joaccog.spoticraft.infra.storage.VersionedJsonFile;
@@ -27,7 +26,6 @@ final class SettingsFile {
     private static final String LIBRARY = "library";
     private static final String SHUFFLE = "shuffle";
     private static final String REPEAT = "repeat";
-    private static final String SITUATION_INTERRUPTS = "situation_interrupts";
 
     private final VersionedJsonFile<Settings> file;
 
@@ -78,9 +76,7 @@ final class SettingsFile {
             boolean shuffle = flag(json, SHUFFLE, defaults.playModes().shuffle());
             Repeat repeat =
                     choice(json, REPEAT, Repeat.class, defaults.playModes().repeat());
-            Interruption interruption =
-                    choice(json, SITUATION_INTERRUPTS, Interruption.class, defaults.situationInterrupts());
-            return new Settings(library, new PlayModes(shuffle, repeat), interruption);
+            return new Settings(library, new PlayModes(shuffle, repeat));
         }
 
         private static <E extends Enum<E>> E choice(JsonObject json, String name, Class<E> type, E fallback) {
@@ -125,8 +121,6 @@ final class SettingsFile {
             json.addProperty(LIBRARY, settings.library().name().toLowerCase(Locale.ROOT));
             json.addProperty(SHUFFLE, settings.playModes().shuffle());
             json.addProperty(REPEAT, settings.playModes().repeat().name().toLowerCase(Locale.ROOT));
-            json.addProperty(
-                    SITUATION_INTERRUPTS, settings.situationInterrupts().name().toLowerCase(Locale.ROOT));
             return json;
         }
     }

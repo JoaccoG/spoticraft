@@ -1,16 +1,11 @@
 package io.github.joaccog.spoticraft.common.ui;
 
-import io.github.joaccog.spoticraft.common.VanillaMusicRules;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
-import io.github.joaccog.spoticraft.core.catalog.Place;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
-import io.github.joaccog.spoticraft.core.context.PlaceAdjustment;
-import io.github.joaccog.spoticraft.core.context.PlaylistUse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -36,7 +31,6 @@ public final class PlayerScreen extends Screen {
     private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
 
     private final LibraryStore store;
-    private final VanillaMusicRules gameMusic;
     private final PlayerView view;
     private final @Nullable Screen parent;
     private PlayerLayout layout = PlayerLayout.of(0, 0);
@@ -56,10 +50,9 @@ public final class PlayerScreen extends Screen {
     private final TrackDrag drag = new TrackDrag();
     private @Nullable Sidebar sidebar;
 
-    PlayerScreen(LibraryStore store, VanillaMusicRules gameMusic, PlayerView view, @Nullable Screen parent) {
+    PlayerScreen(LibraryStore store, PlayerView view, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
         this.store = store;
-        this.gameMusic = gameMusic;
         this.view = view;
         this.parent = parent;
     }
@@ -116,18 +109,9 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.Liked liked -> addPlayButton(liked);
                 case TrackCollection.NeverPlayed neverPlayed -> {}
                 case TrackCollection.Recent recent -> {}
-                case TrackCollection.OfPlace place -> addPlaceActions(place.place());
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
-        } else if (view.gameMusic()) {
-            addRenderableWidget(new GameMusicPanel(
-                    list,
-                    font,
-                    store::state,
-                    gameMusic.places(),
-                    Minecraft.getInstance().level != null,
-                    place -> open(new TrackCollection.OfPlace(place))));
         } else {
             addRenderableWidget(trackList(list));
         }
@@ -156,79 +140,15 @@ public final class PlayerScreen extends Screen {
         addRenderableWidget(delete);
     }
 
-    /** The buttons at the right of a place's title: play its tracks, and adjust its music. */
-    private void addPlaceActions(Place place) {
-        IconButton play = addPlayButton(new TrackCollection.OfPlace(place));
-        IconButton adjust = IconButton.plain(
-                ACTION,
-                Icon.SLIDERS,
-                Component.translatable("spoticraft.player.place.adjust"),
-                () -> openPlaceMenu(place));
-        adjust.setPosition(play.getX() - 4 - ACTION, play.getY());
-        addRenderableWidget(adjust);
-    }
-
-    /**
-     * What the listener can change in the music of a place: a playlist it plays along with its own tracks or in their
-     * place, and going back to vanilla. The menu opens under the button.
-     */
-    private void openPlaceMenu(Place place) {
-        LibraryState current = store.state();
-        PlaceAdjustment adjustment = current.adjustment(place);
-        List<PopupMenu.Entry> entries = new ArrayList<>();
-        entries.add(PopupMenu.Entry.more(
-                Component.translatable("spoticraft.player.place.add_playlist"),
-                playlistChoices(current, place, PlaylistUse.ADD)));
-        entries.add(PopupMenu.Entry.more(
-                Component.translatable("spoticraft.player.place.only_playlist"),
-                playlistChoices(current, place, PlaylistUse.ONLY)));
-        String playlistId = adjustment.playlistId();
-        if (playlistId != null) {
-            String name = current.playlist(playlistId).map(Playlist::name).orElse("");
-            entries.add(new PopupMenu.Entry(
-                    Component.translatable("spoticraft.player.place.remove_playlist", name),
-                    () -> store.dispatch(new LibraryIntent.RemovePlaylistHere(place))));
-        }
-        if (adjustment.adjusts()) {
-            entries.add(new PopupMenu.Entry(
-                    Component.translatable("spoticraft.player.place.reset"), () -> resetPlace(place)));
-        }
-        openMenu(entries, heading.right() - 2 * ACTION - 4, heading.bottom());
-    }
-
-    /** The listener's playlists, each giving its tracks to a place the way asked. */
-    private List<PopupMenu.Entry> playlistChoices(LibraryState current, Place place, PlaylistUse use) {
-        if (current.playlists().isEmpty()) {
-            return List.of(
-                    new PopupMenu.Entry(Component.translatable("spoticraft.player.place.no_playlists"), () -> {}));
-        }
-        return current.playlists().stream()
-                .map(playlist -> new PopupMenu.Entry(
-                        Component.literal(playlist.name()),
-                        () -> store.dispatch(new LibraryIntent.UsePlaylistHere(place, playlist.id(), use))))
-                .toList();
-    }
-
-    /** Asks whether to take a place back to vanilla, and does. */
-    private void resetPlace(Place place) {
-        ask(Dialog.confirm(
-                font,
-                new Box(0, 0, width, height),
-                Component.translatable("spoticraft.player.place.reset.title", PlaceNames.of(place)),
-                Component.translatable("spoticraft.player.place.reset.message"),
-                Component.translatable("spoticraft.player.place.reset.confirm"),
-                Component.translatable("spoticraft.player.dialog.cancel"),
-                () -> store.dispatch(new LibraryIntent.ResetPlace(place))));
-    }
-
     /** The button at the right of a collection's title that plays it from the start, or from anywhere shuffling. */
     private IconButton addPlayButton(TrackCollection collection) {
         IconButton play = IconButton.primary(
                 ACTION,
                 Icon.PLAY,
                 Component.translatable("spoticraft.player.collection.play"),
-                () -> store.dispatch(new LibraryIntent.PlayAll(
-                        CollectionRows.of(collection, store.state()).playable())));
+                () -> store.dispatch(
+                        new LibraryIntent.PlayAll(CollectionRows.of(collection.tracks(store.state()), store.state())
+                                .playable())));
         play.setPosition(heading.right() - ACTION, heading.y() + (heading.height() - ACTION) / 2);
         addRenderableWidget(play);
         return play;
@@ -296,7 +216,7 @@ public final class PlayerScreen extends Screen {
 
     /** Shows a collection in the main panel, or the library for null. */
     private void open(@Nullable TrackCollection collection) {
-        if (!Objects.equals(collection, view.collection()) || view.stats() || view.gameMusic()) {
+        if (!Objects.equals(collection, view.collection()) || view.stats()) {
             view.open(collection);
             rebuildWidgets();
         }
@@ -307,14 +227,6 @@ public final class PlayerScreen extends Screen {
         store.dispatch(new LibraryIntent.ShowStats(store.state().statsPeriod()));
         if (!view.stats()) {
             view.openStats();
-            rebuildWidgets();
-        }
-    }
-
-    /** Shows where the game plays its music. */
-    private void openGameMusic() {
-        if (!view.gameMusic()) {
-            view.openGameMusic();
             rebuildWidgets();
         }
     }
@@ -593,13 +505,6 @@ public final class PlayerScreen extends Screen {
                     Component.translatable("spoticraft.player.stats.subtitle"));
             return;
         }
-        if (view.gameMusic()) {
-            drawTitle(
-                    graphics,
-                    Component.translatable("spoticraft.player.game_music"),
-                    Component.translatable("spoticraft.player.game_music.subtitle"));
-            return;
-        }
         List<AlbumGroup> albums = store.state().albums();
         int tracks = albums.stream().mapToInt(group -> group.tracks().size()).sum();
         long releases = albums.stream().filter(group -> group.album() != null).count();
@@ -640,11 +545,6 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openStats() {
             PlayerScreen.this.openStats();
-        }
-
-        @Override
-        public void openGameMusic() {
-            PlayerScreen.this.openGameMusic();
         }
 
         @Override

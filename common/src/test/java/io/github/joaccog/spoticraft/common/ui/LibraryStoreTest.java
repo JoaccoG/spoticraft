@@ -7,7 +7,6 @@ import io.github.joaccog.spoticraft.api.source.TrackSource;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.Dataset;
-import io.github.joaccog.spoticraft.core.catalog.Place;
 import io.github.joaccog.spoticraft.core.catalog.Placements;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Likes;
@@ -18,10 +17,6 @@ import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
 import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.TrackListStore;
-import io.github.joaccog.spoticraft.core.context.GameMusicAdjustments;
-import io.github.joaccog.spoticraft.core.context.GameMusicStore;
-import io.github.joaccog.spoticraft.core.context.PlaceAdjustment;
-import io.github.joaccog.spoticraft.core.context.PlaylistUse;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.insights.Listen;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
@@ -43,7 +38,6 @@ import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
-import io.github.joaccog.spoticraft.core.playback.SituationalMusic;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import io.github.joaccog.spoticraft.core.playback.TrackFilter;
 import io.github.joaccog.spoticraft.core.playback.UpNext;
@@ -55,7 +49,6 @@ import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -81,22 +74,8 @@ class LibraryStoreTest {
             new RecentlyPlayed(new EmptyHistory(), events, InstantSource.system());
     private final ListeningStatistics statistics =
             new ListeningStatistics(new EmptyHistory(), catalog, events, InstantSource.system());
-    private final SituationalMusic situational = new SituationalMusic(
-            place -> catalog.playedAt(place).stream().map(Track::id).toList(), player, TrackFilter.ALL, events);
-    private final GameMusicAdjustments adjustments =
-            new GameMusicAdjustments(new SavedAdjustments(), catalog, playlists, events);
-    private final LibraryStore store = new LibraryStore(
-            catalog,
-            player,
-            queue,
-            playlists,
-            likes,
-            neverPlay,
-            recentlyPlayed,
-            statistics,
-            situational,
-            adjustments,
-            events);
+    private final LibraryStore store =
+            new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -106,26 +85,6 @@ class LibraryStoreTest {
 
         assertThat(titles(store.state())).containsExactly("Sweden");
         assertThat(store.state().playing()).isNull();
-    }
-
-    @Test
-    void showsWhatTheListenerChangesInTheMusicOfAPlace() {
-        Place survival = Place.Situation.SURVIVAL;
-        store.start();
-
-        store.dispatch(new LibraryIntent.LeaveOut(survival, SWEDEN));
-        assertThat(store.state().adjustment(survival).leftOut()).containsExactly(SWEDEN);
-
-        store.dispatch(new LibraryIntent.UsePlaylistHere(survival, "p1", PlaylistUse.ONLY));
-        assertThat(store.state().adjustment(survival).playlistId()).isEqualTo("p1");
-
-        store.dispatch(new LibraryIntent.BringBack(survival, SWEDEN));
-        store.dispatch(new LibraryIntent.RemovePlaylistHere(survival));
-        assertThat(store.state().adjustments()).isEmpty();
-
-        store.dispatch(new LibraryIntent.LeaveOut(survival, SWEDEN));
-        store.dispatch(new LibraryIntent.ResetPlace(survival));
-        assertThat(store.state().adjustment(survival)).isEqualTo(PlaceAdjustment.NONE);
     }
 
     @Test
@@ -256,17 +215,7 @@ class LibraryStoreTest {
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved, TrackFilter.ALL);
         queue.start();
         LibraryStore store = new LibraryStore(
-                catalog,
-                player,
-                queue,
-                playlists,
-                likes,
-                neverPlay,
-                recentlyPlayed,
-                statistics,
-                situational,
-                adjustments,
-                events);
+                catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
 
         store.start();
 
@@ -572,20 +521,6 @@ class LibraryStoreTest {
         @Override
         public void save(PlayModes modes) {
             this.modes = modes;
-        }
-    }
-
-    private static final class SavedAdjustments implements GameMusicStore {
-        private Map<Place, PlaceAdjustment> saved = Map.of();
-
-        @Override
-        public Map<Place, PlaceAdjustment> load() {
-            return saved;
-        }
-
-        @Override
-        public void save(Map<Place, PlaceAdjustment> adjustments) {
-            saved = Map.copyOf(adjustments);
         }
     }
 }

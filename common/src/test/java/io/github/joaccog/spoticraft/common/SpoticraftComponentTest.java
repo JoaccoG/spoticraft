@@ -34,9 +34,8 @@ class SpoticraftComponentTest {
     }
 
     @Test
-    void sharesOneGameMusicThatLeavesTheGameNoMusicToPlay() {
-        assertThat(component.gameMusic()).isSameAs(component.gameMusic());
-        assertThat(component.gameMusic().select(null)).isNull();
+    void leavesTheGameMusicAloneWhileNothingPlays() {
+        assertThat(component.gameMusic().muted()).isFalse();
     }
 
     @Test
@@ -57,8 +56,7 @@ class SpoticraftComponentTest {
                 CatalogModule.class,
                 AudioModule.class,
                 StorageModule.class,
-                CollectionsModule.class,
-                ContextModule.class
+                CollectionsModule.class
             })
     interface TestComponent extends SpoticraftComponent {}
 
