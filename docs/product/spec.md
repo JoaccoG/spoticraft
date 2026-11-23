@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. Decisions are approved. Open questions are listed in §9. |
-| **Last updated** | 2026-11-17 |
+| **Last updated** | 2026-11-22 |
 | **Target** | Minecraft Java Edition 26.3 · Fabric + NeoForge |
 | **Related** | [Architecture Decision Records](../adr/README.md) |
 
@@ -18,8 +18,11 @@ volume and, indirectly, how often it plays. **Spoticraft turns Minecraft into a 
 feels like a modern streaming app. It is built first and foremost around Minecraft's own music.**
 
 Players can browse, search and organize every track by composer, album, year and tags; build
-playlists; decide what plays in which situation (the Nether, night, combat, underwater…); block the
-tracks they never want to hear; and bring their own music into the game.
+playlists; block the tracks they never want to hear; and bring their own music into the game.
+
+The first release is a player the listener drives. Spoticraft plays what the player picks, and the
+game's own music keeps playing as in vanilla whenever the player picks nothing. Deciding what plays in
+each situation of the game comes after the first release.
 
 ### 1.1 Positioning
 
@@ -32,8 +35,9 @@ Existing mods each cover a slice of this space:
 | Control vanilla music | Music Track Skip, Simple Music Control, Playlist | Lacks a library, search and context playlists |
 | Custom discs in the world | Etched, AudioPlayer | Focused on world content, which Spoticraft never adds |
 
-No mod combines **a full library (vanilla + other mods + resource packs + imported), contextual
-playlists, a Spotify-grade UI, and an extension API**. That combination is Spoticraft's identity.
+No mod combines **a full library (vanilla + other mods + resource packs + imported), a
+Spotify-grade UI, contextual playlists and an extension API**. That combination is Spoticraft's identity,
+and the first release starts with the library and the UI.
 
 ### 1.2 Principles
 
@@ -77,14 +81,16 @@ Legend for the **Release** column:
 - **v1.x**: the minor releases after it.
 - **Later**: planned for a future release that has no date yet.
 
-### 4.1 Music system takeover
+### 4.1 Vanilla music
 
 | Feature | Release |
 |---|---|
-| Spoticraft replaces the vanilla situational music system | v1 |
-| Configurable silence between tracks for each situation or biome: none (continuous), short, like vanilla, custom range | v1 |
-| Volume normalization so imported and vanilla tracks play at a consistent loudness | v1 |
+| The game's own music plays as in vanilla while Spoticraft plays nothing | v1 |
+| The game's own music stays quiet while Spoticraft plays a track | v1 |
+| The end credits and the dragon fight stop the track Spoticraft plays | v1 |
+| Volume normalization so imported and vanilla tracks play at a consistent loudness | v1.x |
 | Equalizer with presets and adjustable bands | v1.x |
+| Configurable silence between tracks | Later |
 | Crossfade | Not planned |
 
 ### 4.2 Library (catalog)
@@ -93,12 +99,14 @@ Legend for the **Release** column:
 |---|---|
 | Full vanilla soundtrack + all music discs | v1 |
 | Menu, credits, End, underwater and other special music | v1 |
-| Music registered by other installed mods, auto-detected | v1 |
-| Music added or replaced by active resource packs | v1 |
+| Music registered by other installed mods, auto-detected | v1.x |
+| Music added or replaced by active resource packs | v1.x |
 | Curated metadata dataset shipped with the mod: composer, album, year, game version added, Spoticraft tags | v1 |
-| User-defined tags and local metadata overrides | v1 |
-| Browse by composer, album, year, tag, source | v1 |
-| Search (fuzzy) with filters | v1 |
+| User-defined tags and local metadata overrides | v1.x |
+| Browse by composer and album | v1 |
+| Browse by year, tag and source | v1.x |
+| Search by title, composer, album and tag | v1 |
+| Fuzzy search with filters | v1.x |
 | Original cover art for vanilla albums and collections. Official album art is never used. | v1 (minimum set) |
 
 ### 4.3 Import
@@ -109,7 +117,7 @@ Legend for the **Release** column:
 | Watched folders that are read in place and never copied | v1 |
 | Single files imported by copying them into the Spoticraft library | v1 |
 | Read embedded tags (ID3, Vorbis comments) and embedded cover art | v1 |
-| Direct URL import (link to an audio file) | Open question (Q2) |
+| Direct URL import (link to an audio file) | Later |
 | Optional integration with a yt-dlp that the **user installs**. The mod never bundles or downloads it. | Later |
 | Noteblock versions: play `.mid` / `.nbs` with noteblock sounds | Later |
 | Experimental audio → noteblock conversion | Later |
@@ -122,33 +130,19 @@ Legend for the **Release** column:
 | Queue and "Up next", reorderable | v1 |
 | Respects Minecraft's volume sliders and subtitles | v1 |
 
-### 4.5 Situations (what plays where)
+### 4.5 Situational music
 
-The automatic music follows the rules of vanilla Minecraft, and the player sees them and can adjust a few of them.
+Spoticraft leaves the game's own music to the game in the first release. Choosing what plays in each
+situation comes later.
 
 | Feature | Release |
 |---|---|
-| The automatic music plays where vanilla Minecraft plays it, with the same tracks and silences | v1 |
-| A page lists each situation and biome with its tracks and silence, says these are the vanilla rules and marks what the player changed | v1 |
-| Add a playlist to a situation or biome, to play next to its vanilla tracks | v1 |
-| Replace the tracks of a situation or biome with a playlist | v1 |
-| Leave a track out of one situation or biome while it still plays everywhere else | v1 |
+| Spoticraft plays the music of each situation and biome with the same rules as vanilla | Later |
+| A page lists each situation and biome with its tracks and silence | Later |
+| A playlist added to a situation or biome, or playing in place of its tracks | Later |
+| A track left out of one situation or biome | Later |
 | Presets of Spoticraft's own ("Caves", "Building", "Exploring", "Night"…) stored as JSON rules | Later |
 | Advanced rule editor: combinable conditions (AND/OR), priorities | Later |
-
-How vanilla Minecraft picks the music, in order:
-
-1. A screen with music of its own plays it: the title screen and the end credits.
-2. In the End, the dragon fight plays its music while the boss bar asks for it.
-3. Otherwise the biome where the camera is decides. Each biome can have one music for survival, one for
-   creative mode and one for under water:
-   - under water, only oceans and rivers have music of their own;
-   - in creative mode, the creative music plays in biomes with no music of their own;
-   - everywhere else, the biome's own music plays, or the general Overworld music when it has none.
-4. The Pale Garden has no music. The End and each Nether biome have their own.
-
-The title screen, the credits, the End and the dragon fight cut the music already playing. The silence between tracks is
-the one each music sets, capped by the game's "Music Frequency" option.
 
 ### 4.6 Personal library
 
@@ -156,12 +150,13 @@ the one each music sets, capped by the game's "Music Frequency" option.
 |---|---|
 | Playlists (create, edit, reorder) | v1 |
 | "Liked" tracks | v1 |
-| A "never play" list that blocks tracks in every situation and playlist | v1 |
+| Two Spoticraft mixes picked in the curated dataset that nobody edits: "Community Favorites" and "All Time Classics" | v1 |
+| A "never play" list that blocks tracks in everything Spoticraft plays | v1 |
 | History and recently played | v1 |
 | Basic listening statistics | v1 |
 | Playlist folders | v1.x |
 | "Wrapped"-style yearly summary, shareable | Later |
-| Share playlists as a file or a paste-able code. Imported tracks the receiver lacks show as "unavailable". | Open question (Q3) |
+| Share playlists as a file or a paste-able code. Imported tracks the receiver lacks show as "unavailable". | v1.x |
 | Library stored globally and shared across launcher instances. A per-instance library is optional. | v1 |
 
 ### 4.7 User interface
@@ -170,11 +165,11 @@ the one each music sets, capped by the game's "Music Frequency" option.
 |---|---|
 | Full-screen player: sidebar, library, search, queue, now playing | v1 |
 | Opened via configurable keybind, pause-menu button and main-menu button | v1 |
-| Optional HUD mini-player with configurable position | v1 |
+| Optional HUD mini-player with configurable position | v1.x |
 | "Now playing" toast on track change | v1 |
 | Settings inside the Spoticraft UI (also reachable from Mod Menu / NeoForge mod list) | v1 |
 | Configurable keybinds (play/pause, next, previous, volume, like…) | v1 |
-| OS media keys and media overlay (Windows SMTC, Linux MPRIS) | Open question (Q4) |
+| OS media keys and media overlay (Windows SMTC, Linux MPRIS) | v1.x |
 | Aesthetic: "modern vanilla" | v1 |
 
 ### 4.8 Integrations
@@ -183,7 +178,7 @@ the one each music sets, capped by the game's "Music Frequency" option.
 |---|---|
 | Discord Rich Presence (opt-in) | Later |
 | Explicit Sound Physics Remastered compatibility | Later |
-| Public, versioned API for other mods (sources, metadata, context conditions, events) | Once the core is stable |
+| Public, versioned API for other mods (sources, metadata, events) | Once the core is stable |
 | Until then: integration through resource packs / data files | v1 |
 
 ### 4.9 Localization
@@ -232,9 +227,6 @@ Candidate features once a server side exists:
 | # | Question | Notes |
 |---|---|---|
 | Q1 | How exactly do we detect "music" registered by other mods? | Candidates: sound events with `stream: true` in `sounds.json`, IDs under `music.*`, sounds played in the `MUSIC` source. Needs a spike. |
-| Q2 | Does direct URL import ship in v1 or later? | Network access, caching and error UX. |
-| Q3 | Does playlist sharing (file / code) ship in v1 or v1.x? | |
-| Q4 | Do OS media keys (SMTC / MPRIS) ship in v1 or v1.x? | Requires native interop per OS. |
 | Q5 | Crowdin or Weblate? | Both offer free plans for open source. |
 | Q7 | Who produces the original cover art? | Community contributions under CC-BY-4.0. |
 | Q8 | Does the base package move to a GitHub organization before the API is published? | Moving later means renaming `io.github.joaccog.spoticraft` in every API consumer. |
