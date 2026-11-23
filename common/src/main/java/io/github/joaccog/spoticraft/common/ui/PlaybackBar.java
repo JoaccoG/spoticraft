@@ -4,6 +4,7 @@ import io.github.joaccog.spoticraft.core.catalog.Album;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
+import io.github.joaccog.spoticraft.core.playback.AutoTrack;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -156,7 +157,13 @@ final class PlaybackBar {
         int textX = coverX + COVER + 8;
         int width = infoWidth;
         String title = playing == null ? label("idle").getString() : playing.title();
-        String detail = playing == null ? label("idle.hint").getString() : detail(playing);
+        AutoTrack auto = state.get().playingAuto();
+        String detail = playing == null
+                ? label("idle.hint").getString()
+                : auto != null
+                        ? Component.translatable("spoticraft.player.auto_place", PlaceNames.of(auto.place()))
+                                .getString()
+                        : detail(playing);
         graphics.text(
                 font,
                 Paint.fit(font, title, width),

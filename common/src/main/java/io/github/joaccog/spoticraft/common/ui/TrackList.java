@@ -110,7 +110,8 @@ final class TrackList extends AbstractWidget {
                                     true,
                                     shown.likes(track.trackId()),
                                     shown.blocks(track.trackId()),
-                                    null),
+                                    null,
+                                    false),
                             hovered,
                             0);
             }
