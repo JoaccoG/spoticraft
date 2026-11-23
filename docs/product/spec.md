@@ -150,6 +150,7 @@ situation comes later.
 |---|---|
 | Playlists (create, edit, reorder) | v1 |
 | "Liked" tracks | v1 |
+| Two Spoticraft mixes picked in the curated dataset that nobody edits: "Community Favorites" and "All Time Classics" | v1 |
 | A "never play" list that blocks tracks in everything Spoticraft plays | v1 |
 | History and recently played | v1 |
 | Basic listening statistics | v1 |
