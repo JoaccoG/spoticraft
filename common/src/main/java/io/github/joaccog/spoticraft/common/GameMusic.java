@@ -40,11 +40,6 @@ public final class GameMusic {
         this.stop = stop;
     }
 
-    /** Whether the game's music stays quiet, as Spoticraft plays a track. */
-    public boolean muted() {
-        return playing.getAsBoolean();
-    }
-
     /**
      * Takes the music the game picks for the moment.
      *
