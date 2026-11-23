@@ -100,14 +100,14 @@ record TrackColumns(int number, int title, int composer, int moods) {
             String label = track.label();
             graphics.text(font, label, number + 8 - font.width(label) / 2, textY, Theme.TEXT_FAINT, false);
         }
-        int titleColor = track.playing() ? Theme.NOW_TEXT : Theme.TEXT;
+        int titleColor = track.playing() ? Theme.NOW_TEXT : track.faint() ? Theme.TEXT_FAINT : Theme.TEXT;
         graphics.text(font, Paint.fit(font, track.title(), composer - title - 6), title, textY, titleColor, false);
         graphics.text(
                 font,
                 Paint.fit(font, track.composers(), moods - composer - 6),
                 composer,
                 textY,
-                Theme.TEXT_MUTED,
+                track.faint() ? Theme.TEXT_FAINT : Theme.TEXT_MUTED,
                 false);
         if (track.played() != null) {
             drawPlayed(graphics, font, track, textY, chipsEnd, Theme.TEXT_MUTED);
@@ -118,7 +118,8 @@ record TrackColumns(int number, int title, int composer, int moods) {
             if (chipX + font.width(mood) + 6 > chipsEnd) {
                 break;
             }
-            chipX += Paint.chip(graphics, font, mood, chipX, box.y() + 1, Theme.mood(mood)) + 3;
+            int color = track.faint() ? Theme.TEXT_FAINT : Theme.mood(mood);
+            chipX += Paint.chip(graphics, font, mood, chipX, box.y() + 1, color) + 3;
         }
     }
 
@@ -178,6 +179,7 @@ record TrackColumns(int number, int title, int composer, int moods) {
      * @param liked whether the listener likes it
      * @param blocked whether the listener never wants to hear it
      * @param played when it last played, said in place of its moods, or null to show its moods
+     * @param faint whether it shows faint, as a track the list holds but does not play
      */
     record Cells(
             String label,
@@ -188,7 +190,8 @@ record TrackColumns(int number, int title, int composer, int moods) {
             boolean available,
             boolean liked,
             boolean blocked,
-            @Nullable Component played) {
+            @Nullable Component played,
+            boolean faint) {
         Cells {
             moods = List.copyOf(moods);
         }

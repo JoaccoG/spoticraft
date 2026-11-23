@@ -162,10 +162,11 @@ final class CollectionTracks extends AbstractWidget {
                 row.composers(),
                 row.moods(),
                 row.playing(),
-                row.available() && !row.faint(),
+                row.available(),
                 current.likes(row.trackId()),
                 current.blocks(row.trackId()),
-                played(current, row));
+                played(current, row),
+                row.faint());
     }
 
     /** When the row's track last played, for a collection that shows it: "playing now" for the one that plays. */
