@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import java.time.Instant;
 import java.util.List;
@@ -144,6 +145,54 @@ sealed interface TrackCollection {
         @Override
         public LibraryIntent move(int from, int to, String trackId) {
             return new LibraryIntent.MoveLiked(from, to, trackId);
+        }
+    }
+
+    /** One of Spoticraft's mixes: the tracks its collection tag picks, in the library's order. */
+    record OfMix(Mix mix) implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return true;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            return mix.title();
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.albums().stream()
+                    .flatMap(group -> group.tracks().stream())
+                    .filter(track ->
+                            track.tags().stream().anyMatch(tag -> tag.id().equals(mix.tagId())))
+                    .map(Track::id)
+                    .toList();
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.mix.empty");
+        }
+
+        @Override
+        public @Nullable Component removeLabel() {
+            return null;
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            throw new UnsupportedOperationException("A mix keeps the tracks the dataset picked");
+        }
+
+        @Override
+        public boolean reorderable() {
+            return false;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            throw new UnsupportedOperationException("A mix keeps the library's order");
         }
     }
 

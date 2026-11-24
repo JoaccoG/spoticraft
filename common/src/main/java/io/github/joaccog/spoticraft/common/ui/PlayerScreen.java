@@ -109,6 +109,7 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.Liked liked -> addPlayButton(liked);
                 case TrackCollection.NeverPlayed neverPlayed -> {}
                 case TrackCollection.Recent recent -> {}
+                case TrackCollection.OfMix mix -> addPlayButton(mix);
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));

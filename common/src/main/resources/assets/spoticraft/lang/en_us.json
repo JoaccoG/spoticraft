@@ -31,6 +31,7 @@
   "spoticraft.player.mixes": "SPOTICRAFT MIXES",
   "spoticraft.player.mix.favorites": "Community Favorites",
   "spoticraft.player.mix.classics": "All Time Classics",
+  "spoticraft.player.mix.empty": "This mix has no tracks yet",
   "spoticraft.player.playlists": "YOUR PLAYLISTS",
   "spoticraft.player.playlists.empty": "Playlists you make show up here.",
   "spoticraft.player.playlists.new": "+ New playlist",
