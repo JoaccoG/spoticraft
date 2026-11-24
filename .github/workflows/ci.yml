@@ -105,6 +105,11 @@ jobs:
           mkdir -p run/mods
           mv "jars/$LOADER/build/libs/"*.jar run/mods/
 
+      # The runner image can list package versions its mirrors no longer serve. The game test installs graphics
+      # drivers from that list without refreshing it first.
+      - name: Refresh the package index
+        run: sudo apt-get update
+
       - name: Launch the game and join a world
         uses: headlesshq/mc-runtime-test@dfc8a2a0145f723b01abda5e1cf59eaba516d128 # 5.0.0
         with:
