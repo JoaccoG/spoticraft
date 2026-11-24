@@ -31,6 +31,20 @@ class PlaybackStreamTest {
     }
 
     @Test
+    void tellsATrackReadToItsEndFromOneCutShort() throws IOException {
+        PlaybackStream whole = filling(new RampSource(STEREO, 10_000), UNCHANGED);
+        PlaybackStream cut = filling(new RampSource(STEREO, 10_000), UNCHANGED);
+
+        readAll(whole, 4096);
+        cut.read(new float[4096], 0, 4096);
+        cut.close();
+
+        assertThat(whole.readToEnd()).isTrue();
+        assertThat(cut.readToEnd()).isFalse();
+        assertThat(cut.whenEnded()).as("closed").isCompleted();
+    }
+
+    @Test
     void runsTheDspOnEverySample() throws IOException {
         PlaybackStream stream = filling(new RampSource(STEREO, 10_000), (samples, count) -> {
             for (int i = 0; i < count; i++) {

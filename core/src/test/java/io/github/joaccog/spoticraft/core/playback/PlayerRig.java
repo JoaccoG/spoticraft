@@ -170,6 +170,12 @@ final class PlayerRig {
             }
         }
 
+        /** Lets go of the stream before its end, as the sound engine does when the game changes worlds. */
+        void interrupt() {
+            stream().close();
+            heard.completeExceptionally(new OutputInterruptedException());
+        }
+
         /** Reads the stream to its end and plays it out. */
         @Nullable
         String drain() {

@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common;
 
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.playback.AudioOutput;
+import io.github.joaccog.spoticraft.core.playback.OutputInterruptedException;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStream;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -18,7 +19,9 @@ import org.jspecify.annotations.Nullable;
  * also stops the game's own music, so the two never play over each other.
  *
  * <p>The engine reads a stream a few seconds ahead of what it plays, so a track is over only once the engine lets go of
- * its sound. The entry point asks about that on every client tick.
+ * its sound. The entry point asks about that on every client tick. The game also stops every sound when it changes
+ * worlds or reloads its sounds. A sound the engine lets go of before reading its stream to the end was cut short that
+ * way, and the player carries its track on.
  */
 @Singleton
 final class SoundEngineOutput implements AudioOutput {
@@ -46,7 +49,7 @@ final class SoundEngineOutput implements AudioOutput {
                 heard.completeExceptionally(new IOException("The sound engine did not start the track"));
                 return;
             }
-            playing = new Playing(sound, heard);
+            playing = new Playing(sound, stream, heard);
         });
         return heard;
     }
@@ -63,7 +66,11 @@ final class SoundEngineOutput implements AudioOutput {
         SoundManager manager = Minecraft.getInstance().getSoundManager();
         if (current != null && !manager.isActive(current.sound())) {
             playing = null;
-            current.heard().complete(null);
+            if (current.stream().readToEnd()) {
+                current.heard().complete(null);
+            } else {
+                current.heard().completeExceptionally(new OutputInterruptedException());
+            }
         }
     }
 
@@ -76,6 +83,6 @@ final class SoundEngineOutput implements AudioOutput {
         }
     }
 
-    /** A sound in the engine, and what completes once it has played out. */
-    private record Playing(PipelineSound sound, CompletableFuture<Void> heard) {}
+    /** A sound in the engine, the stream it plays, and what completes once it has played out. */
+    private record Playing(PipelineSound sound, PlaybackStream stream, CompletableFuture<Void> heard) {}
 }
