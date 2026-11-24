@@ -1,0 +1,38 @@
+package io.github.joaccog.spoticraft.common.ui;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Tag;
+import io.github.joaccog.spoticraft.core.catalog.TagKind;
+import io.github.joaccog.spoticraft.core.catalog.Track;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class TrackCollectionTest {
+    private static final Tag FAVORITES =
+            new Tag("community-favorites", TagKind.COLLECTION, "Community Favorites", "Loved");
+    private static final Tag CLASSICS = new Tag("all-time-classics", TagKind.COLLECTION, "All Time Classics", "Old");
+
+    @Test
+    void listsTheTracksTheMixesTagPicks() {
+        Track sweden = track("minecraft:music/game/sweden", CLASSICS);
+        Track pigstep = track("minecraft:records/pigstep", FAVORITES);
+        Track cat = track("minecraft:records/cat", CLASSICS, FAVORITES);
+        Track boss = track("minecraft:music/game/boss");
+        LibraryState library = LibraryState.EMPTY.withAlbums(AlbumGroup.of(List.of(sweden, pigstep, cat, boss)));
+
+        assertThat(new TrackCollection.OfMix(Mix.COMMUNITY_FAVORITES).tracks(library))
+                .containsExactlyInAnyOrder(pigstep.id(), cat.id());
+        assertThat(new TrackCollection.OfMix(Mix.ALL_TIME_CLASSICS).tracks(library))
+                .containsExactlyInAnyOrder(sweden.id(), cat.id());
+        assertThat(new TrackCollection.OfMix(Mix.ALL_TIME_CLASSICS).reorderable())
+                .isFalse();
+        assertThat(new TrackCollection.OfMix(Mix.ALL_TIME_CLASSICS).removeLabel())
+                .isNull();
+    }
+
+    private static Track track(String id, Tag... tags) {
+        return new Track(id, id, "minecraft", null, List.of(), List.of(tags), null, List.of());
+    }
+}

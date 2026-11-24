@@ -18,8 +18,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The player's sidebar: the brand, the library's views, Spoticraft's mixes and the player's playlists. The playlists
- * take the room left below the rest and scroll when they do not fit in it. What is not there yet is drawn faint and
- * says it is coming soon when the pointer rests on it.
+ * take the room left below the rest and scroll when they do not fit in it.
  */
 final class Sidebar extends AbstractWidget {
     private static final int PADDING = 6;
@@ -75,8 +74,8 @@ final class Sidebar extends AbstractWidget {
         lines.add(Line.item("spoticraft.player.stats", Target.STATS));
         if (mixes) {
             lines.add(Line.header("spoticraft.player.mixes"));
-            lines.add(Line.item("spoticraft.player.mix.favorites", Target.SOON));
-            lines.add(Line.item("spoticraft.player.mix.classics", Target.SOON));
+            lines.add(Line.item("spoticraft.player.mix.favorites", Target.COMMUNITY_FAVORITES));
+            lines.add(Line.item("spoticraft.player.mix.classics", Target.ALL_TIME_CLASSICS));
         }
         lines.add(new Line(Kind.HEADER, Component.translatable("spoticraft.player.playlists"), Target.SORT));
         lines.add(Line.item("spoticraft.player.playlists.new", Target.NEW_PLAYLIST));
@@ -135,7 +134,7 @@ final class Sidebar extends AbstractWidget {
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
             case SORT -> {}
-            case LIBRARY, LIKED, RECENT, NEVER_PLAY, STATS -> {
+            case LIBRARY, LIKED, RECENT, NEVER_PLAY, STATS, COMMUNITY_FAVORITES, ALL_TIME_CLASSICS -> {
                 if (shows(line.target())) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
@@ -150,15 +149,9 @@ final class Sidebar extends AbstractWidget {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.HOVER);
                 }
             }
-            case SOON -> {
-                if (hovered) {
-                    graphics.setTooltipForNextFrame(
-                            font, Component.translatable("spoticraft.player.soon", line.label()), mouseX, mouseY);
-                }
-            }
+            case NONE -> {}
         }
-        int color = line.target() == Target.SOON ? Theme.TEXT_MUTED : Theme.TEXT;
-        graphics.text(font, Paint.fit(font, line.label().getString(), textWidth), x, y, color, false);
+        graphics.text(font, Paint.fit(font, line.label().getString(), textWidth), x, y, Theme.TEXT, false);
     }
 
     /** How the playlists are sorted, at the right of their header. Clicking it sorts them the next way. */
@@ -291,8 +284,10 @@ final class Sidebar extends AbstractWidget {
                     case RECENT -> actions.openRecent();
                     case NEVER_PLAY -> actions.openNeverPlay();
                     case STATS -> actions.openStats();
+                    case COMMUNITY_FAVORITES -> actions.openMix(Mix.COMMUNITY_FAVORITES);
+                    case ALL_TIME_CLASSICS -> actions.openMix(Mix.ALL_TIME_CLASSICS);
                     case NEW_PLAYLIST -> actions.newPlaylist();
-                    case SOON, SORT -> {}
+                    case NONE, SORT -> {}
                 }
                 return;
             }
@@ -345,7 +340,9 @@ final class Sidebar extends AbstractWidget {
             case LIKED -> open instanceof TrackCollection.Liked;
             case RECENT -> open instanceof TrackCollection.Recent;
             case NEVER_PLAY -> open instanceof TrackCollection.NeverPlayed;
-            case NEW_PLAYLIST, SORT, SOON -> false;
+            case COMMUNITY_FAVORITES -> new TrackCollection.OfMix(Mix.COMMUNITY_FAVORITES).equals(open);
+            case ALL_TIME_CLASSICS -> new TrackCollection.OfMix(Mix.ALL_TIME_CLASSICS).equals(open);
+            case NEW_PLAYLIST, SORT, NONE -> false;
         };
     }
 
@@ -409,6 +406,8 @@ final class Sidebar extends AbstractWidget {
 
         void openStats();
 
+        void openMix(Mix mix);
+
         void openPlaylist(String playlistId);
 
         /** Asks the player for a new playlist. */
@@ -437,16 +436,18 @@ final class Sidebar extends AbstractWidget {
         RECENT,
         NEVER_PLAY,
         STATS,
+        COMMUNITY_FAVORITES,
+        ALL_TIME_CLASSICS,
         NEW_PLAYLIST,
         /** How the playlists are sorted. */
         SORT,
-        /** Something not there yet. */
-        SOON
+        /** Nothing, as for a header. */
+        NONE
     }
 
     private record Line(Kind kind, Component label, Target target) {
         static Line header(String key) {
-            return new Line(Kind.HEADER, Component.translatable(key), Target.SOON);
+            return new Line(Kind.HEADER, Component.translatable(key), Target.NONE);
         }
 
         static Line item(String key, Target target) {
