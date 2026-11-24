@@ -549,6 +549,11 @@ public final class PlayerScreen extends Screen {
         }
 
         @Override
+        public void openMix(Mix mix) {
+            open(new TrackCollection.OfMix(mix));
+        }
+
+        @Override
         public void openNeverPlay() {
             open(new TrackCollection.NeverPlayed());
         }
