@@ -31,6 +31,7 @@ and contribution rules and conventions live in `CONTRIBUTING.md` and the develop
 | [0009](0009-release-from-trunk-with-merge-commits-and-automated-publishing.md) | Release from trunk with merge commits and automated publishing | Accepted |
 | [0010](0010-license-under-lgpl-and-never-bundle-downloaders.md) | License the code under LGPL-3.0, require DCO sign-off, and never bundle downloaders | Accepted |
 | [0011](0011-identify-tracks-by-their-sound-resource-location.md) | Identify tracks by their sound resource location | Accepted |
+| [0012](0012-decode-imported-formats-with-small-pure-java-readers.md) | Decode imported formats and read their tags with small pure-Java readers | Accepted |
 
 ## Open follow-ups
 
@@ -40,6 +41,5 @@ is decided.
 | Follow-up | From |
 |---|---|
 | Kotlin formatter for tooling | 0001 |
-| Decoder libraries for MP3, FLAC and WAV | 0006 |
 | Manual release checklist for `common` | 0008 |
 | Renovate automerge policy | 0009 |
