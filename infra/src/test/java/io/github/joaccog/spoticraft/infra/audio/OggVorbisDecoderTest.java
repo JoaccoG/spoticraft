@@ -1,5 +1,9 @@
 package io.github.joaccog.spoticraft.infra.audio;
 
+import static io.github.joaccog.spoticraft.infra.audio.Pcm.fixture;
+import static io.github.joaccog.spoticraft.infra.audio.Pcm.frequency;
+import static io.github.joaccog.spoticraft.infra.audio.Pcm.peak;
+import static io.github.joaccog.spoticraft.infra.audio.Pcm.readAll;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
@@ -11,7 +15,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -160,41 +163,5 @@ class OggVorbisDecoderTest {
         assertThatThrownBy(() -> decoder.decode(new ByteArrayInputStream(start)))
                 .isInstanceOf(IOException.class)
                 .hasMessage("The Vorbis headers end early");
-    }
-
-    private static InputStream fixture(String name) {
-        return Objects.requireNonNull(OggVorbisDecoderTest.class.getResourceAsStream("/audio/" + name), name);
-    }
-
-    private static float[] readAll(PcmSource source, int readSize) throws IOException {
-        float[] all = new float[1 << 18];
-        int total = 0;
-        int read;
-        while ((read = source.read(all, total, Math.min(readSize, all.length - total))) > 0) {
-            total += read;
-        }
-        return Arrays.copyOf(all, total);
-    }
-
-    /** Estimates the frequency of one channel by counting the times it rises through zero. */
-    private static double frequency(float[] samples, int channels, int channel, int sampleRate) {
-        int frames = samples.length / channels;
-        int rises = 0;
-        for (int frame = 1; frame < frames; frame++) {
-            float before = samples[(frame - 1) * channels + channel];
-            float now = samples[frame * channels + channel];
-            if (before < 0 && now >= 0) {
-                rises++;
-            }
-        }
-        return rises * (double) sampleRate / frames;
-    }
-
-    private static float peak(float[] samples) {
-        float peak = 0;
-        for (float sample : samples) {
-            peak = Math.max(peak, Math.abs(sample));
-        }
-        return peak;
     }
 }
