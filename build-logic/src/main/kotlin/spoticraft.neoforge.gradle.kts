@@ -37,6 +37,7 @@ dependencies {
     jarJar(catalog.library("dagger"))
     jarJar(catalog.library("jakarta-inject-api"))
     jarJar(catalog.library("javax-inject"))
+    jarJar(catalog.library("jlayer"))
     jarJar(catalog.library("sqlite-jdbc"))
 }
 

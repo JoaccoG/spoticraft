@@ -19,6 +19,8 @@ javax-inject = "1"
 gson = "2.14.0"
 # Ogg Vorbis decoding for infra. Minecraft ships and pins this version, so the mod uses the game's copy at runtime.
 jorbis = "0.0.17"
+# MP3 decoding for infra (ADR-0012). The mod nests it as its own jar, as its LGPL license asks.
+jlayer = "1.0.1"
 # The library index and listening history (ADR-0007). The mod nests it, with natives for the platforms Minecraft runs on.
 sqlite-jdbc = "3.54.1.0"
 
@@ -55,6 +57,7 @@ javax-inject = { module = "javax.inject:javax.inject", version.ref = "javax-inje
 
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 jorbis = { module = "org.jcraft:jorbis", version.ref = "jorbis" }
+jlayer = { module = "javazoom:jlayer", version.ref = "jlayer" }
 sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }
 
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }

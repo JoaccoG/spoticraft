@@ -17,6 +17,7 @@ dependencies {
     include(catalog.library("dagger"))
     include(catalog.library("jakarta-inject-api"))
     include(catalog.library("javax-inject"))
+    include(catalog.library("jlayer"))
     include(catalog.library("sqlite-jdbc"))
 }
 
