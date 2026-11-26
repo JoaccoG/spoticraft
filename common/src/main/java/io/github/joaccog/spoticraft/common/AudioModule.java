@@ -10,6 +10,7 @@ import io.github.joaccog.spoticraft.core.playback.AudioStage;
 import io.github.joaccog.spoticraft.core.playback.AudioWorker;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import io.github.joaccog.spoticraft.infra.audio.OggVorbisDecoder;
+import io.github.joaccog.spoticraft.infra.audio.WavDecoder;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -27,6 +28,10 @@ public interface AudioModule {
     @Binds
     @IntoSet
     TrackDecoder oggVorbis(OggVorbisDecoder decoder);
+
+    @Binds
+    @IntoSet
+    TrackDecoder wav(WavDecoder decoder);
 
     /** No stage yet: normalization and the equalizer join the chain later. */
     @Multibinds
