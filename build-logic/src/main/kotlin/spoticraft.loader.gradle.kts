@@ -41,7 +41,8 @@ dependencies {
     implementation(catalog.library("dagger"))
     annotationProcessor(catalog.library("dagger-compiler"))
 
-    // The SQLite driver is the one dependency of the merged modules the game does not ship. Each loader nests it.
+    // The game ships neither the MP3 decoder nor the SQLite driver the merged modules use. Each loader nests them.
+    implementation(catalog.library("jlayer"))
     implementation(catalog.library("sqlite-jdbc"))
 
     compileOnly(project(":common"))
