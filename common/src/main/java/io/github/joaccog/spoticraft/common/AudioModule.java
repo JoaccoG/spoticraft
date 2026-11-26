@@ -9,6 +9,7 @@ import io.github.joaccog.spoticraft.core.playback.AudioOutput;
 import io.github.joaccog.spoticraft.core.playback.AudioStage;
 import io.github.joaccog.spoticraft.core.playback.AudioWorker;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
+import io.github.joaccog.spoticraft.infra.audio.Mp3Decoder;
 import io.github.joaccog.spoticraft.infra.audio.OggVorbisDecoder;
 import io.github.joaccog.spoticraft.infra.audio.WavDecoder;
 import java.util.Set;
@@ -32,6 +33,10 @@ public interface AudioModule {
     @Binds
     @IntoSet
     TrackDecoder wav(WavDecoder decoder);
+
+    @Binds
+    @IntoSet
+    TrackDecoder mp3(Mp3Decoder decoder);
 
     /** No stage yet: normalization and the equalizer join the chain later. */
     @Multibinds
