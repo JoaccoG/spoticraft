@@ -14,3 +14,8 @@ dependencies {
     testImplementation(libs.gson)
     testImplementation(libs.jorbis)
 }
+
+// The FLAC decoder of Project Nayuki, copied as it is (ADR-0012).
+sourceSets.main {
+    java.srcDir("vendor/nayuki-flac/src")
+}
