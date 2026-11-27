@@ -15,8 +15,9 @@ import org.jspecify.annotations.Nullable;
  * @param tracks the album's tracks, sorted by title
  */
 public record AlbumGroup(@Nullable Album album, List<Track> tracks) {
-    private static final Comparator<Album> RELEASE_ORDER =
-            Comparator.comparingInt(Album::year).thenComparing(Album::title, String.CASE_INSENSITIVE_ORDER);
+    private static final Comparator<Album> RELEASE_ORDER = Comparator.comparing(
+                    Album::year, Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
+            .thenComparing(Album::title, String.CASE_INSENSITIVE_ORDER);
     private static final Comparator<Track> BY_TITLE =
             Comparator.comparing(Track::title, String.CASE_INSENSITIVE_ORDER).thenComparing(Track::id);
 
@@ -25,8 +26,8 @@ public record AlbumGroup(@Nullable Album album, List<Track> tracks) {
     }
 
     /**
-     * Groups tracks by album: albums in release order, by year and then title, and last the tracks without an
-     * album.
+     * Groups tracks by album: albums in release order, by year and then title, then the albums of unknown year, and
+     * last the tracks without an album.
      */
     public static List<AlbumGroup> of(Collection<Track> tracks) {
         Map<Album, List<Track>> byAlbum = new LinkedHashMap<>();

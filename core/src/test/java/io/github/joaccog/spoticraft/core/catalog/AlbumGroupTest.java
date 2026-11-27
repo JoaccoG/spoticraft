@@ -25,6 +25,16 @@ class AlbumGroupTest {
     }
 
     @Test
+    void putsTheAlbumsOfUnknownYearAfterTheOthers() {
+        Album mixtape = new Album("import:mixtape", "Mixtape", null);
+
+        List<AlbumGroup> groups = AlbumGroup.of(List.of(
+                track("import:sha256/ab", "Song", mixtape), track("minecraft:music/game/sweden", "Sweden", ALPHA)));
+
+        assertThat(groups).extracting(AlbumGroup::album).containsExactly(ALPHA, mixtape);
+    }
+
+    @Test
     void putsTheTracksWithoutAnAlbumLast() {
         List<AlbumGroup> groups = AlbumGroup.of(List.of(
                 track("othermod:music/storm", "Storm", null), track("minecraft:music/game/sweden", "Sweden", ALPHA)));
