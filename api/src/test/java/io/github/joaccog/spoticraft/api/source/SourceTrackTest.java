@@ -1,8 +1,10 @@
 package io.github.joaccog.spoticraft.api.source;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -25,5 +27,11 @@ class SourceTrackTest {
         assertThatThrownBy(() -> new SourceTrack(id))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Not a track ID: " + id);
+    }
+
+    @Test
+    void hasNoTitleUnlessItsSourceGivesOne() {
+        assertThat(new SourceTrack("minecraft:records/cat").title()).isNull();
+        assertThat(new SourceTrack("minecraft:records/cat", "Cat").title()).isEqualTo("Cat");
     }
 }
