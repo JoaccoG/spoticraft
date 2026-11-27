@@ -123,7 +123,8 @@ class CatalogTest {
                                 List.of(c418),
                                 List.of(calm),
                                 "Alpha v1.0.4",
-                                List.of()));
+                                List.of(),
+                                null));
         assertThat(published).containsExactly(new CatalogUpdated(2, 1, 0));
     }
 
@@ -222,7 +223,7 @@ class CatalogTest {
     }
 
     private static Track uncurated(String id, String title, String source) {
-        return new Track(id, title, source, null, List.of(), List.of(), null, List.of());
+        return new Track(id, title, source, null, List.of(), List.of(), null, List.of(), null);
     }
 
     private static final class FakeSource implements TrackSource {

@@ -25,6 +25,18 @@ class AlbumGroupTest {
     }
 
     @Test
+    void listsTheNumberedTracksOfAnAlbumByNumberBeforeTheRest() {
+        Album mixtape = new Album("import:mixtape", "Mixtape", 2020);
+
+        List<AlbumGroup> groups = AlbumGroup.of(List.of(
+                numbered("import:sha256/a", "Alpha", mixtape, null),
+                numbered("import:sha256/b", "Bravo", mixtape, 2),
+                numbered("import:sha256/c", "Charlie", mixtape, 1)));
+
+        assertThat(groups.getFirst().tracks()).extracting(Track::title).containsExactly("Charlie", "Bravo", "Alpha");
+    }
+
+    @Test
     void putsTheAlbumsOfUnknownYearAfterTheOthers() {
         Album mixtape = new Album("import:mixtape", "Mixtape", null);
 
@@ -48,7 +60,11 @@ class AlbumGroupTest {
         assertThat(AlbumGroup.of(List.of())).isEmpty();
     }
 
+    private static Track numbered(String id, String title, Album album, @Nullable Integer number) {
+        return new Track(id, title, "import", album, List.of(), List.of(), null, List.of(), number);
+    }
+
     private static Track track(String id, String title, @Nullable Album album) {
-        return new Track(id, title, "minecraft", album, List.of(), List.of(), null, List.of());
+        return new Track(id, title, "minecraft", album, List.of(), List.of(), null, List.of(), null);
     }
 }

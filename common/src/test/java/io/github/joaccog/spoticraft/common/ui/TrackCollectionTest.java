@@ -33,6 +33,6 @@ class TrackCollectionTest {
     }
 
     private static Track track(String id, Tag... tags) {
-        return new Track(id, id, "minecraft", null, List.of(), List.of(tags), null, List.of());
+        return new Track(id, id, "minecraft", null, List.of(), List.of(tags), null, List.of(), null);
     }
 }

@@ -94,7 +94,8 @@ public final class Catalog {
                         curated.composers(),
                         curated.tags(),
                         curated.gameVersion(),
-                        places))
+                        places,
+                        null))
                 .orElseGet(() -> new Track(
                         id,
                         track.tags().title() == null
@@ -105,6 +106,7 @@ public final class Catalog {
                         List.of(),
                         List.of(),
                         null,
-                        places));
+                        places,
+                        null));
     }
 }
