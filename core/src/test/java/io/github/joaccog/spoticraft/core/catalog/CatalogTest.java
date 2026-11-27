@@ -154,6 +154,17 @@ class CatalogTest {
     }
 
     @Test
+    void titlesATrackTheDatasetDoesNotDescribeAsItsSourceDoes() {
+        vanilla.provide("minecraft:records/cat");
+        mod.tracks = List.of(new SourceTrack("import:sha256/ab12", "My Song"));
+
+        catalog.refresh(Dataset.empty(), Placements.none());
+
+        assertThat(catalog.track("import:sha256/ab12")).map(Track::title).contains("My Song");
+        assertThat(catalog.track("minecraft:records/cat")).map(Track::title).contains("Cat");
+    }
+
+    @Test
     void leavesOutDatasetEntriesForTracksNoSourceProvides() {
         Dataset dataset = Dataset.builder()
                 .album(new DatasetAlbum(

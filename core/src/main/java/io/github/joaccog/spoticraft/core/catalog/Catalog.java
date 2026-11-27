@@ -37,7 +37,7 @@ public final class Catalog {
         SortedMap<String, Track> found = new TreeMap<>();
         for (TrackSource source : sources) {
             for (SourceTrack track : source.tracks()) {
-                found.putIfAbsent(track.id(), describe(track.id(), source.id(), dataset, placements));
+                found.putIfAbsent(track.id(), describe(track, source.id(), dataset, placements));
             }
         }
         tracks = Collections.unmodifiableSortedMap(found);
@@ -57,7 +57,8 @@ public final class Catalog {
         return Optional.ofNullable(tracks.get(id));
     }
 
-    private static Track describe(String id, String source, Dataset dataset, Placements placements) {
+    private static Track describe(SourceTrack track, String source, Dataset dataset, Placements placements) {
+        String id = track.id();
         List<Place> places = placements.of(id);
         return dataset.track(id)
                 .map(curated -> new Track(
@@ -69,6 +70,14 @@ public final class Catalog {
                         curated.tags(),
                         curated.gameVersion(),
                         places))
-                .orElseGet(() -> new Track(id, FallbackTitle.of(id), source, null, List.of(), List.of(), null, places));
+                .orElseGet(() -> new Track(
+                        id,
+                        track.title() == null ? FallbackTitle.of(id) : track.title(),
+                        source,
+                        null,
+                        List.of(),
+                        List.of(),
+                        null,
+                        places));
     }
 }
