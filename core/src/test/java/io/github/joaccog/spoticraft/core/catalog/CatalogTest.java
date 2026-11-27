@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.core.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
@@ -151,6 +152,44 @@ class CatalogTest {
                 .map(Track::places)
                 .contains(List.of());
         assertThat(published).containsExactly(new CatalogUpdated(3, 0, 2));
+    }
+
+    @Test
+    void asksTheSourcesAgainWhenOneSaysItsTracksChanged() {
+        Dataset dataset = Dataset.builder()
+                .album(new DatasetAlbum(
+                        "volume-alpha",
+                        "Minecraft - Volume Alpha",
+                        2011,
+                        List.of(),
+                        List.of(new DatasetTrack(
+                                "minecraft:music/game/sweden", "Sweden", "1.0", List.of(), List.of()))))
+                .build();
+        catalog.start();
+        vanilla.provide("minecraft:music/game/sweden");
+        catalog.refresh(dataset, Placements.none());
+
+        mod.provide("othermod:music/boss");
+        events.publish(new SourceChanged("othermod"));
+
+        assertThat(catalog.tracks())
+                .extracting(Track::id)
+                .containsExactly("minecraft:music/game/sweden", "othermod:music/boss");
+        assertThat(catalog.track("minecraft:music/game/sweden"))
+                .map(Track::curated)
+                .contains(true);
+        assertThat(published).containsExactly(new CatalogUpdated(1, 1, 0), new CatalogUpdated(2, 1, 0));
+    }
+
+    @Test
+    void waitsForTheFirstRefreshBeforeAskingTheSourcesAgain() {
+        catalog.start();
+        vanilla.provide("minecraft:records/cat");
+
+        events.publish(new SourceChanged("minecraft"));
+
+        assertThat(catalog.tracks()).isEmpty();
+        assertThat(published).isEmpty();
     }
 
     @Test
