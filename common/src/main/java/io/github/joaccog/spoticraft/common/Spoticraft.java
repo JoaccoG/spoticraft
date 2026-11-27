@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.common;
 import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.common.ui.LibraryStore;
 import io.github.joaccog.spoticraft.common.ui.PlayerKeys;
+import io.github.joaccog.spoticraft.core.catalog.Catalog;
 import io.github.joaccog.spoticraft.core.catalog.CatalogUpdated;
 import io.github.joaccog.spoticraft.core.collections.Likes;
 import io.github.joaccog.spoticraft.core.collections.NeverPlay;
@@ -19,6 +20,7 @@ import io.github.joaccog.spoticraft.core.playback.PlaybackSeeked;
 import io.github.joaccog.spoticraft.core.playback.PlaybackStarted;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.TransportEvent;
+import io.github.joaccog.spoticraft.infra.sources.MusicImports;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
@@ -39,6 +41,8 @@ public final class Spoticraft {
 
     private final Platform platform;
     private final EventBus events;
+    private final Catalog catalog;
+    private final MusicImports imports;
     private final LibraryDatabase library;
     private final HistoryRecorder history;
     private final RecentlyPlayed recentlyPlayed;
@@ -55,6 +59,8 @@ public final class Spoticraft {
     Spoticraft(
             Platform platform,
             EventBus events,
+            Catalog catalog,
+            MusicImports imports,
             LibraryDatabase library,
             HistoryRecorder history,
             RecentlyPlayed recentlyPlayed,
@@ -68,6 +74,8 @@ public final class Spoticraft {
             SoundEngineOutput output) {
         this.platform = platform;
         this.events = events;
+        this.catalog = catalog;
+        this.imports = imports;
         this.library = library;
         this.history = history;
         this.recentlyPlayed = recentlyPlayed;
@@ -92,6 +100,9 @@ public final class Spoticraft {
                         updated.placedCount()));
         events.subscribe(PlaybackEvent.class, Spoticraft::log);
         events.subscribe(TransportEvent.class, Spoticraft::log);
+        // The catalog listens before the player's music is found, so the tracks it finds reach the library.
+        catalog.start();
+        imports.start(problem -> LOGGER.warn("Skipped some of the player's music: {}", problem));
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
         statistics.start();
@@ -117,10 +128,15 @@ public final class Spoticraft {
     }
 
     /**
-     * Saves the listen of the track still playing and closes the library when the game exits, which folds its
-     * write-ahead log into the file.
+     * Stops watching the music folders, saves the listen of the track still playing and closes the library when the
+     * game exits, which folds its write-ahead log into the file.
      */
     private void close() {
+        try {
+            imports.close();
+        } catch (IOException e) {
+            LOGGER.warn("Could not stop watching the music folders: {}", e.getMessage());
+        }
         try {
             history.stop();
         } catch (IOException e) {

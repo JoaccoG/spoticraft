@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.core.catalog;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
+import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
 import jakarta.inject.Inject;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Every track Spoticraft knows about, gathered from its sources. Reads are safe from any thread and always see a
@@ -21,6 +23,10 @@ public final class Catalog {
     private final Set<TrackSource> sources;
     private final EventBus events;
     private volatile SortedMap<String, Track> tracks = Collections.emptySortedMap();
+    /** What the last refresh described the tracks with, until the game loads its resources again. */
+    private @Nullable Dataset dataset;
+
+    private @Nullable Placements placements;
 
     @Inject
     public Catalog(Set<TrackSource> sources, EventBus events) {
@@ -34,10 +40,12 @@ public final class Catalog {
      * catalog keeps the first source's track.
      */
     public synchronized void refresh(Dataset dataset, Placements placements) {
+        this.dataset = dataset;
+        this.placements = placements;
         SortedMap<String, Track> found = new TreeMap<>();
         for (TrackSource source : sources) {
             for (SourceTrack track : source.tracks()) {
-                found.putIfAbsent(track.id(), describe(track.id(), source.id(), dataset, placements));
+                found.putIfAbsent(track.id(), describe(track, source.id(), dataset, placements));
             }
         }
         tracks = Collections.unmodifiableSortedMap(found);
@@ -46,6 +54,23 @@ public final class Catalog {
                 .filter(track -> !track.places().isEmpty())
                 .count();
         events.publish(new CatalogUpdated(found.size(), (int) curated, (int) placed));
+    }
+
+    /** Asks the sources again whenever one of them says its tracks changed. */
+    public void start() {
+        events.subscribe(SourceChanged.class, changed -> reload());
+    }
+
+    /**
+     * Asks every source for its tracks again and describes them as the last refresh did. Before the first refresh it
+     * does nothing, since the game has not loaded the dataset yet.
+     */
+    public synchronized void reload() {
+        Dataset lastDataset = dataset;
+        Placements lastPlacements = placements;
+        if (lastDataset != null && lastPlacements != null) {
+            refresh(lastDataset, lastPlacements);
+        }
     }
 
     /** Every track, sorted by ID. */
@@ -57,7 +82,8 @@ public final class Catalog {
         return Optional.ofNullable(tracks.get(id));
     }
 
-    private static Track describe(String id, String source, Dataset dataset, Placements placements) {
+    private static Track describe(SourceTrack track, String source, Dataset dataset, Placements placements) {
+        String id = track.id();
         List<Place> places = placements.of(id);
         return dataset.track(id)
                 .map(curated -> new Track(
@@ -69,6 +95,14 @@ public final class Catalog {
                         curated.tags(),
                         curated.gameVersion(),
                         places))
-                .orElseGet(() -> new Track(id, FallbackTitle.of(id), source, null, List.of(), List.of(), null, places));
+                .orElseGet(() -> new Track(
+                        id,
+                        track.title() == null ? FallbackTitle.of(id) : track.title(),
+                        source,
+                        null,
+                        List.of(),
+                        List.of(),
+                        null,
+                        places));
     }
 }

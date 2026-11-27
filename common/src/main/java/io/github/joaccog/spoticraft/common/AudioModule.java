@@ -13,6 +13,7 @@ import io.github.joaccog.spoticraft.infra.audio.FlacDecoder;
 import io.github.joaccog.spoticraft.infra.audio.Mp3Decoder;
 import io.github.joaccog.spoticraft.infra.audio.OggVorbisDecoder;
 import io.github.joaccog.spoticraft.infra.audio.WavDecoder;
+import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -26,6 +27,10 @@ public interface AudioModule {
     @Binds
     @IntoSet
     AudioLocator resourceAudio(ResourceAudioLocator locator);
+
+    @Binds
+    @IntoSet
+    AudioLocator importedAudio(ImportedMusic music);
 
     @Binds
     @IntoSet
