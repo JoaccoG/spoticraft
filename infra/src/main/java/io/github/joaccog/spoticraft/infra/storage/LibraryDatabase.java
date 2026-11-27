@@ -18,17 +18,25 @@ public final class LibraryDatabase implements AutoCloseable {
     /**
      * The schema of the library, one step per entry. New steps go at the end, and a step that shipped never changes.
      */
-    static final List<SqlMigration> MIGRATIONS = List.of(SqlMigration.of(
-            """
-                    CREATE TABLE listens (
-                        id INTEGER PRIMARY KEY,
-                        track_id TEXT NOT NULL,
-                        started_at INTEGER NOT NULL,
-                        played_ms INTEGER NOT NULL,
-                        outcome TEXT NOT NULL CHECK (outcome IN ('finished', 'stopped', 'failed'))
-                    )""",
-            "CREATE INDEX listens_by_start ON listens (started_at)",
-            "CREATE INDEX listens_by_track ON listens (track_id)"));
+    static final List<SqlMigration> MIGRATIONS = List.of(
+            SqlMigration.of(
+                    """
+                            CREATE TABLE listens (
+                                id INTEGER PRIMARY KEY,
+                                track_id TEXT NOT NULL,
+                                started_at INTEGER NOT NULL,
+                                played_ms INTEGER NOT NULL,
+                                outcome TEXT NOT NULL CHECK (outcome IN ('finished', 'stopped', 'failed'))
+                            )""",
+                    "CREATE INDEX listens_by_start ON listens (started_at)",
+                    "CREATE INDEX listens_by_track ON listens (track_id)"),
+            SqlMigration.of("""
+                            CREATE TABLE file_hashes (
+                                path TEXT PRIMARY KEY,
+                                size INTEGER NOT NULL,
+                                modified_ms INTEGER NOT NULL,
+                                sha256 TEXT NOT NULL
+                            )"""));
 
     private final DataDirectory directory;
     private @Nullable SqliteDatabase database;
