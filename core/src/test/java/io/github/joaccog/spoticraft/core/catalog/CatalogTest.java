@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
+import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -195,7 +196,7 @@ class CatalogTest {
     @Test
     void titlesATrackTheDatasetDoesNotDescribeAsItsSourceDoes() {
         vanilla.provide("minecraft:records/cat");
-        mod.tracks = List.of(new SourceTrack("import:sha256/ab12", "My Song"));
+        mod.tracks = List.of(new SourceTrack("import:sha256/ab12", TrackTags.titled("My Song")));
 
         catalog.refresh(Dataset.empty(), Placements.none());
 

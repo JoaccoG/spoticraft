@@ -4,6 +4,7 @@ import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
+import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioLocator;
 import io.github.joaccog.spoticraft.infra.storage.DataDirectory;
@@ -117,8 +118,8 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
         if (!found.equals(files)) {
             files = Map.copyOf(found);
             tracks = found.entrySet().stream()
-                    .map(entry ->
-                            new SourceTrack(entry.getKey(), entry.getValue().title()))
+                    .map(entry -> new SourceTrack(
+                            entry.getKey(), TrackTags.titled(entry.getValue().title())))
                     .sorted(Comparator.comparing(SourceTrack::id))
                     .toList();
             events.publish(new SourceChanged(SOURCE_ID));

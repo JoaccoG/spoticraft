@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
+import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
@@ -55,7 +56,9 @@ class ImportedMusicTest {
         assertThat(imported.addFolder(music)).isEmpty();
 
         assertThat(imported.tracks())
-                .containsExactlyInAnyOrder(new SourceTrack(id("one"), "Song"), new SourceTrack(id("two"), "02 Second"));
+                .containsExactlyInAnyOrder(
+                        new SourceTrack(id("one"), TrackTags.titled("Song")),
+                        new SourceTrack(id("two"), TrackTags.titled("02 Second")));
         assertThat(imported.id()).isEqualTo("import");
         assertThat(changes).containsExactly(new SourceChanged("import"));
     }
@@ -94,7 +97,7 @@ class ImportedMusicTest {
 
         imported.addFolder(music);
 
-        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), "Song copy"));
+        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), TrackTags.titled("Song copy")));
     }
 
     @Test
@@ -135,7 +138,7 @@ class ImportedMusicTest {
         assertThat(imported.importFiles(List.of(song))).isEmpty();
 
         assertThat(library.resolve("imported/Song.mp3")).hasContent("one");
-        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), "Song"));
+        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), TrackTags.titled("Song")));
         assertThat(imported.isCopy(id("one"))).isTrue();
     }
 

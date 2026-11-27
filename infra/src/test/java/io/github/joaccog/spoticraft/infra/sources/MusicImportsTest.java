@@ -2,7 +2,6 @@ package io.github.joaccog.spoticraft.infra.sources;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
 import java.io.IOException;
@@ -70,7 +69,7 @@ class MusicImportsTest {
         write(music.resolve("Album/Song.mp3"), "one");
 
         await(() -> imported.tracks().size() == 1);
-        assertThat(imported.tracks()).extracting(SourceTrack::title).containsExactly("Song");
+        assertThat(imported.tracks()).extracting(track -> track.tags().title()).containsExactly("Song");
     }
 
     @Test

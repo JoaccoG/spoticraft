@@ -97,7 +97,9 @@ public final class Catalog {
                         places))
                 .orElseGet(() -> new Track(
                         id,
-                        track.title() == null ? FallbackTitle.of(id) : track.title(),
+                        track.tags().title() == null
+                                ? FallbackTitle.of(id)
+                                : track.tags().title(),
                         source,
                         null,
                         List.of(),
