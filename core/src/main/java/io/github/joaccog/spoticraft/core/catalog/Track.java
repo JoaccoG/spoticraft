@@ -31,8 +31,8 @@ public record Track(
         places = List.copyOf(places);
     }
 
-    /** Whether the dataset describes this track. */
+    /** Whether the dataset describes this track. Only the dataset gives a track the game version that added it. */
     public boolean curated() {
-        return album != null;
+        return gameVersion != null;
     }
 }

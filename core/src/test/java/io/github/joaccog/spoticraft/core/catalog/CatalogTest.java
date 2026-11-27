@@ -206,6 +206,32 @@ class CatalogTest {
     }
 
     @Test
+    void describesATrackTheDatasetDoesNotKnowWithItsTags() {
+        mod.tracks = List.of(
+                new SourceTrack(
+                        "import:sha256/ab12",
+                        new TrackTags("Pigstep (Cover)", List.of("Lena Raine", "Nova"), "Nether Nights", 2021, 3)),
+                new SourceTrack("import:sha256/cd34", new TrackTags("Ember", List.of(), "Nether Nights", 2021, 1)));
+
+        catalog.refresh(Dataset.empty(), Placements.none());
+
+        Album album = new Album("tags:nether-nights", "Nether Nights", 2021);
+        assertThat(catalog.track("import:sha256/ab12"))
+                .contains(new Track(
+                        "import:sha256/ab12",
+                        "Pigstep (Cover)",
+                        "othermod",
+                        album,
+                        List.of(new Composer("lena-raine", "Lena Raine"), new Composer("nova", "Nova")),
+                        List.of(),
+                        null,
+                        List.of(),
+                        3));
+        assertThat(catalog.track("import:sha256/cd34")).map(Track::album).contains(album);
+        assertThat(published).containsExactly(new CatalogUpdated(2, 0, 0));
+    }
+
+    @Test
     void leavesOutDatasetEntriesForTracksNoSourceProvides() {
         Dataset dataset = Dataset.builder()
                 .album(new DatasetAlbum(

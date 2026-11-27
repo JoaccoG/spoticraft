@@ -4,6 +4,7 @@ import io.github.joaccog.spoticraft.api.event.EventBus;
 import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
+import io.github.joaccog.spoticraft.api.source.TrackTags;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.Collections;
@@ -20,6 +21,9 @@ import org.jspecify.annotations.Nullable;
  */
 @Singleton
 public final class Catalog {
+    /** What the ID of an album named by tags starts with, so it never meets an ID of the dataset. */
+    static final String TAGGED_ALBUM = "tags:";
+
     private final Set<TrackSource> sources;
     private final EventBus events;
     private volatile SortedMap<String, Track> tracks = Collections.emptySortedMap();
@@ -96,17 +100,32 @@ public final class Catalog {
                         curated.gameVersion(),
                         places,
                         null))
-                .orElseGet(() -> new Track(
-                        id,
-                        track.tags().title() == null
-                                ? FallbackTitle.of(id)
-                                : track.tags().title(),
-                        source,
-                        null,
-                        List.of(),
-                        List.of(),
-                        null,
-                        places,
-                        null));
+                .orElseGet(() -> tagged(track, source, places));
+    }
+
+    /**
+     * Describes a track the dataset does not know with its source's tags. Its artists become its composers, with the
+     * IDs the dataset would give them, so a composer the dataset knows is the same composer. Tracks whose tags name
+     * the same album share it.
+     */
+    private static Track tagged(SourceTrack track, String source, List<Place> places) {
+        TrackTags tags = track.tags();
+        String title = tags.title();
+        String albumTitle = tags.album();
+        Album album =
+                albumTitle == null ? null : new Album(TAGGED_ALBUM + Slug.of(albumTitle), albumTitle, tags.year());
+        List<Composer> composers = tags.artists().stream()
+                .map(artist -> new Composer(Slug.of(artist), artist))
+                .toList();
+        return new Track(
+                track.id(),
+                title == null ? FallbackTitle.of(track.id()) : title,
+                source,
+                album,
+                composers,
+                List.of(),
+                null,
+                places,
+                tags.number());
     }
 }
