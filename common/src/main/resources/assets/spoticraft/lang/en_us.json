@@ -2,6 +2,8 @@
   "spoticraft.player.title": "Spoticraft",
   "spoticraft.player.soon": "%s: coming soon",
   "spoticraft.player.library": "Library",
+  "spoticraft.player.your_music": "Your music",
+  "spoticraft.player.your_music.empty": "Add music files with the buttons above or drop them on this window.",
   "spoticraft.player.liked": "Liked tracks",
   "spoticraft.player.liked.empty": "Tracks you like show up here. Like one with its heart.",
   "spoticraft.player.recent": "Recently played",

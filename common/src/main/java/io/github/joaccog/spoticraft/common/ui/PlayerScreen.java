@@ -110,6 +110,7 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.NeverPlayed neverPlayed -> {}
                 case TrackCollection.Recent recent -> {}
                 case TrackCollection.OfMix mix -> addPlayButton(mix);
+                case TrackCollection.YourMusic yourMusic -> addPlayButton(yourMusic);
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
@@ -531,6 +532,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openLibrary() {
             open(null);
+        }
+
+        @Override
+        public void openYourMusic() {
+            open(new TrackCollection.YourMusic());
         }
 
         @Override
