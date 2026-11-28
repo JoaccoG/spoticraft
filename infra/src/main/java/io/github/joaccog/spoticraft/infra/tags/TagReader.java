@@ -10,8 +10,9 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * Reads what a music file says about itself with readers of Spoticraft's own (ADR-0012): ID3v2 for MP3 and Vorbis
- * comments for Ogg and FLAC. It reads only the start of a file.
+ * Reads what a music file says about itself with readers of Spoticraft's own (ADR-0012): ID3v2 for MP3, Vorbis
+ * comments for Ogg and FLAC, and the INFO list for WAV. It reads only the start of a file, or for WAV the chunks
+ * around the samples.
  */
 public final class TagReader {
     @Inject
@@ -45,6 +46,7 @@ public final class TagReader {
                 }
                 case "flac" -> FlacTags.read(in, tags);
                 case "ogg" -> OggTags.read(in, tags);
+                case "wav" -> WavTags.read(in, tags);
                 default -> throw new IOException("Spoticraft reads no tags from " + format + " files");
             }
         }

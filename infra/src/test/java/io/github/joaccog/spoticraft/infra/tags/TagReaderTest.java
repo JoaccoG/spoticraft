@@ -43,6 +43,12 @@ class TagReaderTest {
                 .isEqualTo(new TrackTags("Ünïcode Song", List.of("Lena Raine/Nova"), "Nether Nights", 2021, 3));
     }
 
+    @Test
+    void readsTheInfoListOfAWavFile() throws IOException {
+        assertThat(reader.tags(fixture("tagged.wav"), "wav"))
+                .isEqualTo(new TrackTags("Unicode Song", List.of("Lena Raine"), "Nether Nights", 2021, 3));
+    }
+
     @ParameterizedTest
     @CsvSource({"covered.mp3, mp3", "covered.flac, flac"})
     void readsTheCover(String name, String format) throws IOException {
@@ -61,6 +67,7 @@ class TagReaderTest {
     void findsNoTagsInAFileWithoutThem() throws IOException {
         assertThat(reader.tags(fixture("tone-440-mono.ogg"), "ogg"))
                 .isEqualTo(new TrackTags(null, List.of(), null, null, null));
+        assertThat(reader.tags(fixture("tone-440-880.wav"), "wav")).isEqualTo(TrackTags.NONE);
     }
 
     @Test
