@@ -12,21 +12,24 @@ import org.jspecify.annotations.Nullable;
  * The tracks of one album, as the library lists them.
  *
  * @param album the album, or null for the tracks the dataset places in no album
- * @param tracks the album's tracks, sorted by title
+ * @param tracks the album's tracks: the numbered ones by number, then the rest by title
  */
 public record AlbumGroup(@Nullable Album album, List<Track> tracks) {
-    private static final Comparator<Album> RELEASE_ORDER =
-            Comparator.comparingInt(Album::year).thenComparing(Album::title, String.CASE_INSENSITIVE_ORDER);
-    private static final Comparator<Track> BY_TITLE =
-            Comparator.comparing(Track::title, String.CASE_INSENSITIVE_ORDER).thenComparing(Track::id);
+    private static final Comparator<Album> RELEASE_ORDER = Comparator.comparing(
+                    Album::year, Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
+            .thenComparing(Album::title, String.CASE_INSENSITIVE_ORDER);
+    private static final Comparator<Track> IN_ALBUM_ORDER = Comparator.comparing(
+                    Track::number, Comparator.nullsLast(Comparator.<Integer>naturalOrder()))
+            .thenComparing(Track::title, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(Track::id);
 
     public AlbumGroup {
         tracks = List.copyOf(tracks);
     }
 
     /**
-     * Groups tracks by album: albums in release order, by year and then title, and last the tracks without an
-     * album.
+     * Groups tracks by album: albums in release order, by year and then title, then the albums of unknown year, and
+     * last the tracks without an album.
      */
     public static List<AlbumGroup> of(Collection<Track> tracks) {
         Map<Album, List<Track>> byAlbum = new LinkedHashMap<>();
@@ -50,6 +53,6 @@ public record AlbumGroup(@Nullable Album album, List<Track> tracks) {
     }
 
     private static List<Track> sorted(List<Track> tracks) {
-        return tracks.stream().sorted(BY_TITLE).toList();
+        return tracks.stream().sorted(IN_ALBUM_ORDER).toList();
     }
 }

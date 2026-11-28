@@ -30,8 +30,11 @@ class SourceTrackTest {
     }
 
     @Test
-    void hasNoTitleUnlessItsSourceGivesOne() {
-        assertThat(new SourceTrack("minecraft:records/cat").title()).isNull();
-        assertThat(new SourceTrack("minecraft:records/cat", "Cat").title()).isEqualTo("Cat");
+    void hasNoTagsUnlessItsSourceGivesThem() {
+        assertThat(new SourceTrack("minecraft:records/cat").tags()).isEqualTo(TrackTags.NONE);
+        assertThat(new SourceTrack("minecraft:records/cat", TrackTags.titled("Cat"))
+                        .tags()
+                        .title())
+                .isEqualTo("Cat");
     }
 }

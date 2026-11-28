@@ -2,9 +2,9 @@ package io.github.joaccog.spoticraft.infra.sources;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
+import io.github.joaccog.spoticraft.infra.tags.TagReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -38,8 +38,8 @@ class MusicImportsTest {
         music = Files.createDirectories(folder.resolve("Music"));
         database = new LibraryDatabase(() -> library);
         ExecutorEventBus events = new ExecutorEventBus(Runnable::run, (event, failure) -> {});
-        imported =
-                new ImportedMusic(() -> library, new FileHashes(database), new MusicFoldersFile(() -> library), events);
+        imported = new ImportedMusic(
+                () -> library, new FileHashes(database), new MusicFoldersFile(() -> library), new TagReader(), events);
         imports = new MusicImports(imported);
     }
 
@@ -70,7 +70,7 @@ class MusicImportsTest {
         write(music.resolve("Album/Song.mp3"), "one");
 
         await(() -> imported.tracks().size() == 1);
-        assertThat(imported.tracks()).extracting(SourceTrack::title).containsExactly("Song");
+        assertThat(imported.tracks()).extracting(track -> track.tags().title()).containsExactly("Song");
     }
 
     @Test

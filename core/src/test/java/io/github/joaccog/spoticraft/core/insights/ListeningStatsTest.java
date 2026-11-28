@@ -82,6 +82,6 @@ class ListeningStatsTest {
     }
 
     private static Track track(String id, String title, Album album, Composer composer) {
-        return new Track(id, title, "minecraft", album, List.of(composer), List.of(), null, List.of());
+        return new Track(id, title, "minecraft", album, List.of(composer), List.of(), null, List.of(), null);
     }
 }

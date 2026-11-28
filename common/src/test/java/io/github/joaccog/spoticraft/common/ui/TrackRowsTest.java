@@ -110,6 +110,7 @@ class TrackRowsTest {
                 composer == null ? List.of() : List.of(composer),
                 List.of(tags),
                 null,
-                List.of());
+                List.of(),
+                null);
     }
 }

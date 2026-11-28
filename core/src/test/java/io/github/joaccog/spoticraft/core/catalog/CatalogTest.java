@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
+import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -122,7 +123,8 @@ class CatalogTest {
                                 List.of(c418),
                                 List.of(calm),
                                 "Alpha v1.0.4",
-                                List.of()));
+                                List.of(),
+                                null));
         assertThat(published).containsExactly(new CatalogUpdated(2, 1, 0));
     }
 
@@ -195,12 +197,52 @@ class CatalogTest {
     @Test
     void titlesATrackTheDatasetDoesNotDescribeAsItsSourceDoes() {
         vanilla.provide("minecraft:records/cat");
-        mod.tracks = List.of(new SourceTrack("import:sha256/ab12", "My Song"));
+        mod.tracks = List.of(new SourceTrack("import:sha256/ab12", TrackTags.titled("My Song")));
 
         catalog.refresh(Dataset.empty(), Placements.none());
 
         assertThat(catalog.track("import:sha256/ab12")).map(Track::title).contains("My Song");
         assertThat(catalog.track("minecraft:records/cat")).map(Track::title).contains("Cat");
+    }
+
+    @Test
+    void describesATrackTheDatasetDoesNotKnowWithItsTags() {
+        mod.tracks = List.of(
+                new SourceTrack(
+                        "import:sha256/ab12",
+                        new TrackTags("Pigstep (Cover)", List.of("Lena Raine", "Nova"), "Nether Nights", 2021, 3)),
+                new SourceTrack("import:sha256/cd34", new TrackTags("Ember", List.of(), "Nether Nights", 2021, 1)));
+
+        catalog.refresh(Dataset.empty(), Placements.none());
+
+        Album album = new Album("tags:nether-nights", "Nether Nights", 2021);
+        assertThat(catalog.track("import:sha256/ab12"))
+                .contains(new Track(
+                        "import:sha256/ab12",
+                        "Pigstep (Cover)",
+                        "othermod",
+                        album,
+                        List.of(new Composer("lena-raine", "Lena Raine"), new Composer("nova", "Nova")),
+                        List.of(),
+                        null,
+                        List.of(),
+                        3));
+        assertThat(catalog.track("import:sha256/cd34")).map(Track::album).contains(album);
+        assertThat(published).containsExactly(new CatalogUpdated(2, 0, 0));
+    }
+
+    @Test
+    void givesTheTracksOfAnAlbumOneAlbumWhateverYearTheirTagsTell() {
+        mod.tracks = List.of(
+                new SourceTrack("import:sha256/a1", new TrackTags("Dawn", List.of(), "Test Album", 2024, 1)),
+                new SourceTrack("import:sha256/b2", new TrackTags("Noon", List.of(), "Test Album", null, 2)),
+                new SourceTrack("import:sha256/c3", new TrackTags("Dusk", List.of(), "Test Album", 2023, 3)));
+
+        catalog.refresh(Dataset.empty(), Placements.none());
+
+        assertThat(catalog.tracks())
+                .extracting(Track::album)
+                .containsOnly(new Album("tags:test-album", "Test Album", 2023));
     }
 
     @Test
@@ -221,7 +263,7 @@ class CatalogTest {
     }
 
     private static Track uncurated(String id, String title, String source) {
-        return new Track(id, title, source, null, List.of(), List.of(), null, List.of());
+        return new Track(id, title, source, null, List.of(), List.of(), null, List.of(), null);
     }
 
     private static final class FakeSource implements TrackSource {

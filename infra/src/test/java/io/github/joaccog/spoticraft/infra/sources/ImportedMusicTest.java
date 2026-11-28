@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.joaccog.spoticraft.api.source.SourceChanged;
 import io.github.joaccog.spoticraft.api.source.SourceTrack;
+import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
+import io.github.joaccog.spoticraft.infra.tags.Picture;
+import io.github.joaccog.spoticraft.infra.tags.TagReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -14,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,9 +59,36 @@ class ImportedMusicTest {
         assertThat(imported.addFolder(music)).isEmpty();
 
         assertThat(imported.tracks())
-                .containsExactlyInAnyOrder(new SourceTrack(id("one"), "Song"), new SourceTrack(id("two"), "02 Second"));
+                .containsExactlyInAnyOrder(
+                        new SourceTrack(id("one"), TrackTags.titled("Song")),
+                        new SourceTrack(id("two"), TrackTags.titled("02 Second")));
         assertThat(imported.id()).isEqualTo("import");
         assertThat(changes).containsExactly(new SourceChanged("import"));
+    }
+
+    @Test
+    void describesATrackWithTheTagsOfItsFile() throws IOException {
+        Path song = music.resolve("01.mp3");
+        try (InputStream tagged = fixture("tagged-v24.mp3")) {
+            Files.copy(tagged, song);
+        }
+
+        imported.addFolder(music);
+
+        assertThat(imported.tracks().getFirst().tags())
+                .isEqualTo(new TrackTags("Ünïcode Song", List.of("Lena Raine"), "Nether Nights", 2021, 3));
+    }
+
+    @Test
+    void readsTheCoverInTheFileOfATrack() throws IOException {
+        try (InputStream covered = fixture("covered.flac")) {
+            Files.copy(covered, music.resolve("Covered.flac"));
+        }
+        imported.addFolder(music);
+        String id = imported.tracks().getFirst().id();
+
+        assertThat(imported.cover(id)).map(Picture::mimeType).contains("image/png");
+        assertThat(imported.cover("minecraft:records/cat")).isEmpty();
     }
 
     @Test
@@ -94,7 +125,7 @@ class ImportedMusicTest {
 
         imported.addFolder(music);
 
-        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), "Song copy"));
+        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), TrackTags.titled("Song copy")));
     }
 
     @Test
@@ -135,7 +166,7 @@ class ImportedMusicTest {
         assertThat(imported.importFiles(List.of(song))).isEmpty();
 
         assertThat(library.resolve("imported/Song.mp3")).hasContent("one");
-        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), "Song"));
+        assertThat(imported.tracks()).containsExactly(new SourceTrack(id("one"), TrackTags.titled("Song")));
         assertThat(imported.isCopy(id("one"))).isTrue();
     }
 
@@ -180,8 +211,13 @@ class ImportedMusicTest {
         assertThat(imported.tracks()).extracting(SourceTrack::id).containsExactly(id("two"));
     }
 
+    private static InputStream fixture(String name) {
+        return Objects.requireNonNull(ImportedMusicTest.class.getResourceAsStream("/audio/" + name), name);
+    }
+
     private ImportedMusic create() {
-        return new ImportedMusic(() -> library, new FileHashes(database), new MusicFoldersFile(() -> library), events);
+        return new ImportedMusic(
+                () -> library, new FileHashes(database), new MusicFoldersFile(() -> library), new TagReader(), events);
     }
 
     private static Path write(Path file, String content) throws IOException {

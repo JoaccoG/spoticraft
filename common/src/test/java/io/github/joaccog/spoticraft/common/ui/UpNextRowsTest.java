@@ -104,6 +104,6 @@ class UpNextRowsTest {
     }
 
     private static Track track(String id, String title) {
-        return new Track(id, title, "minecraft", null, List.of(C418), List.of(), null, List.of());
+        return new Track(id, title, "minecraft", null, List.of(C418), List.of(), null, List.of(), null);
     }
 }
