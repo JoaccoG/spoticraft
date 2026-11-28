@@ -186,6 +186,22 @@ class ImportedMusicTest {
     }
 
     @Test
+    void copiesTheMusicOfAFolderAndTheFoldersInsideIt() throws IOException {
+        Path album = folder.resolve("Downloads/Album");
+        write(album.resolve("01 One.mp3"), "one");
+        write(album.resolve("Disc 2/02 Two.flac"), "two");
+        write(album.resolve("cover.jpg"), "three");
+        Path empty = Files.createDirectories(folder.resolve("Downloads/Empty"));
+
+        assertThat(imported.importFiles(List.of(album, empty)))
+                .containsExactly(empty + ": no music files Spoticraft can play");
+
+        assertThat(library.resolve("imported/01 One.mp3")).hasContent("one");
+        assertThat(library.resolve("imported/02 Two.flac")).hasContent("two");
+        assertThat(imported.tracks()).hasSize(2);
+    }
+
+    @Test
     void namesACopyApartFromAnotherFileWithTheSameName() throws IOException {
         Path first = write(folder.resolve("A/Song.mp3"), "one");
         Path second = write(folder.resolve("B/Song.mp3"), "two");

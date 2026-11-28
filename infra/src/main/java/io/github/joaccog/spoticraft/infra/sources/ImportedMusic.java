@@ -166,12 +166,30 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
     }
 
     /**
-     * Copies music files into the library. A file whose content the copies already have is left out, as is a file of
-     * a format Spoticraft cannot play.
+     * Copies music into the library: each file, and the music files of each folder and the folders inside it. A file
+     * whose content the copies already have is left out, as is a file of a format Spoticraft cannot play.
      *
      * @return what it left out and why, one line each
      */
     public synchronized List<String> importFiles(List<Path> paths) throws IOException {
+        List<String> left = new ArrayList<>();
+        List<Path> music = new ArrayList<>();
+        for (Path path : paths) {
+            if (Files.isDirectory(path)) {
+                SortedMap<Path, String> inside = musicIn(path, left);
+                if (inside.isEmpty()) {
+                    left.add(path + ": no music files Spoticraft can play");
+                }
+                music.addAll(inside.keySet());
+            } else {
+                music.add(path);
+            }
+        }
+        left.addAll(copy(music));
+        return left;
+    }
+
+    private List<String> copy(List<Path> paths) throws IOException {
         Files.createDirectories(copies());
         Set<String> copied = new HashSet<>();
         files.forEach((id, file) -> {
@@ -221,6 +239,20 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
             }
             return;
         }
+        for (Map.Entry<Path, String> file : musicIn(root, skipped).entrySet()) {
+            try {
+                String id = ID_PREFIX + hashes.of(file.getKey());
+                seen.add(file.getKey());
+                found.putIfAbsent(
+                        id, new MusicFile(file.getKey(), file.getValue(), copy, tags(file.getKey(), file.getValue())));
+            } catch (IOException e) {
+                skipped.add(file.getKey() + ": " + e.getMessage());
+            }
+        }
+    }
+
+    /** The music files in a folder and the folders inside it, sorted, with their formats. */
+    private static SortedMap<Path, String> musicIn(Path root, List<String> skipped) throws IOException {
         SortedMap<Path, String> music = new TreeMap<>();
         Files.walkFileTree(root, new SimpleFileVisitor<>() {
             @Override
@@ -238,16 +270,7 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
                 return FileVisitResult.CONTINUE;
             }
         });
-        for (Map.Entry<Path, String> file : music.entrySet()) {
-            try {
-                String id = ID_PREFIX + hashes.of(file.getKey());
-                seen.add(file.getKey());
-                found.putIfAbsent(
-                        id, new MusicFile(file.getKey(), file.getValue(), copy, tags(file.getKey(), file.getValue())));
-            } catch (IOException e) {
-                skipped.add(file.getKey() + ": " + e.getMessage());
-            }
-        }
+        return music;
     }
 
     /** A name in the copies folder that no file has, from the name of the file being copied. */
