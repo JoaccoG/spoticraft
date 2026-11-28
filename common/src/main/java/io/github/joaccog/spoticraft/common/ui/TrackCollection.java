@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
+import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
 import java.time.Instant;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -193,6 +194,53 @@ sealed interface TrackCollection {
         @Override
         public LibraryIntent move(int from, int to, String trackId) {
             throw new UnsupportedOperationException("A mix keeps the library's order");
+        }
+    }
+
+    /** The music the player imported, in the library's order. */
+    record YourMusic() implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return true;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            return Component.translatable("spoticraft.player.your_music");
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.albums().stream()
+                    .flatMap(group -> group.tracks().stream())
+                    .filter(track -> track.source().equals(ImportedMusic.SOURCE_ID))
+                    .map(Track::id)
+                    .toList();
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.your_music.empty");
+        }
+
+        @Override
+        public @Nullable Component removeLabel() {
+            return null;
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            throw new UnsupportedOperationException("Imported music is deleted from the track menu");
+        }
+
+        @Override
+        public boolean reorderable() {
+            return false;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            throw new UnsupportedOperationException("Imported music keeps the library's order");
         }
     }
 

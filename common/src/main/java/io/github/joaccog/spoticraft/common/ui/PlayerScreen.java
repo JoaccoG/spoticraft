@@ -1,8 +1,11 @@
 package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -110,6 +113,7 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.NeverPlayed neverPlayed -> {}
                 case TrackCollection.Recent recent -> {}
                 case TrackCollection.OfMix mix -> addPlayButton(mix);
+                case TrackCollection.YourMusic yourMusic -> addImportActions(yourMusic);
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
@@ -139,6 +143,41 @@ public final class PlayerScreen extends Screen {
                 () -> deletePlaylist(playlistId));
         delete.setPosition(rename.getX() - 2 - ACTION, y);
         addRenderableWidget(delete);
+    }
+
+    /** The buttons at the right of the title of the player's own music. */
+    private void addImportActions(TrackCollection.YourMusic yourMusic) {
+        IconButton play = addPlayButton(yourMusic);
+        int y = play.getY();
+        IconButton folder = IconButton.plain(
+                ACTION,
+                Icon.FOLDER,
+                Component.translatable("spoticraft.player.your_music.add_folder"),
+                () -> MusicPicker.pickFolders(this::importMusic));
+        folder.setPosition(play.getX() - 4 - ACTION, y);
+        addRenderableWidget(folder);
+        IconButton files = IconButton.plain(
+                ACTION,
+                Icon.PLUS,
+                Component.translatable("spoticraft.player.your_music.add_files"),
+                () -> MusicPicker.pickFiles(
+                        Component.translatable("spoticraft.player.your_music.music_files")
+                                .getString(),
+                        this::importMusic));
+        files.setPosition(folder.getX() - 2 - ACTION, y);
+        addRenderableWidget(files);
+    }
+
+    /** Copies the files and folders dropped on the window into the library and shows the player's own music. */
+    @Override
+    public void onFilesDrop(List<Path> files) {
+        importMusic(files);
+        open(new TrackCollection.YourMusic());
+    }
+
+    /** Copies the music at these paths into the library. */
+    private void importMusic(List<Path> paths) {
+        store.dispatch(new LibraryIntent.ImportMusic(paths));
     }
 
     /** The button at the right of a collection's title that plays it from the start, or from anywhere shuffling. */
@@ -266,7 +305,24 @@ public final class PlayerScreen extends Screen {
                 blocked
                         ? entry("allow", new LibraryIntent.Allow(trackId))
                         : entry("block", new LibraryIntent.Block(trackId)));
+        current.track(trackId)
+                .filter(track -> track.source().equals(ImportedMusic.SOURCE_ID))
+                .ifPresent(track -> entries.add(new PopupMenu.Entry(
+                        Component.translatable("spoticraft.player.menu.delete_imported"),
+                        () -> deleteImported(track))));
         openMenu(entries, mouseX, mouseY);
+    }
+
+    /** Asks before deleting the library's copy of an imported track. */
+    private void deleteImported(Track track) {
+        ask(Dialog.confirm(
+                font,
+                new Box(0, 0, width, height),
+                Component.translatable("spoticraft.player.your_music.delete.title"),
+                Component.translatable("spoticraft.player.your_music.delete.message", track.title()),
+                Component.translatable("spoticraft.player.your_music.delete"),
+                Component.translatable("spoticraft.player.dialog.cancel"),
+                () -> store.dispatch(new LibraryIntent.DeleteImported(track.id()))));
     }
 
     private PopupMenu.Entry entry(String key, LibraryIntent intent) {
@@ -531,6 +587,11 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openLibrary() {
             open(null);
+        }
+
+        @Override
+        public void openYourMusic() {
+            open(new TrackCollection.YourMusic());
         }
 
         @Override

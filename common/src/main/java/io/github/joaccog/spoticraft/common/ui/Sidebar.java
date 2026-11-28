@@ -68,6 +68,7 @@ final class Sidebar extends AbstractWidget {
     private static List<Line> lines(boolean mixes) {
         List<Line> lines = new ArrayList<>();
         lines.add(Line.item("spoticraft.player.library", Target.LIBRARY));
+        lines.add(Line.item("spoticraft.player.your_music", Target.YOUR_MUSIC));
         lines.add(Line.item("spoticraft.player.liked", Target.LIKED));
         lines.add(Line.item("spoticraft.player.recent", Target.RECENT));
         lines.add(Line.item("spoticraft.player.never_play", Target.NEVER_PLAY));
@@ -134,7 +135,7 @@ final class Sidebar extends AbstractWidget {
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
             case SORT -> {}
-            case LIBRARY, LIKED, RECENT, NEVER_PLAY, STATS, COMMUNITY_FAVORITES, ALL_TIME_CLASSICS -> {
+            case LIBRARY, YOUR_MUSIC, LIKED, RECENT, NEVER_PLAY, STATS, COMMUNITY_FAVORITES, ALL_TIME_CLASSICS -> {
                 if (shows(line.target())) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
@@ -280,6 +281,7 @@ final class Sidebar extends AbstractWidget {
             if (line.line().kind() == Kind.ITEM && rowBox(line.y()).contains(event.x(), event.y())) {
                 switch (line.line().target()) {
                     case LIBRARY -> actions.openLibrary();
+                    case YOUR_MUSIC -> actions.openYourMusic();
                     case LIKED -> actions.openLiked();
                     case RECENT -> actions.openRecent();
                     case NEVER_PLAY -> actions.openNeverPlay();
@@ -336,6 +338,7 @@ final class Sidebar extends AbstractWidget {
         TrackCollection open = view.collection();
         return switch (target) {
             case LIBRARY -> view.library();
+            case YOUR_MUSIC -> open instanceof TrackCollection.YourMusic;
             case STATS -> view.stats();
             case LIKED -> open instanceof TrackCollection.Liked;
             case RECENT -> open instanceof TrackCollection.Recent;
@@ -398,6 +401,8 @@ final class Sidebar extends AbstractWidget {
     interface Actions {
         void openLibrary();
 
+        void openYourMusic();
+
         void openLiked();
 
         void openRecent();
@@ -432,6 +437,7 @@ final class Sidebar extends AbstractWidget {
     /** What a line leads to. */
     private enum Target {
         LIBRARY,
+        YOUR_MUSIC,
         LIKED,
         RECENT,
         NEVER_PLAY,

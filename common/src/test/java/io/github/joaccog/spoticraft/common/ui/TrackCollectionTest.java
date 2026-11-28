@@ -32,6 +32,19 @@ class TrackCollectionTest {
                 .isNull();
     }
 
+    @Test
+    void listsTheImportedMusicOnItsOwnPage() {
+        Track song = new Track("import:sha256/ab", "Song", "import", null, List.of(), List.of(), null, List.of(), null);
+        Track cat = track("minecraft:records/cat");
+        LibraryState library = LibraryState.EMPTY.withAlbums(AlbumGroup.of(List.of(song, cat)));
+
+        TrackCollection yourMusic = new TrackCollection.YourMusic();
+
+        assertThat(yourMusic.tracks(library)).containsExactly(song.id());
+        assertThat(yourMusic.reorderable()).isFalse();
+        assertThat(yourMusic.removeLabel()).isNull();
+    }
+
     private static Track track(String id, Tag... tags) {
         return new Track(id, id, "minecraft", null, List.of(), List.of(tags), null, List.of(), null);
     }

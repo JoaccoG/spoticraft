@@ -76,6 +76,14 @@ public record LibraryState(
         return neverPlay.contains(trackId);
     }
 
+    /** The track with an ID, unless the catalog does not have it. */
+    public Optional<Track> track(String id) {
+        return albums.stream()
+                .flatMap(group -> group.tracks().stream())
+                .filter(track -> track.id().equals(id))
+                .findFirst();
+    }
+
     /** The playlist with an ID, unless it is gone. */
     public Optional<Playlist> playlist(String id) {
         return playlists.stream().filter(playlist -> playlist.id().equals(id)).findFirst();

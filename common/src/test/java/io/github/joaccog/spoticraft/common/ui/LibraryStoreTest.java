@@ -41,9 +41,11 @@ import io.github.joaccog.spoticraft.core.playback.Repeat;
 import io.github.joaccog.spoticraft.core.playback.TrackDecoder;
 import io.github.joaccog.spoticraft.core.playback.TrackFilter;
 import io.github.joaccog.spoticraft.core.playback.UpNext;
+import io.github.joaccog.spoticraft.core.sources.MusicImporter;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
@@ -74,8 +76,18 @@ class LibraryStoreTest {
             new RecentlyPlayed(new EmptyHistory(), events, InstantSource.system());
     private final ListeningStatistics statistics =
             new ListeningStatistics(new EmptyHistory(), catalog, events, InstantSource.system());
-    private final LibraryStore store =
-            new LibraryStore(catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
+    private final FakeImporter importer = new FakeImporter();
+    private final LibraryStore store = new LibraryStore(
+            catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, importer, events);
+
+    @Test
+    void importsAndDeletesThePlayersMusic() {
+        store.dispatch(new LibraryIntent.ImportMusic(List.of(Path.of("Song.mp3"), Path.of("Album"))));
+        store.dispatch(new LibraryIntent.DeleteImported("import:sha256/ab"));
+
+        assertThat(importer.imported).containsExactly(Path.of("Song.mp3"), Path.of("Album"));
+        assertThat(importer.removed).containsExactly("import:sha256/ab");
+    }
 
     @Test
     void startsFromTheCatalogAsItIs() {
@@ -215,7 +227,7 @@ class LibraryStoreTest {
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved, TrackFilter.ALL);
         queue.start();
         LibraryStore store = new LibraryStore(
-                catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, events);
+                catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, importer, events);
 
         store.start();
 
@@ -521,6 +533,21 @@ class LibraryStoreTest {
         @Override
         public void save(PlayModes modes) {
             this.modes = modes;
+        }
+    }
+
+    private static final class FakeImporter implements MusicImporter {
+        private final List<Path> imported = new ArrayList<>();
+        private final List<String> removed = new ArrayList<>();
+
+        @Override
+        public void importFiles(List<Path> paths) {
+            imported.addAll(paths);
+        }
+
+        @Override
+        public void remove(String trackId) {
+            removed.add(trackId);
         }
     }
 }

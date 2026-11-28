@@ -13,6 +13,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -23,6 +24,9 @@ import org.jspecify.annotations.Nullable;
  * with it.
  */
 final class CollectionTracks extends AbstractWidget {
+    /** The room left at each side of the text an empty page shows. */
+    private static final int EMPTY_MARGIN = 8;
+
     private static final int SCROLLBAR = 3;
     private static final int SCROLL_STEP = CollectionRows.TRACK_HEIGHT * 3;
     private static final int REMOVE = 12;
@@ -87,8 +91,12 @@ final class CollectionTracks extends AbstractWidget {
             columns.drawHeader(graphics, font, header);
         }
         if (current.rows().isEmpty()) {
-            graphics.centeredText(
-                    font, collection.empty(), list.x() + list.width() / 2, list.y() + 20, Theme.TEXT_MUTED);
+            // The text wraps to the list's width, so it never runs over the panels beside it.
+            int y = list.y() + 20;
+            for (FormattedCharSequence line : font.split(collection.empty(), list.width() - 2 * EMPTY_MARGIN)) {
+                graphics.centeredText(font, line, list.x() + list.width() / 2, y, Theme.TEXT_MUTED);
+                y += font.lineHeight + 1;
+            }
             return;
         }
         graphics.enableScissor(list.x(), list.y(), list.right(), list.bottom());
