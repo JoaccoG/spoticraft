@@ -5,7 +5,6 @@ import jakarta.inject.Singleton;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -16,12 +15,12 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Keeps the player's music up to date on a thread of its own. It looks for the music when the game starts and again
- * once the files of a folder settle after a change. It also runs what the player asks for, such as adding a folder, so
- * reading files never holds up the game.
+ * once the files of the {@code imported} folder settle after a change, such as a file the player puts there by hand.
+ * It also runs what the player asks for, such as importing a file, so reading files never holds up the game.
  */
 @Singleton
 public final class MusicImports implements AutoCloseable {
-    /** How long the files of a folder stay unchanged before it looks again, so a copy in progress is read once. */
+    /** How long the files stay unchanged before it looks again, so a copy in progress is read once. */
     static final Duration SETTLE = Duration.ofSeconds(1);
 
     private final ImportedMusic music;
@@ -37,7 +36,7 @@ public final class MusicImports implements AutoCloseable {
     }
 
     /**
-     * Reads the folders the player chose, looks for the music and starts watching the folders.
+     * Looks for the music and starts watching the {@code imported} folder.
      *
      * @param report gets every problem it meets, one line each, such as a file it could not read
      */
@@ -45,45 +44,22 @@ public final class MusicImports implements AutoCloseable {
         this.report = report;
         worker.execute(() -> {
             try {
-                music.load();
-            } catch (IOException e) {
-                report.accept("Could not read the music folders, so none are read: " + e.getMessage());
-            }
-            try {
                 watcher = new FolderWatcher(this::changed);
             } catch (IOException e) {
                 report.accept(
-                        "Could not watch the music folders, so changes show on the next start: " + e.getMessage());
+                        "Could not watch the imported music, so changes show on the next start: " + e.getMessage());
             }
             run(music::rescan);
         });
     }
 
-    /** The folders read in place, in the order the player added them. */
-    public List<Path> folders() {
-        return music.folders();
-    }
-
-    /** Whether the track is a copy in the library, which {@link #remove} deletes. */
-    public boolean isCopy(String trackId) {
-        return music.isCopy(trackId);
-    }
-
-    public void addFolder(Path folder) {
-        worker.execute(() -> run(() -> music.addFolder(folder)));
-    }
-
-    public void removeFolder(Path folder) {
-        worker.execute(() -> run(() -> music.removeFolder(folder)));
-    }
-
-    /** Copies music files into the library. */
+    /** Copies music into the library: files, and the music files of folders. */
     public void importFiles(List<Path> files) {
         List<Path> copied = List.copyOf(files);
         worker.execute(() -> run(() -> music.importFiles(copied)));
     }
 
-    /** Deletes the copy of a track. A file of a folder stays as it is. */
+    /** Deletes the copy of a track. */
     public void remove(String trackId) {
         worker.execute(() -> run(() -> {
             music.remove(trackId);
@@ -112,8 +88,8 @@ public final class MusicImports implements AutoCloseable {
     }
 
     /**
-     * Runs a change on the worker, reports what it skipped and watches the folders as they now are. A folder it starts
-     * watching may have changed since the change looked at it, so it looks again.
+     * Runs a change on the worker, reports what it skipped and watches the {@code imported} folder as it now is. A
+     * folder it starts watching may have changed since the change looked at it, so it looks again.
      */
     private void run(Change change) {
         try {
@@ -123,9 +99,7 @@ public final class MusicImports implements AutoCloseable {
         }
         FolderWatcher open = watcher;
         if (open != null) {
-            List<Path> roots = new ArrayList<>(music.folders());
-            roots.add(music.copies());
-            if (open.watch(roots)) {
+            if (open.watch(List.of(music.copies()))) {
                 changed();
             }
         }
