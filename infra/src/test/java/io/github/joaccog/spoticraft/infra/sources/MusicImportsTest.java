@@ -27,7 +27,7 @@ class MusicImportsTest {
 
     private final List<String> problems = new CopyOnWriteArrayList<>();
     private Path library;
-    private Path music;
+    private Path copies;
     private LibraryDatabase database;
     private ImportedMusic imported;
     private MusicImports imports;
@@ -35,11 +35,10 @@ class MusicImportsTest {
     @BeforeEach
     void open() throws IOException {
         library = Files.createDirectories(folder.resolve("library"));
-        music = Files.createDirectories(folder.resolve("Music"));
+        copies = library.resolve("imported");
         database = new LibraryDatabase(() -> library);
         ExecutorEventBus events = new ExecutorEventBus(Runnable::run, (event, failure) -> {});
-        imported = new ImportedMusic(
-                () -> library, new FileHashes(database), new MusicFoldersFile(() -> library), new TagReader(), events);
+        imported = new ImportedMusic(() -> library, new FileHashes(database), new TagReader(), events);
         imports = new MusicImports(imported);
     }
 
@@ -50,34 +49,31 @@ class MusicImportsTest {
     }
 
     @Test
-    void findsTheMusicOfTheFoldersChosenBefore() throws IOException {
-        write(music.resolve("Song.mp3"), "one");
-        new MusicFoldersFile(() -> library).save(List.of(music));
+    void findsTheMusicImportedBefore() throws IOException {
+        write(copies.resolve("Song.mp3"), "one");
 
         imports.start(problems::add);
 
         await(() -> imported.tracks().size() == 1);
-        assertThat(imports.folders()).containsExactly(music.toAbsolutePath());
         assertThat(problems).isEmpty();
     }
 
     @Test
-    void findsAFileAddedToAFolderWhileTheGameRuns() throws IOException {
+    void findsAFilePutInTheImportedFolderWhileTheGameRuns() throws IOException {
         imports.start(problems::add);
-        imports.addFolder(music);
-        await(() -> imports.folders().size() == 1);
+        Files.createDirectories(copies);
+        await(() -> imported.tracks().isEmpty());
 
-        write(music.resolve("Album/Song.mp3"), "one");
+        write(copies.resolve("Album/Song.mp3"), "one");
 
         await(() -> imported.tracks().size() == 1);
         assertThat(imported.tracks()).extracting(track -> track.tags().title()).containsExactly("Song");
     }
 
     @Test
-    void dropsAFileDeletedFromAFolderWhileTheGameRuns() throws IOException {
-        Path song = write(music.resolve("Song.mp3"), "one");
+    void dropsAFileDeletedFromTheImportedFolderWhileTheGameRuns() throws IOException {
+        Path song = write(copies.resolve("Song.mp3"), "one");
         imports.start(problems::add);
-        imports.addFolder(music);
         await(() -> imported.tracks().size() == 1);
 
         Files.delete(song);
@@ -92,22 +88,21 @@ class MusicImportsTest {
 
         imports.importFiles(List.of(song));
         await(() -> imported.tracks().size() == 1);
-        String id = imported.tracks().getFirst().id();
-        assertThat(imports.isCopy(id)).isTrue();
-        imports.remove(id);
+        imports.remove(imported.tracks().getFirst().id());
 
         await(() -> imported.tracks().isEmpty());
         assertThat(song).exists();
     }
 
     @Test
-    void reportsWhatItSkips() {
+    void reportsWhatItLeavesOut() throws IOException {
+        Path notes = write(folder.resolve("notes.txt"), "two");
         imports.start(problems::add);
 
-        imports.addFolder(folder.resolve("Gone"));
+        imports.importFiles(List.of(notes));
 
         await(() -> !problems.isEmpty());
-        assertThat(problems).containsExactly(folder.resolve("Gone").toAbsolutePath() + ": the folder is missing");
+        assertThat(problems).containsExactly(notes + ": not a music file Spoticraft can play");
     }
 
     private static Path write(Path file, String content) throws IOException {

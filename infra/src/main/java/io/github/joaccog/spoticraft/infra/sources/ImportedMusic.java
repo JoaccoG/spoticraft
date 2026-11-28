@@ -34,9 +34,9 @@ import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The player's own music: the files Spoticraft keeps a copy of in the {@code imported} folder of the library, and the
- * files of the folders it reads in place. Each file is a track identified by the SHA-256 of its content (ADR-0011), so
- * the same song found twice is one track.
+ * The player's own music: the files Spoticraft keeps a copy of in the {@code imported} folder of the library. Importing
+ * always copies, so Spoticraft never reads the player's own folders. Each file is a track identified by the SHA-256 of
+ * its content (ADR-0011), so the same song imported twice is one track.
  *
  * <p>The changes run on the caller's thread and read the files, so they belong on a background thread. The tracks and
  * their audio can be read from any thread.
@@ -50,20 +50,16 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
 
     private final DataDirectory library;
     private final FileHashes hashes;
-    private final MusicFoldersFile foldersFile;
     private final EventBus events;
     private final TagReader reader;
     private final Map<Path, Tagged> tagged = new HashMap<>();
-    private List<Path> folders = List.of();
     private volatile Map<String, MusicFile> files = Map.of();
     private volatile List<SourceTrack> tracks = List.of();
 
     @Inject
-    public ImportedMusic(
-            DataDirectory library, FileHashes hashes, MusicFoldersFile foldersFile, TagReader reader, EventBus events) {
+    public ImportedMusic(DataDirectory library, FileHashes hashes, TagReader reader, EventBus events) {
         this.library = library;
         this.hashes = hashes;
-        this.foldersFile = foldersFile;
         this.reader = reader;
         this.events = events;
     }
@@ -92,30 +88,13 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
         return file == null ? Optional.empty() : reader.cover(file.path(), file.format());
     }
 
-    /** Whether the track is a file Spoticraft keeps a copy of, which removing it deletes. */
-    public boolean isCopy(String trackId) {
-        MusicFile file = files.get(trackId);
-        return file != null && file.copy();
-    }
-
-    /** The folders read in place, in the order the player added them. */
-    public synchronized List<Path> folders() {
-        return folders;
-    }
-
     /** Where the copies live. */
     public Path copies() {
         return library.path().resolve(COPIES);
     }
 
-    /** Reads the folders the player chose. Nothing else is read until the next {@link #rescan()}. */
-    public synchronized void load() throws IOException {
-        folders = List.copyOf(foldersFile.load());
-    }
-
     /**
-     * Looks for the music in the copies and in every folder, and publishes {@link SourceChanged} when the tracks are not
-     * the ones it had.
+     * Looks for the music in the copies, and publishes {@link SourceChanged} when the tracks are not the ones it had.
      *
      * @return what it skipped, such as a file it could not read, one line each
      */
@@ -123,9 +102,17 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
         Map<String, MusicFile> found = new LinkedHashMap<>();
         List<Path> seen = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
-        collect(copies(), true, found, seen, skipped);
-        for (Path folder : folders) {
-            collect(folder, false, found, seen, skipped);
+        if (Files.isDirectory(copies())) {
+            for (Map.Entry<Path, String> file : musicIn(copies(), skipped).entrySet()) {
+                try {
+                    String id = ID_PREFIX + hashes.of(file.getKey());
+                    seen.add(file.getKey());
+                    found.putIfAbsent(
+                            id, new MusicFile(file.getKey(), file.getValue(), tags(file.getKey(), file.getValue())));
+                } catch (IOException e) {
+                    skipped.add(file.getKey() + ": " + e.getMessage());
+                }
+            }
         }
         hashes.keepOnly(seen);
         tagged.keySet().retainAll(seen);
@@ -141,44 +128,33 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
         return skipped;
     }
 
-    /** Reads a folder in place from now on. */
-    public synchronized List<String> addFolder(Path folder) throws IOException {
-        Path normalized = folder.toAbsolutePath().normalize();
-        if (!folders.contains(normalized)) {
-            List<Path> more = new ArrayList<>(folders);
-            more.add(normalized);
-            foldersFile.save(more);
-            folders = List.copyOf(more);
-        }
-        return rescan();
-    }
-
-    /** Stops reading a folder. Its files stay where they are. */
-    public synchronized List<String> removeFolder(Path folder) throws IOException {
-        Path normalized = folder.toAbsolutePath().normalize();
-        if (folders.contains(normalized)) {
-            List<Path> fewer = new ArrayList<>(folders);
-            fewer.remove(normalized);
-            foldersFile.save(fewer);
-            folders = List.copyOf(fewer);
-        }
-        return rescan();
-    }
-
     /**
-     * Copies music files into the library. A file whose content the copies already have is left out, as is a file of
-     * a format Spoticraft cannot play.
+     * Copies music into the library: each file, and the music files of each folder and the folders inside it. A file
+     * whose content the copies already have is left out, as is a file of a format Spoticraft cannot play.
      *
      * @return what it left out and why, one line each
      */
     public synchronized List<String> importFiles(List<Path> paths) throws IOException {
-        Files.createDirectories(copies());
-        Set<String> copied = new HashSet<>();
-        files.forEach((id, file) -> {
-            if (file.copy()) {
-                copied.add(id);
+        List<String> left = new ArrayList<>();
+        List<Path> music = new ArrayList<>();
+        for (Path path : paths) {
+            if (Files.isDirectory(path)) {
+                SortedMap<Path, String> inside = musicIn(path, left);
+                if (inside.isEmpty()) {
+                    left.add(path + ": no music files Spoticraft can play");
+                }
+                music.addAll(inside.keySet());
+            } else {
+                music.add(path);
             }
-        });
+        }
+        left.addAll(copy(music));
+        return left;
+    }
+
+    private List<String> copy(List<Path> paths) throws IOException {
+        Files.createDirectories(copies());
+        Set<String> copied = new HashSet<>(files.keySet());
         List<String> left = new ArrayList<>();
         for (Path path : paths) {
             if (!Files.isRegularFile(path) || format(path) == null) {
@@ -201,11 +177,11 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
     /**
      * Deletes the copy of a track.
      *
-     * @return false when the track is not a copy, such as a file of a folder, which stays as it is
+     * @return false when it has no such track
      */
     public synchronized boolean remove(String trackId) throws IOException {
         MusicFile file = files.get(trackId);
-        if (file == null || !file.copy()) {
+        if (file == null) {
             return false;
         }
         Files.deleteIfExists(file.path());
@@ -213,14 +189,8 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
         return true;
     }
 
-    private void collect(Path root, boolean copy, Map<String, MusicFile> found, List<Path> seen, List<String> skipped)
-            throws IOException {
-        if (!Files.isDirectory(root)) {
-            if (!copy) {
-                skipped.add(root + ": the folder is missing");
-            }
-            return;
-        }
+    /** The music files in a folder and the folders inside it, sorted, with their formats. */
+    private static SortedMap<Path, String> musicIn(Path root, List<String> skipped) throws IOException {
         SortedMap<Path, String> music = new TreeMap<>();
         Files.walkFileTree(root, new SimpleFileVisitor<>() {
             @Override
@@ -238,16 +208,7 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
                 return FileVisitResult.CONTINUE;
             }
         });
-        for (Map.Entry<Path, String> file : music.entrySet()) {
-            try {
-                String id = ID_PREFIX + hashes.of(file.getKey());
-                seen.add(file.getKey());
-                found.putIfAbsent(
-                        id, new MusicFile(file.getKey(), file.getValue(), copy, tags(file.getKey(), file.getValue())));
-            } catch (IOException e) {
-                skipped.add(file.getKey() + ": " + e.getMessage());
-            }
-        }
+        return music;
     }
 
     /** A name in the copies folder that no file has, from the name of the file being copied. */
@@ -297,12 +258,11 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
     }
 
     /**
-     * One music file.
+     * One copied music file.
      *
-     * @param copy whether it is a copy in the library, which removing deletes
      * @param tags what its tags say, with the name of the file as its title when they say none
      */
-    private record MusicFile(Path path, String format, boolean copy, TrackTags tags) {}
+    private record MusicFile(Path path, String format, TrackTags tags) {}
 
     /** The tags of a file as they were when it had this size and time of change. */
     private record Tagged(long size, long modified, TrackTags tags) {}

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Draft. Decisions are approved. Open questions are listed in §9. |
-| **Last updated** | 2026-11-22 |
+| **Last updated** | 2026-11-27 |
 | **Target** | Minecraft Java Edition 26.3 · Fabric + NeoForge |
 | **Related** | [Architecture Decision Records](../adr/README.md) |
 
@@ -114,8 +114,7 @@ Legend for the **Release** column:
 | Feature | Release |
 |---|---|
 | Formats: OGG, MP3, FLAC, WAV | v1 |
-| Watched folders that are read in place and never copied | v1 |
-| Single files imported by copying them into the Spoticraft library | v1 |
+| Files and folders imported by copying their music into the Spoticraft library | v1 |
 | Read embedded tags (ID3, Vorbis comments) and embedded cover art | v1 |
 | Direct URL import (link to an audio file) | Later |
 | Optional integration with a yt-dlp that the **user installs**. The mod never bundles or downloads it. | Later |

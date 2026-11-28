@@ -128,14 +128,14 @@ public final class Spoticraft {
     }
 
     /**
-     * Stops watching the music folders, saves the listen of the track still playing and closes the library when the
+     * Stops watching the imported music, saves the listen of the track still playing and closes the library when the
      * game exits, which folds its write-ahead log into the file.
      */
     private void close() {
         try {
             imports.close();
         } catch (IOException e) {
-            LOGGER.warn("Could not stop watching the music folders: {}", e.getMessage());
+            LOGGER.warn("Could not stop watching the imported music: {}", e.getMessage());
         }
         try {
             history.stop();

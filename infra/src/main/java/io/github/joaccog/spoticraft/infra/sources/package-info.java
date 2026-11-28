@@ -1,4 +1,4 @@
-/** The player's own music files: the folders Spoticraft reads in place and the files it keeps a copy of. */
+/** The player's own music: the files Spoticraft keeps a copy of in its library. */
 @NullMarked
 package io.github.joaccog.spoticraft.infra.sources;
 
