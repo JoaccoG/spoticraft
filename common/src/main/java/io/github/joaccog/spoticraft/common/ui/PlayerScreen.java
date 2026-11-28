@@ -1,8 +1,10 @@
 package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -303,7 +305,24 @@ public final class PlayerScreen extends Screen {
                 blocked
                         ? entry("allow", new LibraryIntent.Allow(trackId))
                         : entry("block", new LibraryIntent.Block(trackId)));
+        current.track(trackId)
+                .filter(track -> track.source().equals(ImportedMusic.SOURCE_ID))
+                .ifPresent(track -> entries.add(new PopupMenu.Entry(
+                        Component.translatable("spoticraft.player.menu.delete_imported"),
+                        () -> deleteImported(track))));
         openMenu(entries, mouseX, mouseY);
+    }
+
+    /** Asks before deleting the library's copy of an imported track. */
+    private void deleteImported(Track track) {
+        ask(Dialog.confirm(
+                font,
+                new Box(0, 0, width, height),
+                Component.translatable("spoticraft.player.your_music.delete.title"),
+                Component.translatable("spoticraft.player.your_music.delete.message", track.title()),
+                Component.translatable("spoticraft.player.your_music.delete"),
+                Component.translatable("spoticraft.player.dialog.cancel"),
+                () -> store.dispatch(new LibraryIntent.DeleteImported(track.id()))));
     }
 
     private PopupMenu.Entry entry(String key, LibraryIntent intent) {
