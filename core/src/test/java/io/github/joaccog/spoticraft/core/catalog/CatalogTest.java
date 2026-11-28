@@ -232,6 +232,20 @@ class CatalogTest {
     }
 
     @Test
+    void givesTheTracksOfAnAlbumOneAlbumWhateverYearTheirTagsTell() {
+        mod.tracks = List.of(
+                new SourceTrack("import:sha256/a1", new TrackTags("Dawn", List.of(), "Test Album", 2024, 1)),
+                new SourceTrack("import:sha256/b2", new TrackTags("Noon", List.of(), "Test Album", null, 2)),
+                new SourceTrack("import:sha256/c3", new TrackTags("Dusk", List.of(), "Test Album", 2023, 3)));
+
+        catalog.refresh(Dataset.empty(), Placements.none());
+
+        assertThat(catalog.tracks())
+                .extracting(Track::album)
+                .containsOnly(new Album("tags:test-album", "Test Album", 2023));
+    }
+
+    @Test
     void leavesOutDatasetEntriesForTracksNoSourceProvides() {
         Dataset dataset = Dataset.builder()
                 .album(new DatasetAlbum(

@@ -8,7 +8,9 @@ import io.github.joaccog.spoticraft.api.source.TrackTags;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
@@ -52,6 +54,7 @@ public final class Catalog {
                 found.putIfAbsent(track.id(), describe(track, source.id(), dataset, placements));
             }
         }
+        shareTaggedAlbums(found);
         tracks = Collections.unmodifiableSortedMap(found);
         long curated = found.values().stream().filter(Track::curated).count();
         long placed = found.values().stream()
@@ -101,6 +104,46 @@ public final class Catalog {
                         places,
                         null))
                 .orElseGet(() -> tagged(track, source, places));
+    }
+
+    /**
+     * Gives the tracks whose tags name the same album one album between them. Its year is the earliest their tags
+     * tell, since a track whose tags lack the year still belongs to the album.
+     */
+    private static void shareTaggedAlbums(Map<String, Track> found) {
+        Map<String, Album> shared = new HashMap<>();
+        for (Track track : found.values()) {
+            Album album = track.album();
+            if (album != null && album.id().startsWith(TAGGED_ALBUM)) {
+                shared.merge(album.id(), album, Catalog::earlier);
+            }
+        }
+        found.replaceAll((id, track) -> {
+            Album album = track.album();
+            Album common = album == null ? null : shared.get(album.id());
+            return common == null || common.equals(album)
+                    ? track
+                    : new Track(
+                            track.id(),
+                            track.title(),
+                            track.source(),
+                            common,
+                            track.composers(),
+                            track.tags(),
+                            track.gameVersion(),
+                            track.places(),
+                            track.number());
+        });
+    }
+
+    /** The album with the earliest year of two that share an ID, keeping the first title. */
+    private static Album earlier(Album first, Album second) {
+        Integer firstYear = first.year();
+        Integer secondYear = second.year();
+        if (firstYear == null || (secondYear != null && secondYear < firstYear)) {
+            return new Album(first.id(), first.title(), secondYear);
+        }
+        return first;
     }
 
     /**
