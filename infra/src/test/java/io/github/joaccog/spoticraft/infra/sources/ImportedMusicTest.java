@@ -8,7 +8,6 @@ import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.infra.storage.LibraryDatabase;
-import io.github.joaccog.spoticraft.infra.tags.Picture;
 import io.github.joaccog.spoticraft.infra.tags.TagReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -97,7 +96,9 @@ class ImportedMusicTest {
         imported.rescan();
         String id = imported.tracks().getFirst().id();
 
-        assertThat(imported.cover(id)).map(Picture::mimeType).contains("image/png");
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G'};
+        assertThat(imported.cover(id))
+                .hasValueSatisfying(cover -> assertThat(cover).startsWith(png));
         assertThat(imported.cover("minecraft:records/cat")).isEmpty();
     }
 
