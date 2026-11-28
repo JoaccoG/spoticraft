@@ -32,7 +32,7 @@ class TagReaderTest {
     Path folder;
 
     @ParameterizedTest
-    @CsvSource({"tagged-v24.mp3, mp3"})
+    @CsvSource({"tagged-v24.mp3, mp3", "tagged.flac, flac", "tagged.ogg, ogg"})
     void readsTheTagsOfEveryFormat(String name, String format) throws IOException {
         assertThat(reader.tags(fixture(name), format)).isEqualTo(TAGGED);
     }
@@ -44,12 +44,23 @@ class TagReaderTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"covered.mp3, mp3"})
+    @CsvSource({"covered.mp3, mp3", "covered.flac, flac"})
     void readsTheCover(String name, String format) throws IOException {
         Picture cover = reader.cover(fixture(name), format).orElseThrow();
 
         assertThat(cover.mimeType()).isEqualTo("image/png");
         assertThat(cover.data()).isEqualTo(Files.readAllBytes(fixture("cover.png")));
+    }
+
+    @Test
+    void findsNoCoverInAFileWithoutPictures() throws IOException {
+        assertThat(reader.cover(fixture("tagged.flac"), "flac")).isEmpty();
+    }
+
+    @Test
+    void findsNoTagsInAFileWithoutThem() throws IOException {
+        assertThat(reader.tags(fixture("tone-440-mono.ogg"), "ogg"))
+                .isEqualTo(new TrackTags(null, List.of(), null, null, null));
     }
 
     @Test
@@ -69,6 +80,15 @@ class TagReaderTest {
         Picture cover = reader.cover(file, "mp3").orElseThrow();
 
         assertThat(cover.data()).containsExactly(2);
+    }
+
+    @Test
+    void rejectsAFileThatIsNotOfItsFormat() throws IOException {
+        Path noise = Files.write(folder.resolve("noise.flac"), new byte[64]);
+
+        assertThatThrownBy(() -> reader.tags(noise, "flac"))
+                .isInstanceOf(IOException.class)
+                .hasMessage("Not a FLAC file");
     }
 
     @Test
