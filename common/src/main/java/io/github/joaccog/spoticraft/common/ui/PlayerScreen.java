@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.common.ui;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -110,7 +111,7 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.NeverPlayed neverPlayed -> {}
                 case TrackCollection.Recent recent -> {}
                 case TrackCollection.OfMix mix -> addPlayButton(mix);
-                case TrackCollection.YourMusic yourMusic -> addPlayButton(yourMusic);
+                case TrackCollection.YourMusic yourMusic -> addImportActions(yourMusic);
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
@@ -140,6 +141,34 @@ public final class PlayerScreen extends Screen {
                 () -> deletePlaylist(playlistId));
         delete.setPosition(rename.getX() - 2 - ACTION, y);
         addRenderableWidget(delete);
+    }
+
+    /** The buttons at the right of the title of the player's own music. */
+    private void addImportActions(TrackCollection.YourMusic yourMusic) {
+        IconButton play = addPlayButton(yourMusic);
+        int y = play.getY();
+        IconButton folder = IconButton.plain(
+                ACTION,
+                Icon.FOLDER,
+                Component.translatable("spoticraft.player.your_music.add_folder"),
+                () -> MusicPicker.pickFolders(this::importMusic));
+        folder.setPosition(play.getX() - 4 - ACTION, y);
+        addRenderableWidget(folder);
+        IconButton files = IconButton.plain(
+                ACTION,
+                Icon.PLUS,
+                Component.translatable("spoticraft.player.your_music.add_files"),
+                () -> MusicPicker.pickFiles(
+                        Component.translatable("spoticraft.player.your_music.music_files")
+                                .getString(),
+                        this::importMusic));
+        files.setPosition(folder.getX() - 2 - ACTION, y);
+        addRenderableWidget(files);
+    }
+
+    /** Copies the music at these paths into the library. */
+    private void importMusic(List<Path> paths) {
+        store.dispatch(new LibraryIntent.ImportMusic(paths));
     }
 
     /** The button at the right of a collection's title that plays it from the start, or from anywhere shuffling. */
