@@ -166,6 +166,13 @@ public final class PlayerScreen extends Screen {
         addRenderableWidget(files);
     }
 
+    /** Copies the files and folders dropped on the window into the library and shows the player's own music. */
+    @Override
+    public void onFilesDrop(List<Path> files) {
+        importMusic(files);
+        open(new TrackCollection.YourMusic());
+    }
+
     /** Copies the music at these paths into the library. */
     private void importMusic(List<Path> paths) {
         store.dispatch(new LibraryIntent.ImportMusic(paths));
