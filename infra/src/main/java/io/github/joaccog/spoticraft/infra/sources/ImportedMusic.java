@@ -8,6 +8,8 @@ import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioLocator;
 import io.github.joaccog.spoticraft.infra.storage.DataDirectory;
+import io.github.joaccog.spoticraft.infra.tags.Picture;
+import io.github.joaccog.spoticraft.infra.tags.TagReader;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.IOException;
@@ -19,6 +21,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,15 +52,19 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
     private final FileHashes hashes;
     private final MusicFoldersFile foldersFile;
     private final EventBus events;
+    private final TagReader reader;
+    private final Map<Path, Tagged> tagged = new HashMap<>();
     private List<Path> folders = List.of();
     private volatile Map<String, MusicFile> files = Map.of();
     private volatile List<SourceTrack> tracks = List.of();
 
     @Inject
-    public ImportedMusic(DataDirectory library, FileHashes hashes, MusicFoldersFile foldersFile, EventBus events) {
+    public ImportedMusic(
+            DataDirectory library, FileHashes hashes, MusicFoldersFile foldersFile, TagReader reader, EventBus events) {
         this.library = library;
         this.hashes = hashes;
         this.foldersFile = foldersFile;
+        this.reader = reader;
         this.events = events;
     }
 
@@ -77,6 +84,12 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
         return file == null
                 ? Optional.empty()
                 : Optional.of(new AudioFile(file.format(), Files.newInputStream(file.path())));
+    }
+
+    /** The cover inside the file of a track, read from the file each time. */
+    public Optional<Picture> cover(String trackId) throws IOException {
+        MusicFile file = files.get(trackId);
+        return file == null ? Optional.empty() : reader.cover(file.path(), file.format());
     }
 
     /** Whether the track is a file Spoticraft keeps a copy of, which removing it deletes. */
@@ -115,11 +128,12 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
             collect(folder, false, found, seen, skipped);
         }
         hashes.keepOnly(seen);
+        tagged.keySet().retainAll(seen);
         if (!found.equals(files)) {
             files = Map.copyOf(found);
             tracks = found.entrySet().stream()
-                    .map(entry -> new SourceTrack(
-                            entry.getKey(), TrackTags.titled(entry.getValue().title())))
+                    .map(entry ->
+                            new SourceTrack(entry.getKey(), entry.getValue().tags()))
                     .sorted(Comparator.comparing(SourceTrack::id))
                     .toList();
             events.publish(new SourceChanged(SOURCE_ID));
@@ -228,7 +242,8 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
             try {
                 String id = ID_PREFIX + hashes.of(file.getKey());
                 seen.add(file.getKey());
-                found.putIfAbsent(id, new MusicFile(file.getKey(), file.getValue(), copy, title(file.getKey())));
+                found.putIfAbsent(
+                        id, new MusicFile(file.getKey(), file.getValue(), copy, tags(file.getKey(), file.getValue())));
             } catch (IOException e) {
                 skipped.add(file.getKey() + ": " + e.getMessage());
             }
@@ -255,16 +270,40 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
         return FORMATS.contains(extension) ? extension : null;
     }
 
-    private static String title(Path file) {
-        String name = file.getFileName().toString();
-        return name.substring(0, name.lastIndexOf('.'));
+    /**
+     * What a file's tags say, read again only when the file changed. A file whose tags say no title is named after the
+     * file, and a file whose tags cannot be read has only that name.
+     */
+    private TrackTags tags(Path file, String format) throws IOException {
+        BasicFileAttributes attributes = Files.readAttributes(file, BasicFileAttributes.class);
+        long modified = attributes.lastModifiedTime().toMillis();
+        Tagged known = tagged.get(file);
+        if (known != null && known.size() == attributes.size() && known.modified() == modified) {
+            return known.tags();
+        }
+        TrackTags tags;
+        try {
+            tags = reader.tags(file, format);
+        } catch (IOException e) {
+            tags = TrackTags.NONE;
+        }
+        if (tags.title() == null) {
+            String name = file.getFileName().toString();
+            String title = name.substring(0, name.lastIndexOf('.'));
+            tags = new TrackTags(title, tags.artists(), tags.album(), tags.year(), tags.number());
+        }
+        tagged.put(file, new Tagged(attributes.size(), modified, tags));
+        return tags;
     }
 
     /**
      * One music file.
      *
      * @param copy whether it is a copy in the library, which removing deletes
-     * @param title the name of the file without its extension
+     * @param tags what its tags say, with the name of the file as its title when they say none
      */
-    private record MusicFile(Path path, String format, boolean copy, String title) {}
+    private record MusicFile(Path path, String format, boolean copy, TrackTags tags) {}
+
+    /** The tags of a file as they were when it had this size and time of change. */
+    private record Tagged(long size, long modified, TrackTags tags) {}
 }
