@@ -5,8 +5,10 @@ import dagger.Module;
 import dagger.multibindings.IntoSet;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
 import io.github.joaccog.spoticraft.core.catalog.DatasetParser;
+import io.github.joaccog.spoticraft.core.sources.MusicImporter;
 import io.github.joaccog.spoticraft.infra.dataset.GsonDatasetParser;
 import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
+import io.github.joaccog.spoticraft.infra.sources.MusicImports;
 
 /**
  * The sources the catalog gathers tracks from and the parser of its dataset. Every platform's component includes this
@@ -21,6 +23,9 @@ public interface CatalogModule {
     @Binds
     @IntoSet
     TrackSource imported(ImportedMusic music);
+
+    @Binds
+    MusicImporter importer(MusicImports imports);
 
     @Binds
     DatasetParser datasetParser(GsonDatasetParser parser);

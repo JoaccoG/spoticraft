@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
 import io.github.joaccog.spoticraft.core.insights.StatsPeriod;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Consumer;
@@ -172,4 +173,14 @@ public sealed interface LibraryIntent {
 
     /** Show the listening statistics of a period. */
     record ShowStats(StatsPeriod period) implements LibraryIntent {}
+
+    /** Copy music into the library: files, and the music files of folders. */
+    record ImportMusic(List<Path> paths) implements LibraryIntent {
+        public ImportMusic {
+            paths = List.copyOf(paths);
+        }
+    }
+
+    /** Delete the library's copy of an imported track. */
+    record DeleteImported(String trackId) implements LibraryIntent {}
 }

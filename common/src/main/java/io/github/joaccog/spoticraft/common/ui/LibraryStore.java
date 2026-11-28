@@ -25,6 +25,7 @@ import io.github.joaccog.spoticraft.core.playback.Player;
 import io.github.joaccog.spoticraft.core.playback.PlayerQueue;
 import io.github.joaccog.spoticraft.core.playback.TransportEvent;
 import io.github.joaccog.spoticraft.core.playback.UpNextChanged;
+import io.github.joaccog.spoticraft.core.sources.MusicImporter;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.util.Objects;
@@ -46,6 +47,7 @@ public final class LibraryStore {
     private final NeverPlay neverPlay;
     private final RecentlyPlayed recentlyPlayed;
     private final ListeningStatistics statistics;
+    private final MusicImporter importer;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
@@ -59,6 +61,7 @@ public final class LibraryStore {
             NeverPlay neverPlay,
             RecentlyPlayed recentlyPlayed,
             ListeningStatistics statistics,
+            MusicImporter importer,
             EventBus events) {
         this.catalog = catalog;
         this.player = player;
@@ -68,6 +71,7 @@ public final class LibraryStore {
         this.neverPlay = neverPlay;
         this.recentlyPlayed = recentlyPlayed;
         this.statistics = statistics;
+        this.importer = importer;
         this.events = events;
     }
 
@@ -176,6 +180,8 @@ public final class LibraryStore {
                 neverPlay.allow(allow.trackId());
                 followNeverPlay();
             }
+            case LibraryIntent.ImportMusic music -> importer.importFiles(music.paths());
+            case LibraryIntent.DeleteImported delete -> importer.remove(delete.trackId());
         }
     }
 
