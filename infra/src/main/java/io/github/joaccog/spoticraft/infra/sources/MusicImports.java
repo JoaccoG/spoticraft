@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.infra.sources;
 
+import io.github.joaccog.spoticraft.core.sources.MusicImporter;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.IOException;
@@ -19,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  * It also runs what the player asks for, such as importing a file, so reading files never holds up the game.
  */
 @Singleton
-public final class MusicImports implements AutoCloseable {
+public final class MusicImports implements MusicImporter, AutoCloseable {
     /** How long the files stay unchanged before it looks again, so a copy in progress is read once. */
     static final Duration SETTLE = Duration.ofSeconds(1);
 
@@ -53,13 +54,13 @@ public final class MusicImports implements AutoCloseable {
         });
     }
 
-    /** Copies music into the library: files, and the music files of folders. */
+    @Override
     public void importFiles(List<Path> files) {
         List<Path> copied = List.copyOf(files);
         worker.execute(() -> run(() -> music.importFiles(copied)));
     }
 
-    /** Deletes the copy of a track. */
+    @Override
     public void remove(String trackId) {
         worker.execute(() -> run(() -> {
             music.remove(trackId);
