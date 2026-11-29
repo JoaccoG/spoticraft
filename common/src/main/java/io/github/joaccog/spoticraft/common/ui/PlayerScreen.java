@@ -34,6 +34,7 @@ public final class PlayerScreen extends Screen {
     private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
 
     private final LibraryStore store;
+    private final CoverArt covers;
     private final PlayerView view;
     private final @Nullable Screen parent;
     private PlayerLayout layout = PlayerLayout.of(0, 0);
@@ -53,9 +54,10 @@ public final class PlayerScreen extends Screen {
     private final TrackDrag drag = new TrackDrag();
     private @Nullable Sidebar sidebar;
 
-    PlayerScreen(LibraryStore store, PlayerView view, @Nullable Screen parent) {
+    PlayerScreen(LibraryStore store, CoverArt covers, PlayerView view, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
         this.store = store;
+        this.covers = covers;
         this.view = view;
         this.parent = parent;
     }
@@ -82,7 +84,7 @@ public final class PlayerScreen extends Screen {
             setFocused(field);
         }
         PlaybackBar playback = new PlaybackBar(
-                layout.bar(), font, store::state, store::dispatch, view::upNextOpen, this::toggleUpNext);
+                layout.bar(), font, store::state, covers, store::dispatch, view::upNextOpen, this::toggleUpNext);
         playback.widgets().forEach(this::addRenderableWidget);
         bar = playback;
         TrackCollection collection = view.collection();
