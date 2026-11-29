@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.AlbumRow;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.Row;
 import io.github.joaccog.spoticraft.common.ui.TrackRows.TrackRow;
+import io.github.joaccog.spoticraft.core.catalog.Album;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import java.util.HashSet;
@@ -18,6 +19,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -35,6 +37,7 @@ final class TrackList extends AbstractWidget {
 
     private final Font font;
     private final Supplier<LibraryState> state;
+    private final CoverArt covers;
     private final Supplier<String> query;
     private final Consumer<LibraryIntent> dispatch;
     private final TrackMenuOpener menu;
@@ -65,6 +68,7 @@ final class TrackList extends AbstractWidget {
             Box box,
             Font font,
             Supplier<LibraryState> state,
+            CoverArt covers,
             Supplier<String> query,
             Consumer<LibraryIntent> dispatch,
             TrackMenuOpener menu,
@@ -73,6 +77,7 @@ final class TrackList extends AbstractWidget {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
+        this.covers = covers;
         this.query = query;
         this.dispatch = dispatch;
         this.menu = menu;
@@ -127,6 +132,17 @@ final class TrackList extends AbstractWidget {
         }
     }
 
+    /** The cover of the album with a key: the cover of its first track that has one. */
+    private @Nullable Identifier albumCover(String key) {
+        for (AlbumGroup group : state.get().albums()) {
+            Album album = group.album();
+            if (album != null && album.id().equals(key)) {
+                return covers.ofAlbum(group.tracks());
+            }
+        }
+        return null;
+    }
+
     private void drawAlbum(GuiGraphicsExtractor graphics, AlbumRow album, Box box, boolean hovered) {
         if (hovered) {
             graphics.fill(box.x(), box.y() + 2, box.right(), box.bottom() - 2, Theme.HOVER);
@@ -135,9 +151,14 @@ final class TrackList extends AbstractWidget {
         chevron.drawCentered(graphics, box.x() + 2, box.y(), 8, box.height(), Theme.TEXT_MUTED);
         int coverX = box.x() + 13;
         int coverY = box.y() + (box.height() - COVER) / 2;
-        graphics.fill(coverX, coverY, coverX + COVER, coverY + COVER, Theme.withAlpha(Theme.ACCENT, 0x40));
+        Identifier cover = albumCover(album.key());
+        if (cover != null) {
+            CoverArt.draw(graphics, cover, coverX, coverY, COVER);
+        } else {
+            graphics.fill(coverX, coverY, coverX + COVER, coverY + COVER, Theme.withAlpha(Theme.ACCENT, 0x40));
+            Icon.NOTE.drawCentered(graphics, coverX, coverY, COVER, COVER, Theme.ACCENT);
+        }
         graphics.outline(coverX, coverY, COVER, COVER, Theme.BORDER);
-        Icon.NOTE.drawCentered(graphics, coverX, coverY, COVER, COVER, Theme.ACCENT);
         int textX = coverX + COVER + 6;
         Component title = album.title() == null
                 ? Component.translatable("spoticraft.player.no_album")
