@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -131,6 +132,11 @@ public final class PlayerScreen extends Screen {
         } else {
             switch (view.filter()) {
                 case TRACKS -> addRenderableWidget(trackList(list).flat(true));
+                case ALBUMS ->
+                    addRenderableWidget(entryList(
+                            list,
+                            () -> LibraryEntries.albums(store.state(), query),
+                            Component.translatable("spoticraft.player.albums.empty")));
                 default -> addRenderableWidget(trackList(list).flat(false));
             }
         }
@@ -275,6 +281,11 @@ public final class PlayerScreen extends Screen {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
         }
         return shown;
+    }
+
+    /** A list of albums, composers or playlists that opens the page of the row the player clicks. */
+    private EntryList entryList(Box list, Supplier<List<LibraryEntries.Entry>> entries, Component empty) {
+        return new EntryList(list, font, covers, entries, () -> query, empty, this::open);
     }
 
     private void openComposer(Composer composer) {

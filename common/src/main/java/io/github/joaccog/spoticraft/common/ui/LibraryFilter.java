@@ -19,6 +19,6 @@ enum LibraryFilter {
 
     /** Whether the chip lists anything yet. The rest wait for their own lists. */
     boolean ready() {
-        return this == ALL || this == TRACKS;
+        return this == ALL || this == TRACKS || this == ALBUMS;
     }
 }
