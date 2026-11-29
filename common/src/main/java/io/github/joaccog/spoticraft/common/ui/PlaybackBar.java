@@ -5,11 +5,11 @@ import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.playback.Repeat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -45,6 +45,7 @@ final class PlaybackBar {
     private final BooleanSupplier upNextOpen;
     private final List<AbstractWidget> widgets;
     private final int infoWidth;
+    private List<Link> links = List.of();
 
     /**
      * @param upNextOpen whether Up next shows
@@ -140,12 +141,23 @@ final class PlaybackBar {
         }
     }
 
-    /** Draws the playing track. */
-    void draw(GuiGraphicsExtractor graphics) {
-        drawNowPlaying(graphics, state.get().nowPlaying());
+    /** Draws the playing track. Its composers and album light up under the pointer, since a click opens them. */
+    void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        drawNowPlaying(graphics, state.get().nowPlaying(), mouseX, mouseY);
     }
 
-    private void drawNowPlaying(GuiGraphicsExtractor graphics, @Nullable Track playing) {
+    /** The page a click opens at a point: a composer or the album of the playing track, or null. */
+    @Nullable
+    TrackCollection linkAt(double x, double y) {
+        for (Link link : links) {
+            if (link.box().contains(x, y)) {
+                return link.target();
+            }
+        }
+        return null;
+    }
+
+    private void drawNowPlaying(GuiGraphicsExtractor graphics, @Nullable Track playing, int mouseX, int mouseY) {
         int coverX = box.x() + 8;
         int coverY = box.y() + (box.height() - COVER) / 2;
         Identifier cover = playing == null ? null : covers.of(playing.id());
@@ -165,7 +177,6 @@ final class PlaybackBar {
         int textX = coverX + COVER + 8;
         int width = infoWidth;
         String title = playing == null ? label("idle").getString() : playing.title();
-        String detail = playing == null ? label("idle.hint").getString() : detail(playing);
         graphics.text(
                 font,
                 Paint.fit(font, title, width),
@@ -173,7 +184,49 @@ final class PlaybackBar {
                 coverY + 3,
                 playing == null ? Theme.TEXT_MUTED : Theme.TEXT,
                 false);
-        graphics.text(font, Paint.fit(font, detail, width), textX, coverY + 14, Theme.TEXT_FAINT, false);
+        links = new ArrayList<>();
+        if (playing == null) {
+            graphics.text(
+                    font,
+                    Paint.fit(font, label("idle.hint").getString(), width),
+                    textX,
+                    coverY + 14,
+                    Theme.TEXT_FAINT,
+                    false);
+        } else {
+            drawDetail(graphics, detail(playing), textX, coverY + 14, width, mouseX, mouseY);
+        }
+    }
+
+    /** Draws the composers and the album one part at a time, so each can be clicked, cut short where they run out. */
+    private void drawDetail(
+            GuiGraphicsExtractor graphics, List<Part> parts, int left, int y, int width, int mouseX, int mouseY) {
+        int x = left;
+        int right = left + width;
+        for (Part part : parts) {
+            String shown = part.text();
+            if (x + font.width(shown) > right) {
+                shown = Paint.fit(font, shown, right - x);
+            }
+            int partWidth = font.width(shown);
+            if (partWidth == 0) {
+                return;
+            }
+            TrackCollection target = part.target();
+            Box box = new Box(x, y - 1, partWidth, font.lineHeight + 1);
+            boolean hovered = target != null && box.contains(mouseX, mouseY);
+            graphics.text(font, shown, x, y, hovered ? Theme.TEXT : Theme.TEXT_FAINT, false);
+            if (target != null) {
+                links.add(new Link(box, target));
+                if (hovered) {
+                    graphics.fill(x, y + font.lineHeight - 1, x + partWidth, y + font.lineHeight, Theme.TEXT);
+                }
+            }
+            x += partWidth;
+            if (x >= right) {
+                return;
+            }
+        }
     }
 
     /**
@@ -200,14 +253,30 @@ final class PlaybackBar {
         }
     }
 
-    private static String detail(Track track) {
-        String composers = track.composers().stream().map(Composer::name).collect(Collectors.joining(", "));
-        Album album = track.album();
-        if (album == null) {
-            return composers;
+    /** The composers and the album of a track, each leading to its page, with the separators between them. */
+    private static List<Part> detail(Track track) {
+        List<Part> parts = new ArrayList<>();
+        for (Composer composer : track.composers()) {
+            if (!parts.isEmpty()) {
+                parts.add(new Part(", ", null));
+            }
+            parts.add(new Part(composer.name(), new TrackCollection.OfComposer(composer.id())));
         }
-        return composers.isEmpty() ? album.title() : composers + " · " + album.title();
+        Album album = track.album();
+        if (album != null) {
+            if (!parts.isEmpty()) {
+                parts.add(new Part(" · ", null));
+            }
+            parts.add(new Part(album.title(), new TrackCollection.OfAlbum(album.id())));
+        }
+        return parts;
     }
+
+    /** A piece of the line under the title, and the page it leads to, or null for a separator. */
+    private record Part(String text, @Nullable TrackCollection target) {}
+
+    /** Where a piece that leads to a page showed last. */
+    private record Link(Box box, TrackCollection target) {}
 
     private static Component label(String control) {
         return Component.translatable("spoticraft.player.control." + control);

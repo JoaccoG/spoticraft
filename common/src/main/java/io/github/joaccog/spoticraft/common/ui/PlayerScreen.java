@@ -1,5 +1,6 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
@@ -485,6 +486,12 @@ public final class PlayerScreen extends Screen {
         }
         PopupMenu open = menu;
         if (open == null) {
+            PlaybackBar playback = bar;
+            TrackCollection link = playback == null ? null : playback.linkAt(event.x(), event.y());
+            if (link != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+                open(link);
+                return true;
+            }
             return super.mouseClicked(event, doubleClick);
         }
         menu = open.click(event.x(), event.y()) ? open : null;
@@ -568,7 +575,7 @@ public final class PlayerScreen extends Screen {
         int behindY = covered ? -1 : mouseY;
         super.extractRenderState(graphics, behindX, behindY, partialTick);
         if (playback != null) {
-            playback.draw(graphics);
+            playback.draw(graphics, behindX, behindY);
         }
         drawFilters(graphics, behindX, behindY);
         drawHeading(graphics);
