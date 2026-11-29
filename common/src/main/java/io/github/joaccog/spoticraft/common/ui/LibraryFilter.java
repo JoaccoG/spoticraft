@@ -16,9 +16,4 @@ enum LibraryFilter {
     Component label() {
         return Component.translatable("spoticraft.player.filter." + name().toLowerCase(Locale.ROOT));
     }
-
-    /** Whether the chip lists anything yet. The rest wait for their own lists. */
-    boolean ready() {
-        return this != PLAYLISTS;
-    }
 }

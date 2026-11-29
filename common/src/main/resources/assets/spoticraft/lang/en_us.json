@@ -6,6 +6,7 @@
   "spoticraft.player.album.empty": "This album has no tracks in the library.",
   "spoticraft.player.albums.empty": "The library has no albums yet.",
   "spoticraft.player.composers.empty": "The library has no composers yet.",
+  "spoticraft.player.playlists.none": "You have no playlists yet. Make one from the sidebar.",
   "spoticraft.player.composer.empty": "This composer has no tracks in the library.",
   "spoticraft.player.your_music.empty": "Add music files with the buttons above or drop them on this window.",
   "spoticraft.player.your_music.add_files": "Add files",

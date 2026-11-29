@@ -131,6 +131,7 @@ public final class PlayerScreen extends Screen {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
         } else {
             switch (view.filter()) {
+                case ALL -> addRenderableWidget(trackList(list).flat(false));
                 case TRACKS -> addRenderableWidget(trackList(list).flat(true));
                 case ALBUMS ->
                     addRenderableWidget(entryList(
@@ -142,7 +143,11 @@ public final class PlayerScreen extends Screen {
                             list,
                             () -> LibraryEntries.composers(store.state(), query),
                             Component.translatable("spoticraft.player.composers.empty")));
-                default -> addRenderableWidget(trackList(list).flat(false));
+                case PLAYLISTS ->
+                    addRenderableWidget(entryList(
+                            list,
+                            () -> LibraryEntries.playlists(store.state(), query),
+                            Component.translatable("spoticraft.player.playlists.none")));
             }
         }
         if (view.upNextOpen()) {
@@ -506,7 +511,7 @@ public final class PlayerScreen extends Screen {
         PopupMenu open = menu;
         if (open == null) {
             for (Chip chip : chips()) {
-                if (chip.box().contains(event.x(), event.y()) && chip.filter().ready()) {
+                if (chip.box().contains(event.x(), event.y())) {
                     if (!view.library() || view.filter() != chip.filter()) {
                         view.openLibrary(chip.filter());
                         rebuildWidgets();
@@ -629,12 +634,7 @@ public final class PlayerScreen extends Screen {
             } else {
                 graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.BORDER);
                 if (box.contains(mouseX, mouseY)) {
-                    if (chip.filter().ready()) {
-                        graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.HOVER);
-                    } else {
-                        graphics.setTooltipForNextFrame(
-                                font, Component.translatable("spoticraft.player.soon", label), mouseX, mouseY);
-                    }
+                    graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.HOVER);
                 }
             }
             int textY = box.y() + (box.height() - font.lineHeight) / 2 + 1;
