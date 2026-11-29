@@ -116,6 +116,7 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.Recent recent -> {}
                 case TrackCollection.OfMix mix -> addPlayButton(mix);
                 case TrackCollection.YourMusic yourMusic -> addImportActions(yourMusic);
+                case TrackCollection.OfAlbum album -> addPlayButton(album);
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
@@ -315,6 +316,11 @@ public final class PlayerScreen extends Screen {
                 blocked
                         ? entry("allow", new LibraryIntent.Allow(trackId))
                         : entry("block", new LibraryIntent.Block(trackId)));
+        current.track(trackId)
+                .map(Track::album)
+                .ifPresent(album -> entries.add(new PopupMenu.Entry(
+                        Component.translatable("spoticraft.player.menu.go_to_album"),
+                        () -> open(new TrackCollection.OfAlbum(album.id())))));
         current.track(trackId)
                 .filter(track -> track.source().equals(ImportedMusic.SOURCE_ID))
                 .ifPresent(track -> entries.add(new PopupMenu.Entry(

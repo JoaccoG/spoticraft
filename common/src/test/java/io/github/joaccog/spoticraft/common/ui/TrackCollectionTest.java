@@ -2,6 +2,7 @@ package io.github.joaccog.spoticraft.common.ui;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.joaccog.spoticraft.core.catalog.Album;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Tag;
 import io.github.joaccog.spoticraft.core.catalog.TagKind;
@@ -43,6 +44,32 @@ class TrackCollectionTest {
         assertThat(yourMusic.tracks(library)).containsExactly(song.id());
         assertThat(yourMusic.reorderable()).isFalse();
         assertThat(yourMusic.removeLabel()).isNull();
+    }
+
+    @Test
+    void listsTheTracksOfAnAlbumInItsOrder() {
+        Album alpha = new Album("volume-alpha", "Volume Alpha", 2011);
+        Track sweden = new Track(
+                "minecraft:music/game/sweden",
+                "Sweden",
+                "minecraft",
+                alpha,
+                List.of(),
+                List.of(),
+                null,
+                List.of(),
+                null);
+        Track cat = new Track(
+                "minecraft:records/cat", "Cat", "minecraft", alpha, List.of(), List.of(), null, List.of(), null);
+        LibraryState library =
+                LibraryState.EMPTY.withAlbums(AlbumGroup.of(List.of(sweden, cat, track("minecraft:records/11"))));
+
+        TrackCollection album = new TrackCollection.OfAlbum("volume-alpha");
+
+        assertThat(album.exists(library)).isTrue();
+        assertThat(album.title(library).getString()).isEqualTo("Volume Alpha");
+        assertThat(album.tracks(library)).containsExactly(cat.id(), sweden.id());
+        assertThat(new TrackCollection.OfAlbum("gone").exists(library)).isFalse();
     }
 
     private static Track track(String id, Tag... tags) {
