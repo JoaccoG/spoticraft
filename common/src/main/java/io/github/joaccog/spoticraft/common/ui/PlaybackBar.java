@@ -14,6 +14,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -32,6 +33,7 @@ final class PlaybackBar {
     private final Box box;
     private final Font font;
     private final Supplier<LibraryState> state;
+    private final CoverArt covers;
     private final Consumer<LibraryIntent> dispatch;
     private final IconButton main;
     private final IconButton shuffle;
@@ -52,6 +54,7 @@ final class PlaybackBar {
             Box box,
             Font font,
             Supplier<LibraryState> state,
+            CoverArt covers,
             Consumer<LibraryIntent> dispatch,
             BooleanSupplier upNextOpen,
             Runnable toggleUpNext) {
@@ -59,6 +62,7 @@ final class PlaybackBar {
         this.upNextOpen = upNextOpen;
         this.font = font;
         this.state = state;
+        this.covers = covers;
         this.dispatch = dispatch;
         int progressWidth = Math.min(PROGRESS_WIDTH, box.width() / 4);
         Box progress = new Box(box.x() + (box.width() - progressWidth) / 2, box.y() + MAIN + 9, progressWidth, 2);
@@ -144,15 +148,20 @@ final class PlaybackBar {
     private void drawNowPlaying(GuiGraphicsExtractor graphics, @Nullable Track playing) {
         int coverX = box.x() + 8;
         int coverY = box.y() + (box.height() - COVER) / 2;
-        graphics.fill(
-                coverX,
-                coverY,
-                coverX + COVER,
-                coverY + COVER,
-                Theme.withAlpha(Theme.ACCENT, playing == null ? 0x20 : 0x40));
+        Identifier cover = playing == null ? null : covers.of(playing.id());
+        if (cover != null) {
+            CoverArt.draw(graphics, cover, coverX, coverY, COVER);
+        } else {
+            graphics.fill(
+                    coverX,
+                    coverY,
+                    coverX + COVER,
+                    coverY + COVER,
+                    Theme.withAlpha(Theme.ACCENT, playing == null ? 0x20 : 0x40));
+            Icon.NOTE.drawCentered(
+                    graphics, coverX, coverY, COVER, COVER, playing == null ? Theme.TEXT_FAINT : Theme.ACCENT);
+        }
         graphics.outline(coverX, coverY, COVER, COVER, Theme.BORDER);
-        Icon.NOTE.drawCentered(
-                graphics, coverX, coverY, COVER, COVER, playing == null ? Theme.TEXT_FAINT : Theme.ACCENT);
         int textX = coverX + COVER + 8;
         int width = infoWidth;
         String title = playing == null ? label("idle").getString() : playing.title();

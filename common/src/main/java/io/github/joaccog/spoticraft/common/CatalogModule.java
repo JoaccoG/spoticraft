@@ -6,6 +6,7 @@ import dagger.multibindings.IntoSet;
 import io.github.joaccog.spoticraft.api.source.TrackSource;
 import io.github.joaccog.spoticraft.core.catalog.DatasetParser;
 import io.github.joaccog.spoticraft.core.sources.MusicImporter;
+import io.github.joaccog.spoticraft.core.sources.TrackCovers;
 import io.github.joaccog.spoticraft.infra.dataset.GsonDatasetParser;
 import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
 import io.github.joaccog.spoticraft.infra.sources.MusicImports;
@@ -26,6 +27,9 @@ public interface CatalogModule {
 
     @Binds
     MusicImporter importer(MusicImports imports);
+
+    @Binds
+    TrackCovers covers(ImportedMusic music);
 
     @Binds
     DatasetParser datasetParser(GsonDatasetParser parser);

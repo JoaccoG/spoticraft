@@ -7,6 +7,7 @@ import io.github.joaccog.spoticraft.api.source.TrackSource;
 import io.github.joaccog.spoticraft.api.source.TrackTags;
 import io.github.joaccog.spoticraft.core.playback.AudioFile;
 import io.github.joaccog.spoticraft.core.playback.AudioLocator;
+import io.github.joaccog.spoticraft.core.sources.TrackCovers;
 import io.github.joaccog.spoticraft.infra.storage.DataDirectory;
 import io.github.joaccog.spoticraft.infra.tags.Picture;
 import io.github.joaccog.spoticraft.infra.tags.TagReader;
@@ -42,7 +43,7 @@ import org.jspecify.annotations.Nullable;
  * their audio can be read from any thread.
  */
 @Singleton
-public final class ImportedMusic implements TrackSource, AudioLocator {
+public final class ImportedMusic implements TrackSource, AudioLocator, TrackCovers {
     public static final String SOURCE_ID = "import";
     static final String COPIES = "imported";
     private static final String ID_PREFIX = "import:sha256/";
@@ -83,9 +84,12 @@ public final class ImportedMusic implements TrackSource, AudioLocator {
     }
 
     /** The cover inside the file of a track, read from the file each time. */
-    public Optional<Picture> cover(String trackId) throws IOException {
+    @Override
+    public Optional<byte[]> cover(String trackId) throws IOException {
         MusicFile file = files.get(trackId);
-        return file == null ? Optional.empty() : reader.cover(file.path(), file.format());
+        return file == null
+                ? Optional.empty()
+                : reader.cover(file.path(), file.format()).map(Picture::data);
     }
 
     /** Where the copies live. */
