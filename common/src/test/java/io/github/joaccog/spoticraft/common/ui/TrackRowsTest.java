@@ -52,6 +52,17 @@ class TrackRowsTest {
     }
 
     @Test
+    void listsEveryTrackByTitleWhenFlat() {
+        List<Row> rows = TrackRows.flat(state).rows();
+
+        assertThat(rows)
+                .extracting(TrackRowsTest::describe)
+                .containsExactly(
+                        "1 Key C418 [calm]", "2 Pigstep Lena Raine []", "3 Storm  []", "4 Sweden C418 [calm] playing");
+        assertThat(rows).extracting(Row::top).containsExactly(0, 14, 28, 42);
+    }
+
+    @Test
     void stacksTheRowsByTheirHeights() {
         TrackRows rows = TrackRows.of(state, Set.of());
 

@@ -1,5 +1,8 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import io.github.joaccog.spoticraft.core.catalog.Album;
+import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.insights.RecentTrack;
 import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
@@ -194,6 +197,126 @@ sealed interface TrackCollection {
         @Override
         public LibraryIntent move(int from, int to, String trackId) {
             throw new UnsupportedOperationException("A mix keeps the library's order");
+        }
+    }
+
+    /** The tracks of one composer, album after album in the library's order. */
+    record OfComposer(String composerId) implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return composer(state) != null;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            Composer composer = composer(state);
+            return composer == null ? Component.empty() : Component.literal(composer.name());
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            return state.albums().stream()
+                    .flatMap(group -> group.tracks().stream())
+                    .filter(this::includes)
+                    .map(Track::id)
+                    .toList();
+        }
+
+        /** Whether the composer made a track. */
+        boolean includes(Track track) {
+            return track.composers().stream().anyMatch(composer -> composer.id().equals(composerId));
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.composer.empty");
+        }
+
+        @Override
+        public @Nullable Component removeLabel() {
+            return null;
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            throw new UnsupportedOperationException("A composer keeps their tracks");
+        }
+
+        @Override
+        public boolean reorderable() {
+            return false;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            throw new UnsupportedOperationException("A composer's tracks keep the library's order");
+        }
+
+        private @Nullable Composer composer(LibraryState state) {
+            return state.albums().stream()
+                    .flatMap(group -> group.tracks().stream())
+                    .flatMap(track -> track.composers().stream())
+                    .filter(composer -> composer.id().equals(composerId))
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
+    /** The tracks of one album, in the album's order. */
+    record OfAlbum(String albumId) implements TrackCollection {
+        @Override
+        public boolean exists(LibraryState state) {
+            return group(state) != null;
+        }
+
+        @Override
+        public Component title(LibraryState state) {
+            AlbumGroup group = group(state);
+            Album album = group == null ? null : group.album();
+            return album == null ? Component.empty() : Component.literal(album.title());
+        }
+
+        @Override
+        public List<String> tracks(LibraryState state) {
+            AlbumGroup group = group(state);
+            return group == null
+                    ? List.of()
+                    : group.tracks().stream().map(Track::id).toList();
+        }
+
+        @Override
+        public Component empty() {
+            return Component.translatable("spoticraft.player.album.empty");
+        }
+
+        @Override
+        public @Nullable Component removeLabel() {
+            return null;
+        }
+
+        @Override
+        public LibraryIntent remove(int place, String trackId) {
+            throw new UnsupportedOperationException("An album keeps its tracks");
+        }
+
+        @Override
+        public boolean reorderable() {
+            return false;
+        }
+
+        @Override
+        public LibraryIntent move(int from, int to, String trackId) {
+            throw new UnsupportedOperationException("An album keeps its order");
+        }
+
+        private @Nullable AlbumGroup group(LibraryState state) {
+            for (AlbumGroup group : state.albums()) {
+                Album album = group.album();
+                if (album != null && album.id().equals(albumId)) {
+                    return group;
+                }
+            }
+            return null;
         }
     }
 

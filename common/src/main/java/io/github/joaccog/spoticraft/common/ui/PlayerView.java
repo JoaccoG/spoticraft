@@ -10,6 +10,7 @@ final class PlayerView {
     private boolean upNextOpen;
     private @Nullable TrackCollection collection;
     private boolean stats;
+    private LibraryFilter filter = LibraryFilter.ALL;
 
     /** The collection the main panel shows, or null while it shows the library or the statistics. */
     @Nullable
@@ -43,6 +44,17 @@ final class PlayerView {
     /** Whether the main panel shows the library. */
     boolean library() {
         return collection == null && !stats;
+    }
+
+    /** What the library lists. */
+    LibraryFilter filter() {
+        return filter;
+    }
+
+    /** Shows the library listing what a chip picks. */
+    void openLibrary(LibraryFilter filter) {
+        this.filter = filter;
+        open(null);
     }
 
     /** Whether Up next shows beside the track list. */

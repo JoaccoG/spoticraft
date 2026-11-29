@@ -1,6 +1,8 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
@@ -9,6 +11,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,12 +29,13 @@ public final class PlayerScreen extends Screen {
     private static final int PADDING = 6;
     private static final int SEARCH_HEIGHT = 16;
     private static final int SEARCH_MAX_WIDTH = 220;
+    /** The narrowest the search field gets so that every chip fits beside it. */
+    private static final int SEARCH_MIN_WIDTH = 80;
+
     private static final int HEADING_HEIGHT = 20;
     private static final float HEADING_SCALE = 1.5f;
     /** The size of the buttons beside a playlist's title. */
     private static final int ACTION = 16;
-
-    private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
 
     private final LibraryStore store;
     private final CoverArt covers;
@@ -40,6 +44,9 @@ public final class PlayerScreen extends Screen {
     private PlayerLayout layout = PlayerLayout.of(0, 0);
     private Box search = new Box(0, 0, 0, 0);
     private Box heading = new Box(0, 0, 0, 0);
+    /** Whether the chips show on a row of their own below the search field, for want of room beside it. */
+    private boolean chipsBelow;
+
     private String query = "";
     private @Nullable PlaybackBar bar;
     private @Nullable PopupMenu menu;
@@ -48,6 +55,10 @@ public final class PlayerScreen extends Screen {
     private @Nullable TrackList tracks;
     /** The open collection's tracks, kept across rebuilds while it stays open, so the list keeps its scroll. */
     private @Nullable CollectionTracks collectionTracks;
+    /** The open composer's tracks, kept across rebuilds while the composer stays open. */
+    private @Nullable TrackList composerTracks;
+
+    private TrackCollection.@Nullable OfComposer shownComposer;
     /** Whether the search field takes the keys once the screen is built again. */
     private boolean searching;
 
@@ -66,9 +77,16 @@ public final class PlayerScreen extends Screen {
     protected void init() {
         layout = PlayerLayout.of(width, height, view.upNextOpen());
         Box content = layout.main().inset(PADDING);
-        search = new Box(
-                content.x(), content.y(), Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100), SEARCH_HEIGHT);
-        heading = new Box(content.x(), search.bottom() + 6, content.width(), HEADING_HEIGHT);
+        int beside = content.width() - chipsWidth();
+        int widest = Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100);
+        // The chips go beside the search field while it keeps a useful width, and on a row of their own below it.
+        chipsBelow = beside < Math.min(SEARCH_MIN_WIDTH, widest);
+        search = new Box(content.x(), content.y(), chipsBelow ? widest : Math.min(widest, beside), SEARCH_HEIGHT);
+        int top = search.bottom();
+        for (Chip chip : chips()) {
+            top = Math.max(top, chip.box().bottom());
+        }
+        heading = new Box(content.x(), top + 6, content.width(), HEADING_HEIGHT);
         Box list = new Box(
                 content.x(),
                 heading.bottom() + 2,
@@ -92,7 +110,10 @@ public final class PlayerScreen extends Screen {
             view.open(null);
             collection = null;
         }
-        if (collection != null) {
+        if (collection instanceof TrackCollection.OfComposer composer) {
+            addRenderableWidget(composerList(list, composer));
+            addPlayButton(composer);
+        } else if (collection != null) {
             CollectionTracks open = collectionTracks;
             if (open == null || !open.collection().equals(collection)) {
                 open = new CollectionTracks(
@@ -116,11 +137,31 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.Recent recent -> {}
                 case TrackCollection.OfMix mix -> addPlayButton(mix);
                 case TrackCollection.YourMusic yourMusic -> addImportActions(yourMusic);
+                case TrackCollection.OfAlbum album -> addPlayButton(album);
+                case TrackCollection.OfComposer composer -> {}
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
         } else {
-            addRenderableWidget(trackList(list));
+            switch (view.filter()) {
+                case ALL -> addRenderableWidget(trackList(list).flat(false));
+                case TRACKS -> addRenderableWidget(trackList(list).flat(true));
+                case ALBUMS ->
+                    addRenderableWidget(entryList(
+                            list,
+                            () -> LibraryEntries.albums(store.state(), query),
+                            Component.translatable("spoticraft.player.albums.empty")));
+                case COMPOSERS ->
+                    addRenderableWidget(entryList(
+                            list,
+                            () -> LibraryEntries.composers(store.state(), query),
+                            Component.translatable("spoticraft.player.composers.empty")));
+                case PLAYLISTS ->
+                    addRenderableWidget(entryList(
+                            list,
+                            () -> LibraryEntries.playlists(store.state(), query),
+                            Component.translatable("spoticraft.player.playlists.none")));
+            }
         }
         if (view.upNextOpen()) {
             addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, covers, store::dispatch));
@@ -256,8 +297,42 @@ public final class PlayerScreen extends Screen {
                     store::dispatch,
                     this::openTrackMenu,
                     drag,
-                    this::dropTrack);
+                    this::dropTrack,
+                    this::open);
             tracks = shown;
+        } else {
+            shown.setRectangle(list.width(), list.height(), list.x(), list.y());
+        }
+        return shown;
+    }
+
+    /** A list of albums, composers or playlists that opens the page of the row the player clicks. */
+    private EntryList entryList(Box list, Supplier<List<LibraryEntries.Entry>> entries, Component empty) {
+        return new EntryList(list, font, covers, entries, () -> query, empty, this::open);
+    }
+
+    private void openComposer(Composer composer) {
+        open(new TrackCollection.OfComposer(composer.id()));
+    }
+
+    /** A composer's tracks grouped by album as the library groups them, kept while the composer stays open. */
+    private TrackList composerList(Box list, TrackCollection.OfComposer composer) {
+        TrackList shown = composerTracks;
+        if (shown == null || !composer.equals(shownComposer)) {
+            shown = new TrackList(
+                            list,
+                            font,
+                            store::state,
+                            covers,
+                            () -> query,
+                            store::dispatch,
+                            this::openTrackMenu,
+                            drag,
+                            this::dropTrack,
+                            this::open)
+                    .scoped(composer::includes);
+            composerTracks = shown;
+            shownComposer = composer;
         } else {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
         }
@@ -315,6 +390,24 @@ public final class PlayerScreen extends Screen {
                 blocked
                         ? entry("allow", new LibraryIntent.Allow(trackId))
                         : entry("block", new LibraryIntent.Block(trackId)));
+        current.track(trackId)
+                .map(Track::album)
+                .ifPresent(album -> entries.add(new PopupMenu.Entry(
+                        Component.translatable("spoticraft.player.menu.go_to_album"),
+                        () -> open(new TrackCollection.OfAlbum(album.id())))));
+        current.track(trackId).map(Track::composers).ifPresent(composers -> {
+            Component label = Component.translatable("spoticraft.player.menu.go_to_composer");
+            if (composers.size() == 1) {
+                entries.add(new PopupMenu.Entry(label, () -> openComposer(composers.getFirst())));
+            } else if (composers.size() > 1) {
+                entries.add(PopupMenu.Entry.more(
+                        label,
+                        composers.stream()
+                                .map(composer -> new PopupMenu.Entry(
+                                        Component.literal(composer.name()), () -> openComposer(composer)))
+                                .toList()));
+            }
+        });
         current.track(trackId)
                 .filter(track -> track.source().equals(ImportedMusic.SOURCE_ID))
                 .ifPresent(track -> entries.add(new PopupMenu.Entry(
@@ -430,6 +523,21 @@ public final class PlayerScreen extends Screen {
         }
         PopupMenu open = menu;
         if (open == null) {
+            for (Chip chip : chips()) {
+                if (chip.box().contains(event.x(), event.y())) {
+                    if (!view.library() || view.filter() != chip.filter()) {
+                        view.openLibrary(chip.filter());
+                        rebuildWidgets();
+                    }
+                    return true;
+                }
+            }
+            PlaybackBar playback = bar;
+            TrackCollection link = playback == null ? null : playback.linkAt(event.x(), event.y());
+            if (link != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+                open(link);
+                return true;
+            }
             return super.mouseClicked(event, doubleClick);
         }
         menu = open.click(event.x(), event.y()) ? open : null;
@@ -513,7 +621,7 @@ public final class PlayerScreen extends Screen {
         int behindY = covered ? -1 : mouseY;
         super.extractRenderState(graphics, behindX, behindY, partialTick);
         if (playback != null) {
-            playback.draw(graphics);
+            playback.draw(graphics, behindX, behindY);
         }
         drawFilters(graphics, behindX, behindY);
         drawHeading(graphics);
@@ -528,31 +636,61 @@ public final class PlayerScreen extends Screen {
         }
     }
 
-    /** The kinds of result the search will narrow to. Only "All" works until the library search lands. */
+    /** The chips beside the search field that pick what the library lists. The library's own chip shows on. */
     private void drawFilters(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        int x = search.right() + 8;
-        int right = layout.main().right() - PADDING;
-        for (String filter : FILTERS) {
-            Component label = Component.translatable("spoticraft.player.filter." + filter);
-            Box chip = new Box(x, search.y() + 1, font.width(label) + 10, SEARCH_HEIGHT - 2);
-            if (chip.right() > right) {
-                return;
-            }
-            boolean on = filter.equals("all");
+        for (Chip chip : chips()) {
+            Box box = chip.box();
+            Component label = chip.filter().label();
+            boolean on = view.library() && view.filter() == chip.filter();
             if (on) {
-                graphics.fill(chip.x(), chip.y(), chip.right(), chip.bottom(), Theme.LIGHT);
+                graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.LIGHT);
             } else {
-                graphics.outline(chip.x(), chip.y(), chip.width(), chip.height(), Theme.BORDER);
-                if (chip.contains(mouseX, mouseY)) {
-                    graphics.setTooltipForNextFrame(
-                            font, Component.translatable("spoticraft.player.soon", label), mouseX, mouseY);
+                graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.BORDER);
+                if (box.contains(mouseX, mouseY)) {
+                    graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.HOVER);
                 }
             }
-            int textY = chip.y() + (chip.height() - font.lineHeight) / 2 + 1;
-            graphics.text(font, label, chip.x() + 5, textY, on ? Theme.ON_LIGHT : Theme.TEXT_MUTED, false);
-            x = chip.right() + 4;
+            int textY = box.y() + (box.height() - font.lineHeight) / 2 + 1;
+            graphics.text(font, label, box.x() + 5, textY, on ? Theme.ON_LIGHT : Theme.TEXT_MUTED, false);
         }
     }
+
+    /** How much room the chips take beside the search field, with the gap before them. */
+    private int chipsWidth() {
+        int width = 8 - 4;
+        for (LibraryFilter filter : LibraryFilter.values()) {
+            width += font.width(filter.label()) + 10 + 4;
+        }
+        return width;
+    }
+
+    /**
+     * Where each chip shows: beside the search field, or below it on as many rows as they take when there is no room
+     * beside it.
+     */
+    private List<Chip> chips() {
+        List<Chip> chips = new ArrayList<>();
+        int x = chipsBelow ? search.x() : search.right() + 8;
+        int y = chipsBelow ? search.bottom() + 4 : search.y() + 1;
+        int right = layout.main().right() - PADDING;
+        for (LibraryFilter filter : LibraryFilter.values()) {
+            Box chip = new Box(x, y, font.width(filter.label()) + 10, SEARCH_HEIGHT - 2);
+            if (chip.right() > right && chipsBelow && x > search.x()) {
+                x = search.x();
+                y = chip.bottom() + 3;
+                chip = new Box(x, y, chip.width(), chip.height());
+            }
+            if (chip.right() > right) {
+                break;
+            }
+            chips.add(new Chip(filter, chip));
+            x = chip.right() + 4;
+        }
+        return chips;
+    }
+
+    /** A chip and where it shows. */
+    private record Chip(LibraryFilter filter, Box box) {}
 
     private void drawHeading(GuiGraphicsExtractor graphics) {
         LibraryState current = store.state();

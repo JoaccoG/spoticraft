@@ -7,10 +7,12 @@ import io.github.joaccog.spoticraft.common.ui.TrackRows.TrackRow;
 import io.github.joaccog.spoticraft.core.catalog.Album;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Track;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -43,7 +45,14 @@ final class TrackList extends AbstractWidget {
     private final TrackMenuOpener menu;
     private final TrackDrag drag;
     private final TrackDropper dropper;
+    /** Opens the page of an album whose name the player clicks. */
+    private final Consumer<TrackCollection> open;
+
     private final Set<String> collapsed = new HashSet<>();
+    /** Which tracks of the library it lists. */
+    private Predicate<Track> scope = track -> true;
+    /** Whether it lists every track by title rather than grouped by album. */
+    private boolean flat;
 
     /** The track the mouse holds, or null. */
     private @Nullable TrackRow held;
@@ -73,7 +82,8 @@ final class TrackList extends AbstractWidget {
             Consumer<LibraryIntent> dispatch,
             TrackMenuOpener menu,
             TrackDrag drag,
-            TrackDropper dropper) {
+            TrackDropper dropper,
+            Consumer<TrackCollection> open) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.library"));
         this.font = font;
         this.state = state;
@@ -83,6 +93,7 @@ final class TrackList extends AbstractWidget {
         this.menu = menu;
         this.drag = drag;
         this.dropper = dropper;
+        this.open = open;
     }
 
     @Override
@@ -100,7 +111,7 @@ final class TrackList extends AbstractWidget {
             Box box = new Box(list.x(), y, list.width() - SCROLLBAR - 2, row.height());
             boolean hovered = list.contains(mouseX, mouseY) && box.contains(mouseX, mouseY);
             switch (row) {
-                case AlbumRow album -> drawAlbum(graphics, album, box, hovered);
+                case AlbumRow album -> drawAlbum(graphics, album, box, hovered, mouseX, mouseY);
                 case TrackRow track ->
                     columns.drawTrack(
                             graphics,
@@ -143,7 +154,8 @@ final class TrackList extends AbstractWidget {
         return null;
     }
 
-    private void drawAlbum(GuiGraphicsExtractor graphics, AlbumRow album, Box box, boolean hovered) {
+    private void drawAlbum(
+            GuiGraphicsExtractor graphics, AlbumRow album, Box box, boolean hovered, int mouseX, int mouseY) {
         if (hovered) {
             graphics.fill(box.x(), box.y() + 2, box.right(), box.bottom() - 2, Theme.HOVER);
         }
@@ -165,6 +177,10 @@ final class TrackList extends AbstractWidget {
                 : Component.literal(album.title());
         int titleY = box.y() + (box.height() - font.lineHeight) / 2;
         graphics.text(font, title, textX, titleY, Theme.TEXT, false);
+        Box link = titleBox(album, box);
+        if (link != null && hovered && link.contains(mouseX, mouseY)) {
+            graphics.fill(link.x(), titleY + font.lineHeight - 1, link.right(), titleY + font.lineHeight, Theme.TEXT);
+        }
         String meta = (album.year() == null ? "" : album.year() + " · ")
                 + (album.composers().isEmpty() ? "" : album.composers() + " · ")
                 + Component.translatable(
@@ -212,6 +228,11 @@ final class TrackList extends AbstractWidget {
         Row row = rowAt(event.y());
         switch (row) {
             case AlbumRow album -> {
+                Box link = titleBox(album, rowBox(album));
+                if (link != null && link.contains(event.x(), event.y())) {
+                    open.accept(new TrackCollection.OfAlbum(album.key()));
+                    return;
+                }
                 if (!collapsed.remove(album.key())) {
                     collapsed.add(album.key());
                 }
@@ -258,6 +279,20 @@ final class TrackList extends AbstractWidget {
         }
     }
 
+    /**
+     * Where the name of an album shows in its row, which opens the album's page, or null for the tracks without an
+     * album.
+     */
+    private @Nullable Box titleBox(AlbumRow album, Box box) {
+        String title = album.title();
+        if (title == null) {
+            return null;
+        }
+        int textX = box.x() + 13 + COVER + 6;
+        int titleY = box.y() + (box.height() - font.lineHeight) / 2;
+        return new Box(textX, titleY - 1, font.width(title), font.lineHeight + 1);
+    }
+
     /** Where a row shows on the screen. */
     private Box rowBox(Row row) {
         Box list = listBox();
@@ -290,13 +325,18 @@ final class TrackList extends AbstractWidget {
         String typed = query.get();
         if (stale || current != shownState || !typed.equals(shownQuery)) {
             boolean searching = !typed.isBlank();
-            LibraryState matching = current.withAlbums(SearchFilter.apply(current.albums(), typed));
-            rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
-            listed = matching.albums().stream()
-                    .map(AlbumGroup::tracks)
-                    .flatMap(List::stream)
-                    .map(Track::id)
-                    .toList();
+            LibraryState matching = current.withAlbums(SearchFilter.apply(scoped(current.albums()), typed));
+            if (flat) {
+                rows = TrackRows.flat(matching);
+                listed = TrackRows.byTitle(matching).stream().map(Track::id).toList();
+            } else {
+                rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
+                listed = matching.albums().stream()
+                        .map(AlbumGroup::tracks)
+                        .flatMap(List::stream)
+                        .map(Track::id)
+                        .toList();
+            }
             if (!typed.equals(shownQuery)) {
                 scroll = 0;
             }
@@ -305,6 +345,34 @@ final class TrackList extends AbstractWidget {
             stale = false;
         }
         return rows;
+    }
+
+    /** Lists every track by title, or groups them by album again. */
+    TrackList flat(boolean flat) {
+        if (this.flat != flat) {
+            this.flat = flat;
+            stale = true;
+            scroll = 0;
+        }
+        return this;
+    }
+
+    /** Lists only the tracks a test lets in, such as a composer's, and lists the whole library again for none. */
+    TrackList scoped(Predicate<Track> scope) {
+        this.scope = scope;
+        stale = true;
+        return this;
+    }
+
+    private List<AlbumGroup> scoped(List<AlbumGroup> albums) {
+        List<AlbumGroup> kept = new ArrayList<>();
+        for (AlbumGroup group : albums) {
+            List<Track> tracks = group.tracks().stream().filter(scope).toList();
+            if (!tracks.isEmpty()) {
+                kept.add(tracks.size() == group.tracks().size() ? group : new AlbumGroup(group.album(), tracks));
+            }
+        }
+        return kept;
     }
 
     private Box listBox() {
