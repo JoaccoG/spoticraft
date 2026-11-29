@@ -137,6 +137,11 @@ public final class PlayerScreen extends Screen {
                             list,
                             () -> LibraryEntries.albums(store.state(), query),
                             Component.translatable("spoticraft.player.albums.empty")));
+                case COMPOSERS ->
+                    addRenderableWidget(entryList(
+                            list,
+                            () -> LibraryEntries.composers(store.state(), query),
+                            Component.translatable("spoticraft.player.composers.empty")));
                 default -> addRenderableWidget(trackList(list).flat(false));
             }
         }
