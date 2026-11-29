@@ -29,6 +29,9 @@ public final class PlayerScreen extends Screen {
     private static final int PADDING = 6;
     private static final int SEARCH_HEIGHT = 16;
     private static final int SEARCH_MAX_WIDTH = 220;
+    /** The narrowest the search field gets so that every chip fits beside it. */
+    private static final int SEARCH_MIN_WIDTH = 80;
+
     private static final int HEADING_HEIGHT = 20;
     private static final float HEADING_SCALE = 1.5f;
     /** The size of the buttons beside a playlist's title. */
@@ -41,6 +44,9 @@ public final class PlayerScreen extends Screen {
     private PlayerLayout layout = PlayerLayout.of(0, 0);
     private Box search = new Box(0, 0, 0, 0);
     private Box heading = new Box(0, 0, 0, 0);
+    /** Whether the chips show on a row of their own below the search field, for want of room beside it. */
+    private boolean chipsBelow;
+
     private String query = "";
     private @Nullable PlaybackBar bar;
     private @Nullable PopupMenu menu;
@@ -71,9 +77,16 @@ public final class PlayerScreen extends Screen {
     protected void init() {
         layout = PlayerLayout.of(width, height, view.upNextOpen());
         Box content = layout.main().inset(PADDING);
-        search = new Box(
-                content.x(), content.y(), Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100), SEARCH_HEIGHT);
-        heading = new Box(content.x(), search.bottom() + 6, content.width(), HEADING_HEIGHT);
+        int beside = content.width() - chipsWidth();
+        int widest = Math.min(SEARCH_MAX_WIDTH, content.width() * 45 / 100);
+        // The chips go beside the search field while it keeps a useful width, and on a row of their own below it.
+        chipsBelow = beside < Math.min(SEARCH_MIN_WIDTH, widest);
+        search = new Box(content.x(), content.y(), chipsBelow ? widest : Math.min(widest, beside), SEARCH_HEIGHT);
+        int top = search.bottom();
+        for (Chip chip : chips()) {
+            top = Math.max(top, chip.box().bottom());
+        }
+        heading = new Box(content.x(), top + 6, content.width(), HEADING_HEIGHT);
         Box list = new Box(
                 content.x(),
                 heading.bottom() + 2,
@@ -642,13 +655,31 @@ public final class PlayerScreen extends Screen {
         }
     }
 
-    /** Where each chip shows, as many as fit beside the search field. */
+    /** How much room the chips take beside the search field, with the gap before them. */
+    private int chipsWidth() {
+        int width = 8 - 4;
+        for (LibraryFilter filter : LibraryFilter.values()) {
+            width += font.width(filter.label()) + 10 + 4;
+        }
+        return width;
+    }
+
+    /**
+     * Where each chip shows: beside the search field, or below it on as many rows as they take when there is no room
+     * beside it.
+     */
     private List<Chip> chips() {
         List<Chip> chips = new ArrayList<>();
-        int x = search.right() + 8;
+        int x = chipsBelow ? search.x() : search.right() + 8;
+        int y = chipsBelow ? search.bottom() + 4 : search.y() + 1;
         int right = layout.main().right() - PADDING;
         for (LibraryFilter filter : LibraryFilter.values()) {
-            Box chip = new Box(x, search.y() + 1, font.width(filter.label()) + 10, SEARCH_HEIGHT - 2);
+            Box chip = new Box(x, y, font.width(filter.label()) + 10, SEARCH_HEIGHT - 2);
+            if (chip.right() > right && chipsBelow && x > search.x()) {
+                x = search.x();
+                y = chip.bottom() + 3;
+                chip = new Box(x, y, chip.width(), chip.height());
+            }
             if (chip.right() > right) {
                 break;
             }
