@@ -69,14 +69,9 @@ final class LibraryEntries {
                             .filter(Objects::nonNull)
                             .distinct()
                             .count();
-                    Component detail = albums == 0
-                            ? tracks(theirs.size())
-                            : Component.translatable("spoticraft.player.counts", theirs.size(), albums);
-                    return new Entry(
-                            composer.name(),
-                            detail.getString(),
-                            List.of(),
-                            new TrackCollection.OfComposer(composer.id()));
+                    String detail = tracks(theirs.size()).getString()
+                            + (albums == 0 ? "" : " · " + albums(albums).getString());
+                    return new Entry(composer.name(), detail, List.of(), new TrackCollection.OfComposer(composer.id()));
                 })
                 .toList();
     }
@@ -114,6 +109,11 @@ final class LibraryEntries {
                 .map(Composer::name)
                 .distinct()
                 .collect(Collectors.joining(", "));
+    }
+
+    private static Component albums(long count) {
+        return Component.translatable(
+                count == 1 ? "spoticraft.player.album.count" : "spoticraft.player.albums.count", count);
     }
 
     private static Component tracks(int count) {

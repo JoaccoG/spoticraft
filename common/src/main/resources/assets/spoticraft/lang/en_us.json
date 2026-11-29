@@ -77,6 +77,8 @@
   "spoticraft.player.no_album": "Other tracks",
   "spoticraft.player.track": "%s track",
   "spoticraft.player.tracks": "%s tracks",
+  "spoticraft.player.album.count": "%s album",
+  "spoticraft.player.albums.count": "%s albums",
   "spoticraft.player.search": "Search",
   "spoticraft.player.search.hint": "Search tracks, composers, albums and moods",
   "spoticraft.player.search.none": "Nothing matches “%s”.",
