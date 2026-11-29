@@ -7,6 +7,7 @@ import io.github.joaccog.spoticraft.core.catalog.Tag;
 import io.github.joaccog.spoticraft.core.catalog.TagKind;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -65,6 +66,34 @@ record TrackRows(List<Row> rows) {
             }
         }
         return new TrackRows(rows);
+    }
+
+    /** Every track in one list, by title, numbered in that order. */
+    static TrackRows flat(LibraryState state) {
+        List<Row> rows = new ArrayList<>();
+        int top = 0;
+        int number = 1;
+        for (Track track : byTitle(state)) {
+            rows.add(new TrackRow(
+                    top,
+                    track.id(),
+                    number++,
+                    track.title(),
+                    composers(List.of(track)),
+                    moods(track),
+                    Objects.equals(state.playing(), track.id())));
+            top += TRACK_HEIGHT;
+        }
+        return new TrackRows(rows);
+    }
+
+    /** Every track of a state, by title. */
+    static List<Track> byTitle(LibraryState state) {
+        return state.albums().stream()
+                .flatMap(group -> group.tracks().stream())
+                .sorted(Comparator.comparing(Track::title, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Track::id))
+                .toList();
     }
 
     /** The height of every row together. */

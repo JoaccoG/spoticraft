@@ -51,6 +51,8 @@ final class TrackList extends AbstractWidget {
     private final Set<String> collapsed = new HashSet<>();
     /** Which tracks of the library it lists. */
     private Predicate<Track> scope = track -> true;
+    /** Whether it lists every track by title rather than grouped by album. */
+    private boolean flat;
 
     /** The track the mouse holds, or null. */
     private @Nullable TrackRow held;
@@ -324,12 +326,17 @@ final class TrackList extends AbstractWidget {
         if (stale || current != shownState || !typed.equals(shownQuery)) {
             boolean searching = !typed.isBlank();
             LibraryState matching = current.withAlbums(SearchFilter.apply(scoped(current.albums()), typed));
-            rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
-            listed = matching.albums().stream()
-                    .map(AlbumGroup::tracks)
-                    .flatMap(List::stream)
-                    .map(Track::id)
-                    .toList();
+            if (flat) {
+                rows = TrackRows.flat(matching);
+                listed = TrackRows.byTitle(matching).stream().map(Track::id).toList();
+            } else {
+                rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
+                listed = matching.albums().stream()
+                        .map(AlbumGroup::tracks)
+                        .flatMap(List::stream)
+                        .map(Track::id)
+                        .toList();
+            }
             if (!typed.equals(shownQuery)) {
                 scroll = 0;
             }
@@ -338,6 +345,16 @@ final class TrackList extends AbstractWidget {
             stale = false;
         }
         return rows;
+    }
+
+    /** Lists every track by title, or groups them by album again. */
+    TrackList flat(boolean flat) {
+        if (this.flat != flat) {
+            this.flat = flat;
+            stale = true;
+            scroll = 0;
+        }
+        return this;
     }
 
     /** Lists only the tracks a test lets in, such as a composer's, and lists the whole library again for none. */

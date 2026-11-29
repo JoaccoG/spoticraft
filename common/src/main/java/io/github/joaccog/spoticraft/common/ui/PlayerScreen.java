@@ -33,8 +33,6 @@ public final class PlayerScreen extends Screen {
     /** The size of the buttons beside a playlist's title. */
     private static final int ACTION = 16;
 
-    private static final List<String> FILTERS = List.of("all", "tracks", "albums", "composers", "playlists");
-
     private final LibraryStore store;
     private final CoverArt covers;
     private final PlayerView view;
@@ -131,7 +129,10 @@ public final class PlayerScreen extends Screen {
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
         } else {
-            addRenderableWidget(trackList(list));
+            switch (view.filter()) {
+                case TRACKS -> addRenderableWidget(trackList(list).flat(true));
+                default -> addRenderableWidget(trackList(list).flat(false));
+            }
         }
         if (view.upNextOpen()) {
             addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, covers, store::dispatch));
@@ -488,6 +489,15 @@ public final class PlayerScreen extends Screen {
         }
         PopupMenu open = menu;
         if (open == null) {
+            for (Chip chip : chips()) {
+                if (chip.box().contains(event.x(), event.y()) && chip.filter().ready()) {
+                    if (!view.library() || view.filter() != chip.filter()) {
+                        view.openLibrary(chip.filter());
+                        rebuildWidgets();
+                    }
+                    return true;
+                }
+            }
             PlaybackBar playback = bar;
             TrackCollection link = playback == null ? null : playback.linkAt(event.x(), event.y());
             if (link != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
@@ -592,31 +602,48 @@ public final class PlayerScreen extends Screen {
         }
     }
 
-    /** The kinds of result the search will narrow to. Only "All" works until the library search lands. */
+    /** The chips beside the search field that pick what the library lists. The library's own chip shows on. */
     private void drawFilters(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        int x = search.right() + 8;
-        int right = layout.main().right() - PADDING;
-        for (String filter : FILTERS) {
-            Component label = Component.translatable("spoticraft.player.filter." + filter);
-            Box chip = new Box(x, search.y() + 1, font.width(label) + 10, SEARCH_HEIGHT - 2);
-            if (chip.right() > right) {
-                return;
-            }
-            boolean on = filter.equals("all");
+        for (Chip chip : chips()) {
+            Box box = chip.box();
+            Component label = chip.filter().label();
+            boolean on = view.library() && view.filter() == chip.filter();
             if (on) {
-                graphics.fill(chip.x(), chip.y(), chip.right(), chip.bottom(), Theme.LIGHT);
+                graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.LIGHT);
             } else {
-                graphics.outline(chip.x(), chip.y(), chip.width(), chip.height(), Theme.BORDER);
-                if (chip.contains(mouseX, mouseY)) {
-                    graphics.setTooltipForNextFrame(
-                            font, Component.translatable("spoticraft.player.soon", label), mouseX, mouseY);
+                graphics.outline(box.x(), box.y(), box.width(), box.height(), Theme.BORDER);
+                if (box.contains(mouseX, mouseY)) {
+                    if (chip.filter().ready()) {
+                        graphics.fill(box.x(), box.y(), box.right(), box.bottom(), Theme.HOVER);
+                    } else {
+                        graphics.setTooltipForNextFrame(
+                                font, Component.translatable("spoticraft.player.soon", label), mouseX, mouseY);
+                    }
                 }
             }
-            int textY = chip.y() + (chip.height() - font.lineHeight) / 2 + 1;
-            graphics.text(font, label, chip.x() + 5, textY, on ? Theme.ON_LIGHT : Theme.TEXT_MUTED, false);
-            x = chip.right() + 4;
+            int textY = box.y() + (box.height() - font.lineHeight) / 2 + 1;
+            graphics.text(font, label, box.x() + 5, textY, on ? Theme.ON_LIGHT : Theme.TEXT_MUTED, false);
         }
     }
+
+    /** Where each chip shows, as many as fit beside the search field. */
+    private List<Chip> chips() {
+        List<Chip> chips = new ArrayList<>();
+        int x = search.right() + 8;
+        int right = layout.main().right() - PADDING;
+        for (LibraryFilter filter : LibraryFilter.values()) {
+            Box chip = new Box(x, search.y() + 1, font.width(filter.label()) + 10, SEARCH_HEIGHT - 2);
+            if (chip.right() > right) {
+                break;
+            }
+            chips.add(new Chip(filter, chip));
+            x = chip.right() + 4;
+        }
+        return chips;
+    }
+
+    /** A chip and where it shows. */
+    private record Chip(LibraryFilter filter, Box box) {}
 
     private void drawHeading(GuiGraphicsExtractor graphics) {
         LibraryState current = store.state();
