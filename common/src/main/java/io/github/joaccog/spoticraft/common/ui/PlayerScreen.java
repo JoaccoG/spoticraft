@@ -123,7 +123,7 @@ public final class PlayerScreen extends Screen {
             addRenderableWidget(trackList(list));
         }
         if (view.upNextOpen()) {
-            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, store::dispatch));
+            addRenderableWidget(new UpNextPanel(layout.upNext(), font, store::state, covers, store::dispatch));
         }
     }
 

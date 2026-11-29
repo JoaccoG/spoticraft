@@ -15,6 +15,7 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -33,6 +34,7 @@ final class UpNextPanel extends AbstractWidget {
 
     private final Font font;
     private final Supplier<LibraryState> state;
+    private final CoverArt covers;
     private final Consumer<LibraryIntent> dispatch;
     private double scroll;
 
@@ -48,10 +50,11 @@ final class UpNextPanel extends AbstractWidget {
     private @Nullable LibraryState shownState;
     private UpNextRows rows = new UpNextRows(List.of());
 
-    UpNextPanel(Box box, Font font, Supplier<LibraryState> state, Consumer<LibraryIntent> dispatch) {
+    UpNextPanel(Box box, Font font, Supplier<LibraryState> state, CoverArt covers, Consumer<LibraryIntent> dispatch) {
         super(box.x(), box.y(), box.width(), box.height(), Component.translatable("spoticraft.player.up_next"));
         this.font = font;
         this.state = state;
+        this.covers = covers;
         this.dispatch = dispatch;
     }
 
@@ -123,9 +126,14 @@ final class UpNextPanel extends AbstractWidget {
             graphics.fill(box.x() - 2, box.y(), box.right() + 2, box.bottom(), Theme.HOVER);
         }
         int coverY = box.y() + (box.height() - COVER) / 2;
-        graphics.fill(box.x(), coverY, box.x() + COVER, coverY + COVER, Theme.withAlpha(Theme.ACCENT, 0x40));
+        Identifier cover = covers.of(track.trackId());
+        if (cover != null) {
+            CoverArt.draw(graphics, cover, box.x(), coverY, COVER);
+        } else {
+            graphics.fill(box.x(), coverY, box.x() + COVER, coverY + COVER, Theme.withAlpha(Theme.ACCENT, 0x40));
+            Icon.NOTE.drawCentered(graphics, box.x(), coverY, COVER, COVER, Theme.ACCENT);
+        }
         graphics.outline(box.x(), coverY, COVER, COVER, Theme.BORDER);
-        Icon.NOTE.drawCentered(graphics, box.x(), coverY, COVER, COVER, Theme.ACCENT);
         int textX = box.x() + COVER + 5;
         boolean removable = hovered && track.part() == Part.QUEUED;
         int textWidth = box.right() - textX - (removable ? REMOVE + 2 : 0);
