@@ -267,7 +267,8 @@ public final class PlayerScreen extends Screen {
                     store::dispatch,
                     this::openTrackMenu,
                     drag,
-                    this::dropTrack);
+                    this::dropTrack,
+                    this::open);
             tracks = shown;
         } else {
             shown.setRectangle(list.width(), list.height(), list.x(), list.y());
@@ -292,7 +293,8 @@ public final class PlayerScreen extends Screen {
                             store::dispatch,
                             this::openTrackMenu,
                             drag,
-                            this::dropTrack)
+                            this::dropTrack,
+                            this::open)
                     .scoped(composer::includes);
             composerTracks = shown;
             shownComposer = composer;
