@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.common.ui;
 
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
@@ -48,6 +49,10 @@ public final class PlayerScreen extends Screen {
     private @Nullable TrackList tracks;
     /** The open collection's tracks, kept across rebuilds while it stays open, so the list keeps its scroll. */
     private @Nullable CollectionTracks collectionTracks;
+    /** The open composer's tracks, kept across rebuilds while the composer stays open. */
+    private @Nullable TrackList composerTracks;
+
+    private TrackCollection.@Nullable OfComposer shownComposer;
     /** Whether the search field takes the keys once the screen is built again. */
     private boolean searching;
 
@@ -92,7 +97,10 @@ public final class PlayerScreen extends Screen {
             view.open(null);
             collection = null;
         }
-        if (collection != null) {
+        if (collection instanceof TrackCollection.OfComposer composer) {
+            addRenderableWidget(composerList(list, composer));
+            addPlayButton(composer);
+        } else if (collection != null) {
             CollectionTracks open = collectionTracks;
             if (open == null || !open.collection().equals(collection)) {
                 open = new CollectionTracks(
@@ -117,6 +125,7 @@ public final class PlayerScreen extends Screen {
                 case TrackCollection.OfMix mix -> addPlayButton(mix);
                 case TrackCollection.YourMusic yourMusic -> addImportActions(yourMusic);
                 case TrackCollection.OfAlbum album -> addPlayButton(album);
+                case TrackCollection.OfComposer composer -> {}
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
@@ -265,6 +274,33 @@ public final class PlayerScreen extends Screen {
         return shown;
     }
 
+    private void openComposer(Composer composer) {
+        open(new TrackCollection.OfComposer(composer.id()));
+    }
+
+    /** A composer's tracks grouped by album as the library groups them, kept while the composer stays open. */
+    private TrackList composerList(Box list, TrackCollection.OfComposer composer) {
+        TrackList shown = composerTracks;
+        if (shown == null || !composer.equals(shownComposer)) {
+            shown = new TrackList(
+                            list,
+                            font,
+                            store::state,
+                            covers,
+                            () -> query,
+                            store::dispatch,
+                            this::openTrackMenu,
+                            drag,
+                            this::dropTrack)
+                    .scoped(composer::includes);
+            composerTracks = shown;
+            shownComposer = composer;
+        } else {
+            shown.setRectangle(list.width(), list.height(), list.x(), list.y());
+        }
+        return shown;
+    }
+
     /** Shows a collection in the main panel, or the library for null. */
     private void open(@Nullable TrackCollection collection) {
         if (!Objects.equals(collection, view.collection()) || view.stats()) {
@@ -321,6 +357,19 @@ public final class PlayerScreen extends Screen {
                 .ifPresent(album -> entries.add(new PopupMenu.Entry(
                         Component.translatable("spoticraft.player.menu.go_to_album"),
                         () -> open(new TrackCollection.OfAlbum(album.id())))));
+        current.track(trackId).map(Track::composers).ifPresent(composers -> {
+            Component label = Component.translatable("spoticraft.player.menu.go_to_composer");
+            if (composers.size() == 1) {
+                entries.add(new PopupMenu.Entry(label, () -> openComposer(composers.getFirst())));
+            } else if (composers.size() > 1) {
+                entries.add(PopupMenu.Entry.more(
+                        label,
+                        composers.stream()
+                                .map(composer -> new PopupMenu.Entry(
+                                        Component.literal(composer.name()), () -> openComposer(composer)))
+                                .toList()));
+            }
+        });
         current.track(trackId)
                 .filter(track -> track.source().equals(ImportedMusic.SOURCE_ID))
                 .ifPresent(track -> entries.add(new PopupMenu.Entry(

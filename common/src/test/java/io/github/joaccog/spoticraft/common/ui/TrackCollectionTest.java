@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.joaccog.spoticraft.core.catalog.Album;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
+import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Tag;
 import io.github.joaccog.spoticraft.core.catalog.TagKind;
 import io.github.joaccog.spoticraft.core.catalog.Track;
@@ -70,6 +71,53 @@ class TrackCollectionTest {
         assertThat(album.title(library).getString()).isEqualTo("Volume Alpha");
         assertThat(album.tracks(library)).containsExactly(cat.id(), sweden.id());
         assertThat(new TrackCollection.OfAlbum("gone").exists(library)).isFalse();
+    }
+
+    @Test
+    void listsTheTracksOfAComposerAlbumAfterAlbum() {
+        Composer c418 = new Composer("c418", "C418");
+        Composer raine = new Composer("lena-raine", "Lena Raine");
+        Album alpha = new Album("volume-alpha", "Volume Alpha", 2011);
+        Album caves = new Album("caves-and-cliffs", "Caves & Cliffs", 2021);
+        Track sweden = new Track(
+                "minecraft:music/game/sweden",
+                "Sweden",
+                "minecraft",
+                alpha,
+                List.of(c418),
+                List.of(),
+                null,
+                List.of(),
+                null);
+        Track pigstep = new Track(
+                "minecraft:records/pigstep",
+                "Pigstep",
+                "minecraft",
+                caves,
+                List.of(raine),
+                List.of(),
+                null,
+                List.of(),
+                null);
+        Track duet = new Track(
+                "minecraft:music/game/duet",
+                "Duet",
+                "minecraft",
+                caves,
+                List.of(c418, raine),
+                List.of(),
+                null,
+                List.of(),
+                null);
+        LibraryState library = LibraryState.EMPTY.withAlbums(AlbumGroup.of(List.of(sweden, pigstep, duet)));
+
+        TrackCollection.OfComposer composer = new TrackCollection.OfComposer("c418");
+
+        assertThat(composer.exists(library)).isTrue();
+        assertThat(composer.title(library).getString()).isEqualTo("C418");
+        assertThat(composer.tracks(library)).containsExactly(sweden.id(), duet.id());
+        assertThat(composer.includes(pigstep)).isFalse();
+        assertThat(new TrackCollection.OfComposer("nobody").exists(library)).isFalse();
     }
 
     private static Track track(String id, Tag... tags) {

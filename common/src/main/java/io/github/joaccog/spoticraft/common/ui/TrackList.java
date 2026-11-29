@@ -7,10 +7,12 @@ import io.github.joaccog.spoticraft.common.ui.TrackRows.TrackRow;
 import io.github.joaccog.spoticraft.core.catalog.Album;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Track;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -44,6 +46,8 @@ final class TrackList extends AbstractWidget {
     private final TrackDrag drag;
     private final TrackDropper dropper;
     private final Set<String> collapsed = new HashSet<>();
+    /** Which tracks of the library it lists. */
+    private Predicate<Track> scope = track -> true;
 
     /** The track the mouse holds, or null. */
     private @Nullable TrackRow held;
@@ -290,7 +294,7 @@ final class TrackList extends AbstractWidget {
         String typed = query.get();
         if (stale || current != shownState || !typed.equals(shownQuery)) {
             boolean searching = !typed.isBlank();
-            LibraryState matching = current.withAlbums(SearchFilter.apply(current.albums(), typed));
+            LibraryState matching = current.withAlbums(SearchFilter.apply(scoped(current.albums()), typed));
             rows = TrackRows.of(matching, searching ? Set.of() : Set.copyOf(collapsed));
             listed = matching.albums().stream()
                     .map(AlbumGroup::tracks)
@@ -305,6 +309,24 @@ final class TrackList extends AbstractWidget {
             stale = false;
         }
         return rows;
+    }
+
+    /** Lists only the tracks a test lets in, such as a composer's, and lists the whole library again for none. */
+    TrackList scoped(Predicate<Track> scope) {
+        this.scope = scope;
+        stale = true;
+        return this;
+    }
+
+    private List<AlbumGroup> scoped(List<AlbumGroup> albums) {
+        List<AlbumGroup> kept = new ArrayList<>();
+        for (AlbumGroup group : albums) {
+            List<Track> tracks = group.tracks().stream().filter(scope).toList();
+            if (!tracks.isEmpty()) {
+                kept.add(tracks.size() == group.tracks().size() ? group : new AlbumGroup(group.album(), tracks));
+            }
+        }
+        return kept;
     }
 
     private Box listBox() {
