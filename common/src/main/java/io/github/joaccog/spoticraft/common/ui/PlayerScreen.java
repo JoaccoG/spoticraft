@@ -3,6 +3,7 @@ package io.github.joaccog.spoticraft.common.ui;
 import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.joaccog.spoticraft.common.Preferences;
+import io.github.joaccog.spoticraft.common.Settings;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
@@ -324,6 +325,15 @@ public final class PlayerScreen extends Screen {
                 () -> Component.literal(preferences.libraryFolder().toString()),
                 Component.translatable("spoticraft.player.settings.folder.open"),
                 this::openLibraryFolder));
+        List<Settings.Library> places = List.of(Settings.Library.GLOBAL, Settings.Library.INSTANCE);
+        rows.add(new SettingRow.Choice(
+                Component.translatable("spoticraft.player.settings.location"),
+                Component.translatable("spoticraft.player.settings.location.restart"),
+                List.of(
+                        Component.translatable("spoticraft.player.settings.location.global"),
+                        Component.translatable("spoticraft.player.settings.location.instance")),
+                () -> places.indexOf(preferences.current().library()),
+                picked -> preferences.update(settings -> settings.withLibrary(places.get(picked)))));
         return rows;
     }
 
