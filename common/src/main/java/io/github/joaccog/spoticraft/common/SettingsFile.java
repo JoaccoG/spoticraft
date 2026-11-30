@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +29,7 @@ final class SettingsFile {
     private static final String REPEAT = "repeat";
 
     private final VersionedJsonFile<Settings> file;
+    private @Nullable Settings current;
 
     @Inject
     SettingsFile(Platform platform) {
@@ -40,10 +42,19 @@ final class SettingsFile {
     }
 
     /**
-     * Reads the settings. A file that does not exist yet is written with the defaults. A file that cannot be read
-     * stays as it is, and the defaults apply until the player fixes it.
+     * The settings, read from the file the first time and kept from then on. A file that does not exist yet is written
+     * with the defaults. A file that cannot be read stays as it is, and the defaults apply until the player fixes it.
      */
-    Settings load() {
+    synchronized Settings load() {
+        Settings settings = current;
+        if (settings == null) {
+            settings = read();
+            current = settings;
+        }
+        return settings;
+    }
+
+    private Settings read() {
         try {
             Optional<Settings> saved = file.load();
             if (saved.isPresent()) {
@@ -60,11 +71,15 @@ final class SettingsFile {
      * Changes the settings and saves them. A file that cannot be read stays as it is, so the player's own edits are
      * never lost, and the change lasts only until the game closes.
      */
-    void update(UnaryOperator<Settings> change) {
+    synchronized void update(UnaryOperator<Settings> change) {
+        Settings changed = change.apply(load());
+        current = changed;
         try {
-            file.save(change.apply(file.load().orElse(Settings.defaults())));
+            // Reading the file first leaves a file the player broke as it is.
+            file.load();
+            file.save(changed);
         } catch (IOException e) {
-            LOGGER.warn("Could not save the settings: {}", e.getMessage());
+            LOGGER.warn("Could not save the settings, so the change lasts until the game closes: {}", e.getMessage());
         }
     }
 

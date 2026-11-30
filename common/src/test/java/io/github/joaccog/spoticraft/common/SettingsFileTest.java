@@ -68,9 +68,30 @@ class SettingsFileTest {
         String typo = "{\"schemaVersion\": 1, \"repeat\": \"forever\"}";
         write(typo);
 
-        new SettingsFile(platform()).update(current -> current.withPlayModes(new PlayModes(true, Repeat.ALL)));
+        SettingsFile settings = new SettingsFile(platform());
+
+        settings.update(current -> current.withPlayModes(new PlayModes(true, Repeat.ALL)));
 
         assertThat(Files.readString(game.resolve("config/spoticraft.json"))).isEqualTo(typo);
+        assertThat(settings.load().playModes()).isEqualTo(new PlayModes(true, Repeat.ALL));
+    }
+
+    @Test
+    void readsTheFileOnlyTheFirstTime() throws IOException {
+        write("{\"schemaVersion\": 1, \"library\": \"instance\"}");
+        SettingsFile settings = new SettingsFile(platform());
+        settings.load();
+
+        write("{\"schemaVersion\": 1, \"library\": \"global\"}");
+
+        assertThat(settings.load().library()).isEqualTo(Settings.Library.INSTANCE);
+    }
+
+    @Test
+    void savesAChangeForTheNextStart() throws IOException {
+        new SettingsFile(platform()).update(current -> current.withPlayModes(new PlayModes(true, Repeat.ONE)));
+
+        assertThat(new SettingsFile(platform()).load().playModes()).isEqualTo(new PlayModes(true, Repeat.ONE));
     }
 
     private void write(String json) throws IOException {
