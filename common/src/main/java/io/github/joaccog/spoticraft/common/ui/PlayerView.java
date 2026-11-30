@@ -10,6 +10,7 @@ final class PlayerView {
     private boolean upNextOpen;
     private @Nullable TrackCollection collection;
     private boolean stats;
+    private boolean settings;
     private LibraryFilter filter = LibraryFilter.ALL;
 
     /** The collection the main panel shows, or null while it shows the library or the statistics. */
@@ -28,6 +29,7 @@ final class PlayerView {
     void open(@Nullable TrackCollection collection) {
         this.collection = collection;
         stats = false;
+        settings = false;
     }
 
     /** Whether the main panel shows the listening statistics. */
@@ -39,11 +41,24 @@ final class PlayerView {
     void openStats() {
         collection = null;
         stats = true;
+        settings = false;
+    }
+
+    /** Whether the main panel shows the settings. */
+    boolean settings() {
+        return settings;
+    }
+
+    /** Shows the settings in the main panel. */
+    void openSettings() {
+        collection = null;
+        stats = false;
+        settings = true;
     }
 
     /** Whether the main panel shows the library. */
     boolean library() {
-        return collection == null && !stats;
+        return collection == null && !stats && !settings;
     }
 
     /** What the library lists. */
