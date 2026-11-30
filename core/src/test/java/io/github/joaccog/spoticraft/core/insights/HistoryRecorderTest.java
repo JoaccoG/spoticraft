@@ -160,6 +160,9 @@ class HistoryRecorderTest {
     }
 
     private static final class FakeHistory implements ListeningHistory {
+        @Override
+        public void clear() {}
+
         private final List<Listen> listens = new ArrayList<>();
         private boolean broken;
 

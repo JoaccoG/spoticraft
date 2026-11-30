@@ -78,6 +78,9 @@ class RecentlyPlayedTest {
 
     private final class History implements ListeningHistory {
         @Override
+        public void clear() {}
+
+        @Override
         public void record(Listen listen) {}
 
         @Override

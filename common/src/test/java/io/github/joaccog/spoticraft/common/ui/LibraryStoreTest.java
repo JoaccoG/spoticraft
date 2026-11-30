@@ -459,6 +459,9 @@ class LibraryStoreTest {
 
     private static final class EmptyHistory implements ListeningHistory {
         @Override
+        public void clear() {}
+
+        @Override
         public void record(Listen listen) {}
 
         @Override

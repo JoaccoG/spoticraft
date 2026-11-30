@@ -40,6 +40,20 @@ class SqliteListeningHistoryTest {
     }
 
     @Test
+    void forgetsEveryListenWhenCleared() throws IOException {
+        try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
+            SqliteListeningHistory history = new SqliteListeningHistory(library);
+            history.record(SWEDEN);
+            history.record(CAT);
+
+            history.clear();
+
+            assertThat(history.recent(10)).isEmpty();
+            assertThat(history.recentTracks(10)).isEmpty();
+        }
+    }
+
+    @Test
     void keepsTheHistoryInTheLibraryFile() throws IOException {
         try (LibraryDatabase library = new LibraryDatabase(() -> folder)) {
             new SqliteListeningHistory(library).record(SWEDEN);
