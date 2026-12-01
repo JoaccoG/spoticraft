@@ -24,7 +24,10 @@ class SettingsFileTest {
                           "schemaVersion": 1,
                           "library": "global",
                           "shuffle": false,
-                          "repeat": "off"
+                          "repeat": "off",
+                          "pauseWithGame": true,
+                          "keepPlayingAfterWorld": true,
+                          "trackSubtitles": true
                         }
                         """);
     }
@@ -34,7 +37,8 @@ class SettingsFileTest {
         write("{\"schemaVersion\": 1, \"library\": \"instance\", \"shuffle\": true, \"repeat\": \"one\"}");
 
         assertThat(new SettingsFile(platform()).load())
-                .isEqualTo(new Settings(Settings.Library.INSTANCE, new PlayModes(true, Repeat.ONE)));
+                .isEqualTo(new Settings(
+                        Settings.Library.INSTANCE, new PlayModes(true, Repeat.ONE), Settings.Playback.DEFAULT));
     }
 
     @Test
@@ -60,7 +64,9 @@ class SettingsFileTest {
 
         settings.update(current -> current.withPlayModes(new PlayModes(true, Repeat.ALL)));
 
-        assertThat(settings.load()).isEqualTo(new Settings(Settings.Library.INSTANCE, new PlayModes(true, Repeat.ALL)));
+        assertThat(settings.load())
+                .isEqualTo(new Settings(
+                        Settings.Library.INSTANCE, new PlayModes(true, Repeat.ALL), Settings.Playback.DEFAULT));
     }
 
     @Test
@@ -74,6 +80,15 @@ class SettingsFileTest {
 
         assertThat(Files.readString(game.resolve("config/spoticraft.json"))).isEqualTo(typo);
         assertThat(settings.load().playModes()).isEqualTo(new PlayModes(true, Repeat.ALL));
+    }
+
+    @Test
+    void readsThePlaybackSettings() throws IOException {
+        write(
+                "{\"schemaVersion\": 1, \"pauseWithGame\": false, \"keepPlayingAfterWorld\": false, \"trackSubtitles\": false}");
+
+        assertThat(new SettingsFile(platform()).load().playback())
+                .isEqualTo(new Settings.Playback(false, false, false));
     }
 
     @Test

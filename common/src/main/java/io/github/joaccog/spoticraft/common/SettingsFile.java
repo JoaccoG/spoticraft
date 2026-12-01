@@ -27,6 +27,9 @@ final class SettingsFile {
     private static final String LIBRARY = "library";
     private static final String SHUFFLE = "shuffle";
     private static final String REPEAT = "repeat";
+    private static final String PAUSE_WITH_GAME = "pauseWithGame";
+    private static final String KEEP_AFTER_WORLD = "keepPlayingAfterWorld";
+    private static final String SUBTITLES = "trackSubtitles";
 
     private final VersionedJsonFile<Settings> file;
     private @Nullable Settings current;
@@ -91,7 +94,11 @@ final class SettingsFile {
             boolean shuffle = flag(json, SHUFFLE, defaults.playModes().shuffle());
             Repeat repeat =
                     choice(json, REPEAT, Repeat.class, defaults.playModes().repeat());
-            return new Settings(library, new PlayModes(shuffle, repeat));
+            Settings.Playback playback = new Settings.Playback(
+                    flag(json, PAUSE_WITH_GAME, defaults.playback().pauseWithGame()),
+                    flag(json, KEEP_AFTER_WORLD, defaults.playback().keepAfterWorld()),
+                    flag(json, SUBTITLES, defaults.playback().subtitles()));
+            return new Settings(library, new PlayModes(shuffle, repeat), playback);
         }
 
         private static <E extends Enum<E>> E choice(JsonObject json, String name, Class<E> type, E fallback) {
@@ -136,6 +143,9 @@ final class SettingsFile {
             json.addProperty(LIBRARY, settings.library().name().toLowerCase(Locale.ROOT));
             json.addProperty(SHUFFLE, settings.playModes().shuffle());
             json.addProperty(REPEAT, settings.playModes().repeat().name().toLowerCase(Locale.ROOT));
+            json.addProperty(PAUSE_WITH_GAME, settings.playback().pauseWithGame());
+            json.addProperty(KEEP_AFTER_WORLD, settings.playback().keepAfterWorld());
+            json.addProperty(SUBTITLES, settings.playback().subtitles());
             return json;
         }
     }
