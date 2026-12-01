@@ -16,4 +16,7 @@ public interface ListeningHistory {
 
     /** How much each track was listened to from a moment on, the most listened first. */
     List<TrackListening> listeningSince(Instant since) throws IOException;
+
+    /** Forgets every listen. */
+    void clear() throws IOException;
 }

@@ -37,6 +37,17 @@ class RecentlyPlayedTest {
     }
 
     @Test
+    void startsOverWhenTheHistoryIsCleared() throws IOException {
+        saved.add(new RecentTrack(CAT, NOW.minusSeconds(60)));
+        start();
+
+        events.publish(new HistoryCleared());
+
+        assertThat(recent.tracks()).isEmpty();
+        assertThat(told.getLast().tracks()).isEmpty();
+    }
+
+    @Test
     void putsATrackFirstAsSoonAsItStarts() throws IOException {
         saved.add(new RecentTrack(CAT, NOW.minusSeconds(60)));
         saved.add(new RecentTrack(SWEDEN, NOW.minusSeconds(600)));
@@ -77,6 +88,9 @@ class RecentlyPlayedTest {
     }
 
     private final class History implements ListeningHistory {
+        @Override
+        public void clear() {}
+
         @Override
         public void record(Listen listen) {}
 

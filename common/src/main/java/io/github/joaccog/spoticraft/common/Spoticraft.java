@@ -26,6 +26,8 @@ import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import java.io.IOException;
 import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,6 +56,8 @@ public final class Spoticraft {
     private final LibraryStore libraryScreen;
     private final PlayerKeys keys;
     private final SoundEngineOutput output;
+    private final GamePause gamePause;
+    private final WorldExit worldExit;
 
     @Inject
     Spoticraft(
@@ -71,7 +75,9 @@ public final class Spoticraft {
             NeverPlay neverPlay,
             LibraryStore libraryScreen,
             PlayerKeys keys,
-            SoundEngineOutput output) {
+            SoundEngineOutput output,
+            GamePause gamePause,
+            WorldExit worldExit) {
         this.platform = platform;
         this.events = events;
         this.catalog = catalog;
@@ -87,6 +93,8 @@ public final class Spoticraft {
         this.libraryScreen = libraryScreen;
         this.keys = keys;
         this.output = output;
+        this.gamePause = gamePause;
+        this.worldExit = worldExit;
     }
 
     public void start() {
@@ -124,6 +132,9 @@ public final class Spoticraft {
     /** Acts on what happened during the client tick that just ended. */
     public void tick() {
         keys.tick();
+        Minecraft minecraft = Minecraft.getInstance();
+        gamePause.tick(minecraft.isPaused() && minecraft.gui.screen() instanceof PauseScreen);
+        worldExit.tick(minecraft.level != null);
         output.tick();
     }
 

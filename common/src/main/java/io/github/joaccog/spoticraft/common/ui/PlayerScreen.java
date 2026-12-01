@@ -1,12 +1,17 @@
 package io.github.joaccog.spoticraft.common.ui;
 
+import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.joaccog.spoticraft.common.Preferences;
+import io.github.joaccog.spoticraft.common.Settings;
 import io.github.joaccog.spoticraft.core.catalog.AlbumGroup;
 import io.github.joaccog.spoticraft.core.catalog.Composer;
 import io.github.joaccog.spoticraft.core.catalog.Track;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.PlaylistSort;
 import io.github.joaccog.spoticraft.infra.sources.ImportedMusic;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +44,7 @@ public final class PlayerScreen extends Screen {
 
     private final LibraryStore store;
     private final CoverArt covers;
+    private final Preferences preferences;
     private final PlayerView view;
     private final @Nullable Screen parent;
     private PlayerLayout layout = PlayerLayout.of(0, 0);
@@ -65,10 +71,12 @@ public final class PlayerScreen extends Screen {
     private final TrackDrag drag = new TrackDrag();
     private @Nullable Sidebar sidebar;
 
-    PlayerScreen(LibraryStore store, CoverArt covers, PlayerView view, @Nullable Screen parent) {
+    PlayerScreen(
+            LibraryStore store, CoverArt covers, Preferences preferences, PlayerView view, @Nullable Screen parent) {
         super(Component.translatable("spoticraft.player.title"));
         this.store = store;
         this.covers = covers;
+        this.preferences = preferences;
         this.view = view;
         this.parent = parent;
     }
@@ -142,6 +150,8 @@ public final class PlayerScreen extends Screen {
             }
         } else if (view.stats()) {
             addRenderableWidget(new StatsPanel(list, font, store::state, store::dispatch));
+        } else if (view.settings()) {
+            addRenderableWidget(new SettingsPanel(list, font, this::settingRows));
         } else {
             switch (view.filter()) {
                 case ALL -> addRenderableWidget(trackList(list).flat(false));
@@ -306,6 +316,74 @@ public final class PlayerScreen extends Screen {
         return shown;
     }
 
+    /** The rows of the settings page, as the settings are now. */
+    private List<SettingRow> settingRows() {
+        List<SettingRow> rows = new ArrayList<>();
+        rows.add(new SettingRow.Section(Component.translatable("spoticraft.player.settings.playback")));
+        rows.add(new SettingRow.Toggle(
+                Component.translatable("spoticraft.player.settings.pause_with_game"),
+                Component.translatable("spoticraft.player.settings.pause_with_game.description"),
+                () -> preferences.current().playback().pauseWithGame(),
+                () -> preferences.update(settings -> settings.withPlayback(settings.playback()
+                        .withPauseWithGame(!settings.playback().pauseWithGame())))));
+        rows.add(new SettingRow.Toggle(
+                Component.translatable("spoticraft.player.settings.keep_after_world"),
+                Component.translatable("spoticraft.player.settings.keep_after_world.description"),
+                () -> preferences.current().playback().keepAfterWorld(),
+                () -> preferences.update(settings -> settings.withPlayback(settings.playback()
+                        .withKeepAfterWorld(!settings.playback().keepAfterWorld())))));
+        rows.add(new SettingRow.Toggle(
+                Component.translatable("spoticraft.player.settings.subtitles"),
+                Component.translatable("spoticraft.player.settings.subtitles.description"),
+                () -> preferences.current().playback().subtitles(),
+                () -> preferences.update(settings -> settings.withPlayback(
+                        settings.playback().withSubtitles(!settings.playback().subtitles())))));
+        rows.add(new SettingRow.Section(Component.translatable("spoticraft.player.settings.library")));
+        rows.add(new SettingRow.Action(
+                Component.translatable("spoticraft.player.settings.folder"),
+                () -> Component.literal(preferences.libraryFolder().toString()),
+                Component.translatable("spoticraft.player.settings.folder.open"),
+                this::openLibraryFolder));
+        List<Settings.Library> places = List.of(Settings.Library.GLOBAL, Settings.Library.INSTANCE);
+        rows.add(new SettingRow.Choice(
+                Component.translatable("spoticraft.player.settings.location"),
+                Component.translatable("spoticraft.player.settings.location.restart"),
+                List.of(
+                        Component.translatable("spoticraft.player.settings.location.global"),
+                        Component.translatable("spoticraft.player.settings.location.instance")),
+                () -> places.indexOf(preferences.current().library()),
+                picked -> preferences.update(settings -> settings.withLibrary(places.get(picked)))));
+        rows.add(new SettingRow.Action(
+                Component.translatable("spoticraft.player.settings.history"),
+                () -> Component.translatable("spoticraft.player.settings.history.description"),
+                Component.translatable("spoticraft.player.settings.history.clear"),
+                this::clearHistory));
+        return rows;
+    }
+
+    /** Asks before forgetting every listen. */
+    private void clearHistory() {
+        ask(Dialog.confirm(
+                font,
+                new Box(0, 0, width, height),
+                Component.translatable("spoticraft.player.settings.history.confirm.title"),
+                Component.translatable("spoticraft.player.settings.history.confirm.message"),
+                Component.translatable("spoticraft.player.settings.history.confirm"),
+                Component.translatable("spoticraft.player.dialog.cancel"),
+                () -> store.dispatch(new LibraryIntent.ClearHistory())));
+    }
+
+    /** Shows the library's folder in the system's file manager. */
+    private void openLibraryFolder() {
+        Path folder = preferences.libraryFolder();
+        try {
+            Files.createDirectories(folder);
+        } catch (IOException e) {
+            // The file manager says so itself when the folder is missing.
+        }
+        Blaze3D.openPath(folder);
+    }
+
     /** A list of albums, composers or playlists that opens the page of the row the player clicks. */
     private EntryList entryList(Box list, Supplier<List<LibraryEntries.Entry>> entries, Component empty) {
         return new EntryList(list, font, covers, entries, () -> query, empty, this::open);
@@ -341,7 +419,7 @@ public final class PlayerScreen extends Screen {
 
     /** Shows a collection in the main panel, or the library for null. */
     private void open(@Nullable TrackCollection collection) {
-        if (!Objects.equals(collection, view.collection()) || view.stats()) {
+        if (!Objects.equals(collection, view.collection()) || view.stats() || view.settings()) {
             view.open(collection);
             rebuildWidgets();
         }
@@ -710,6 +788,13 @@ public final class PlayerScreen extends Screen {
                     Component.translatable("spoticraft.player.stats.subtitle"));
             return;
         }
+        if (view.settings()) {
+            drawTitle(
+                    graphics,
+                    Component.translatable("spoticraft.player.settings"),
+                    Component.translatable("spoticraft.player.settings.subtitle"));
+            return;
+        }
         List<AlbumGroup> albums = store.state().albums();
         int tracks = albums.stream().mapToInt(group -> group.tracks().size()).sum();
         long releases = albums.stream().filter(group -> group.album() != null).count();
@@ -755,6 +840,14 @@ public final class PlayerScreen extends Screen {
         @Override
         public void openStats() {
             PlayerScreen.this.openStats();
+        }
+
+        @Override
+        public void openSettings() {
+            if (!view.settings()) {
+                view.openSettings();
+                rebuildWidgets();
+            }
         }
 
         @Override

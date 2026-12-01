@@ -26,13 +26,15 @@ import org.jspecify.annotations.Nullable;
 @Singleton
 final class SoundEngineOutput implements AudioOutput {
     private final PipelineSounds sounds;
+    private final Preferences preferences;
 
     /** The sound playing now. Only the main thread touches it. */
     private @Nullable Playing playing;
 
     @Inject
-    SoundEngineOutput(PipelineSounds sounds) {
+    SoundEngineOutput(PipelineSounds sounds, Preferences preferences) {
         this.sounds = sounds;
+        this.preferences = preferences;
     }
 
     @Override
@@ -43,7 +45,9 @@ final class SoundEngineOutput implements AudioOutput {
             stopPlaying(client);
             client.getMusicManager().stopPlaying();
             PipelineSound sound = sounds.create(stream);
-            sound.subtitle(Component.translatable("spoticraft.subtitle.playing", track.title()));
+            if (preferences.current().playback().subtitles()) {
+                sound.subtitle(Component.translatable("spoticraft.subtitle.playing", track.title()));
+            }
             if (client.getSoundManager().play(sound) == SoundEngine.PlayResult.NOT_STARTED) {
                 stream.close();
                 heard.completeExceptionally(new IOException("The sound engine did not start the track"));

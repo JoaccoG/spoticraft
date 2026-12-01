@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 final class Sidebar extends AbstractWidget {
     private static final int PADDING = 6;
     private static final int ROW = 13;
+    private static final Line SETTINGS = Line.item("spoticraft.player.settings", Target.SETTINGS);
     private static final int SECTION_GAP = 8;
     private static final int SCROLL_STEP = ROW * 2;
     /** How many playlists the sidebar makes room for before the mixes. */
@@ -92,6 +93,7 @@ final class Sidebar extends AbstractWidget {
         Placed placed = placed();
         placed.lines().forEach(line -> drawLine(graphics, line.line(), line.y(), mouseX, mouseY));
         drawPlaylists(graphics, placed.playlists(), mouseX, mouseY);
+        drawLine(graphics, SETTINGS, footerY(), mouseX, mouseY);
     }
 
     /**
@@ -106,7 +108,8 @@ final class Sidebar extends AbstractWidget {
 
     private Placed placed(List<Line> lines) {
         int y = getY() + PADDING + ROW + SECTION_GAP;
-        int bottom = getY() + height - PADDING;
+        // The last row stays free for the settings, which always show at the foot of the panel.
+        int bottom = footerY() - SECTION_GAP / 2;
         List<PlacedLine> placed = new ArrayList<>();
         for (Line line : lines) {
             int needed = line.kind() == Kind.HEADER ? ROW + SECTION_GAP / 2 : ROW;
@@ -135,7 +138,15 @@ final class Sidebar extends AbstractWidget {
         boolean hovered = row.contains(mouseX, mouseY);
         switch (line.target()) {
             case SORT -> {}
-            case LIBRARY, YOUR_MUSIC, LIKED, RECENT, NEVER_PLAY, STATS, COMMUNITY_FAVORITES, ALL_TIME_CLASSICS -> {
+            case LIBRARY,
+                    YOUR_MUSIC,
+                    LIKED,
+                    RECENT,
+                    NEVER_PLAY,
+                    STATS,
+                    COMMUNITY_FAVORITES,
+                    ALL_TIME_CLASSICS,
+                    SETTINGS -> {
                 if (shows(line.target())) {
                     graphics.fill(row.x(), row.y(), row.right(), row.bottom(), Theme.SELECTED);
                 } else if (hovered) {
@@ -289,10 +300,14 @@ final class Sidebar extends AbstractWidget {
                     case COMMUNITY_FAVORITES -> actions.openMix(Mix.COMMUNITY_FAVORITES);
                     case ALL_TIME_CLASSICS -> actions.openMix(Mix.ALL_TIME_CLASSICS);
                     case NEW_PLAYLIST -> actions.newPlaylist();
-                    case NONE, SORT -> {}
+                    case NONE, SORT, SETTINGS -> {}
                 }
                 return;
             }
+        }
+        if (rowBox(footerY()).contains(event.x(), event.y())) {
+            actions.openSettings();
+            return;
         }
         Playlist playlist = playlistAt(placed.playlists(), event.x(), event.y());
         if (playlist != null) {
@@ -340,6 +355,7 @@ final class Sidebar extends AbstractWidget {
             case LIBRARY -> view.library();
             case YOUR_MUSIC -> open instanceof TrackCollection.YourMusic;
             case STATS -> view.stats();
+            case SETTINGS -> view.settings();
             case LIKED -> open instanceof TrackCollection.Liked;
             case RECENT -> open instanceof TrackCollection.Recent;
             case NEVER_PLAY -> open instanceof TrackCollection.NeverPlayed;
@@ -382,6 +398,11 @@ final class Sidebar extends AbstractWidget {
         return true;
     }
 
+    /** Where the settings show: the last row of the panel. */
+    private int footerY() {
+        return getY() + height - PADDING - ROW;
+    }
+
     /** Where a row whose text starts at a height shows its highlight. */
     private Box rowBox(int y) {
         return new Box(getX() + 2, y - 2, width - 4, ROW);
@@ -410,6 +431,8 @@ final class Sidebar extends AbstractWidget {
         void openNeverPlay();
 
         void openStats();
+
+        void openSettings();
 
         void openMix(Mix mix);
 
@@ -444,6 +467,8 @@ final class Sidebar extends AbstractWidget {
         STATS,
         COMMUNITY_FAVORITES,
         ALL_TIME_CLASSICS,
+        /** The settings, at the foot of the panel. */
+        SETTINGS,
         NEW_PLAYLIST,
         /** How the playlists are sorted. */
         SORT,

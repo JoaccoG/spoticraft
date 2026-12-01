@@ -18,6 +18,7 @@ import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.TrackListStore;
 import io.github.joaccog.spoticraft.core.event.ExecutorEventBus;
+import io.github.joaccog.spoticraft.core.insights.HistoryEraser;
 import io.github.joaccog.spoticraft.core.insights.Listen;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
 import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
@@ -78,7 +79,17 @@ class LibraryStoreTest {
             new ListeningStatistics(new EmptyHistory(), catalog, events, InstantSource.system());
     private final FakeImporter importer = new FakeImporter();
     private final LibraryStore store = new LibraryStore(
-            catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, importer, events);
+            catalog,
+            player,
+            queue,
+            playlists,
+            likes,
+            neverPlay,
+            recentlyPlayed,
+            statistics,
+            importer,
+            new HistoryEraser(new EmptyHistory(), events),
+            events);
 
     @Test
     void importsAndDeletesThePlayersMusic() {
@@ -227,7 +238,17 @@ class LibraryStoreTest {
         PlayerQueue queue = new PlayerQueue(player, events, InstantSource.system(), saved, TrackFilter.ALL);
         queue.start();
         LibraryStore store = new LibraryStore(
-                catalog, player, queue, playlists, likes, neverPlay, recentlyPlayed, statistics, importer, events);
+                catalog,
+                player,
+                queue,
+                playlists,
+                likes,
+                neverPlay,
+                recentlyPlayed,
+                statistics,
+                importer,
+                new HistoryEraser(new EmptyHistory(), events),
+                events);
 
         store.start();
 
@@ -458,6 +479,9 @@ class LibraryStoreTest {
     }
 
     private static final class EmptyHistory implements ListeningHistory {
+        @Override
+        public void clear() {}
+
         @Override
         public void record(Listen listen) {}
 

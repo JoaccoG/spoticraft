@@ -36,18 +36,22 @@ public final class ListeningStatistics {
     /** Starts answering requests and following the history. Call it once. */
     public void start() {
         events.subscribe(StatsRequested.class, requested -> workOut(requested.period()));
-        events.subscribe(ListenRecorded.class, recorded -> {
-            StatsPeriod period = asked;
-            if (period != null) {
-                workOut(period);
-            }
-        });
+        events.subscribe(ListenRecorded.class, recorded -> workOutAgain());
+        events.subscribe(HistoryCleared.class, cleared -> workOutAgain());
     }
 
     /** Asks for the statistics of a period. They arrive with {@link StatsChanged}. */
     public void request(StatsPeriod period) {
         asked = period;
         events.publish(new StatsRequested(period));
+    }
+
+    /** Works out again the period asked for last, if any. */
+    private void workOutAgain() {
+        StatsPeriod period = asked;
+        if (period != null) {
+            workOut(period);
+        }
     }
 
     private void workOut(StatsPeriod period) {

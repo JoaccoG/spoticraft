@@ -38,6 +38,7 @@ public final class RecentlyPlayed {
      */
     public void start() throws IOException {
         events.subscribe(PlaybackStarted.class, this::started);
+        events.subscribe(HistoryCleared.class, cleared -> cleared());
         List<RecentTrack> saved = history.recentTracks(LIMIT);
         synchronized (this) {
             // A track that started meanwhile is newer than anything the history has.
@@ -62,6 +63,11 @@ public final class RecentlyPlayed {
         if (tracks.size() > LIMIT) {
             tracks.removeLast();
         }
+        announce();
+    }
+
+    private synchronized void cleared() {
+        tracks.clear();
         announce();
     }
 

@@ -25,6 +25,16 @@ public final class SqliteListeningHistory implements ListeningHistory {
     }
 
     @Override
+    public void clear() throws IOException {
+        library.get().transaction(connection -> {
+            try (PreparedStatement delete = connection.prepareStatement("DELETE FROM listens")) {
+                delete.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
     public void record(Listen listen) throws IOException {
         library.get().transaction(connection -> {
             try (PreparedStatement insert = connection.prepareStatement(

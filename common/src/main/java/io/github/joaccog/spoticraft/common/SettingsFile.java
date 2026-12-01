@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,8 +27,12 @@ final class SettingsFile {
     private static final String LIBRARY = "library";
     private static final String SHUFFLE = "shuffle";
     private static final String REPEAT = "repeat";
+    private static final String PAUSE_WITH_GAME = "pauseWithGame";
+    private static final String KEEP_AFTER_WORLD = "keepPlayingAfterWorld";
+    private static final String SUBTITLES = "trackSubtitles";
 
     private final VersionedJsonFile<Settings> file;
+    private @Nullable Settings current;
 
     @Inject
     SettingsFile(Platform platform) {
@@ -40,10 +45,19 @@ final class SettingsFile {
     }
 
     /**
-     * Reads the settings. A file that does not exist yet is written with the defaults. A file that cannot be read
-     * stays as it is, and the defaults apply until the player fixes it.
+     * The settings, read from the file the first time and kept from then on. A file that does not exist yet is written
+     * with the defaults. A file that cannot be read stays as it is, and the defaults apply until the player fixes it.
      */
-    Settings load() {
+    synchronized Settings load() {
+        Settings settings = current;
+        if (settings == null) {
+            settings = read();
+            current = settings;
+        }
+        return settings;
+    }
+
+    private Settings read() {
         try {
             Optional<Settings> saved = file.load();
             if (saved.isPresent()) {
@@ -60,11 +74,15 @@ final class SettingsFile {
      * Changes the settings and saves them. A file that cannot be read stays as it is, so the player's own edits are
      * never lost, and the change lasts only until the game closes.
      */
-    void update(UnaryOperator<Settings> change) {
+    synchronized void update(UnaryOperator<Settings> change) {
+        Settings changed = change.apply(load());
+        current = changed;
         try {
-            file.save(change.apply(file.load().orElse(Settings.defaults())));
+            // Reading the file first leaves a file the player broke as it is.
+            file.load();
+            file.save(changed);
         } catch (IOException e) {
-            LOGGER.warn("Could not save the settings: {}", e.getMessage());
+            LOGGER.warn("Could not save the settings, so the change lasts until the game closes: {}", e.getMessage());
         }
     }
 
@@ -76,7 +94,11 @@ final class SettingsFile {
             boolean shuffle = flag(json, SHUFFLE, defaults.playModes().shuffle());
             Repeat repeat =
                     choice(json, REPEAT, Repeat.class, defaults.playModes().repeat());
-            return new Settings(library, new PlayModes(shuffle, repeat));
+            Settings.Playback playback = new Settings.Playback(
+                    flag(json, PAUSE_WITH_GAME, defaults.playback().pauseWithGame()),
+                    flag(json, KEEP_AFTER_WORLD, defaults.playback().keepAfterWorld()),
+                    flag(json, SUBTITLES, defaults.playback().subtitles()));
+            return new Settings(library, new PlayModes(shuffle, repeat), playback);
         }
 
         private static <E extends Enum<E>> E choice(JsonObject json, String name, Class<E> type, E fallback) {
@@ -121,6 +143,9 @@ final class SettingsFile {
             json.addProperty(LIBRARY, settings.library().name().toLowerCase(Locale.ROOT));
             json.addProperty(SHUFFLE, settings.playModes().shuffle());
             json.addProperty(REPEAT, settings.playModes().repeat().name().toLowerCase(Locale.ROOT));
+            json.addProperty(PAUSE_WITH_GAME, settings.playback().pauseWithGame());
+            json.addProperty(KEEP_AFTER_WORLD, settings.playback().keepAfterWorld());
+            json.addProperty(SUBTITLES, settings.playback().subtitles());
             return json;
         }
     }

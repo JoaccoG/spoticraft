@@ -183,4 +183,7 @@ public sealed interface LibraryIntent {
 
     /** Delete the library's copy of an imported track. */
     record DeleteImported(String trackId) implements LibraryIntent {}
+
+    /** Forget every listen, so the recent tracks and the statistics start over. */
+    record ClearHistory() implements LibraryIntent {}
 }
