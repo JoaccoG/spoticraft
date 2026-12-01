@@ -9,6 +9,9 @@ neoform = "26.3-1"
 neoforge = "26.3.0.118"
 fabric-loader = "0.20.1"
 fabric-api = "0.167.0+26.3"
+# Mod Menu opens Spoticraft's settings from its list of mods. Spoticraft works without it.
+# renovate: datasource=maven depName=com.terraformersmc:modmenu registryUrl=https://maven.terraformersmc.com/releases
+modmenu = "21.0.2"
 
 # Dependency injection. The inject APIs are the versions the Dagger runtime depends on, nested next to it.
 dagger = "2.60.1"
@@ -49,6 +52,7 @@ json-schema-validator = "3.0.8"
 minecraft = { module = "com.mojang:minecraft", version.ref = "minecraft" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+modmenu = { module = "com.terraformersmc:modmenu", version.ref = "modmenu" }
 
 dagger = { module = "com.google.dagger:dagger", version.ref = "dagger" }
 dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "dagger" }
