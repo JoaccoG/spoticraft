@@ -1,6 +1,7 @@
 package io.github.joaccog.spoticraft.core.insights;
 
 import io.github.joaccog.spoticraft.api.event.EventBus;
+import io.github.joaccog.spoticraft.core.playback.PlaybackCued;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -69,6 +70,7 @@ public final class HistoryRecorder {
                                 ? Listen.Outcome.FINISHED
                                 : Listen.Outcome.STOPPED);
             case PlaybackFailed failed -> finish(failed.trackId(), Listen.Outcome.FAILED);
+            case PlaybackCued cued -> {}
         }
     }
 

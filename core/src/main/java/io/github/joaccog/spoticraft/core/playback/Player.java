@@ -64,6 +64,33 @@ public final class Player {
     }
 
     /**
+     * Holds a track paused at a position without playing it, such as the track the last session left. It claims no
+     * music until the listener resumes it, so the game's own music goes on meanwhile.
+     *
+     * @return false when the catalog has no such track
+     */
+    public synchronized boolean cue(String trackId, Duration position) {
+        Optional<Track> track = catalog.track(trackId);
+        if (track.isEmpty()) {
+            return false;
+        }
+        letGo();
+        Held next = new Held(track.get());
+        next.position = position;
+        next.paused = true;
+        next.cued = true;
+        held = next;
+        events.publish(new PlaybackCued(trackId, position));
+        return true;
+    }
+
+    /** Whether the player holds a track the listener chose, which keeps the game's own music quiet. */
+    public synchronized boolean claimsMusic() {
+        Held current = held;
+        return current != null && !current.cued;
+    }
+
+    /**
      * Stops the track that is playing or opening.
      *
      * @return false when nothing was playing
@@ -105,6 +132,7 @@ public final class Player {
             return false;
         }
         current.paused = false;
+        current.cued = false;
         current.seeking = false;
         open(current);
         return true;
@@ -163,7 +191,7 @@ public final class Player {
         held = null;
         if (previous != null) {
             silence(previous);
-            if (previous.started) {
+            if (previous.started || previous.cued) {
                 events.publish(new PlaybackEnded(previous.track().id(), PlaybackEnded.Reason.STOPPED));
             }
         }
@@ -273,6 +301,8 @@ public final class Player {
         private boolean started;
         /** Whether the listener paused it. */
         private boolean paused;
+        /** Whether it waits where the last session left it, never played since. */
+        private boolean cued;
         /** Whether it opens again because the listener moved it. */
         private boolean seeking;
         /** Where the track stood when it started playing, or where it stands while it does not play. */

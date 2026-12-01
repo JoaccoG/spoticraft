@@ -11,6 +11,7 @@ import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackCued;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -163,6 +164,11 @@ public final class Spoticraft {
     private static void log(PlaybackEvent event) {
         switch (event) {
             case PlaybackStarted started -> LOGGER.info("Playing {} ({})", started.title(), started.trackId());
+            case PlaybackCued cued ->
+                LOGGER.info(
+                        "{} waits at {} ms to be resumed",
+                        cued.trackId(),
+                        cued.position().toMillis());
             case PlaybackEnded ended ->
                 LOGGER.info(
                         "Stopped playing {}: {}",
