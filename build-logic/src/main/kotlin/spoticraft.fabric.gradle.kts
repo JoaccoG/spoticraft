@@ -8,10 +8,20 @@ plugins {
     id("net.fabricmc.fabric-loom")
 }
 
+repositories {
+    maven("https://maven.terraformersmc.com/releases/") {
+        name = "TerraformersMC"
+        content { includeGroup("com.terraformersmc") }
+    }
+}
+
 dependencies {
     minecraft(catalog.library("minecraft"))
     implementation(catalog.library("fabric-loader"))
     implementation(catalog.library("fabric-api"))
+    // Mod Menu is optional: Spoticraft builds against it and runs with it in development, and never nests it.
+    compileOnly(catalog.library("modmenu"))
+    localRuntime(catalog.library("modmenu"))
 
     // Jar-in-jar nests only what it is given, so the Dagger runtime's own dependencies are listed too.
     include(catalog.library("dagger"))
