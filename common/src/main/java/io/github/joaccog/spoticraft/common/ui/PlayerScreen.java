@@ -419,7 +419,7 @@ public final class PlayerScreen extends Screen {
 
     /** Shows a collection in the main panel, or the library for null. */
     private void open(@Nullable TrackCollection collection) {
-        if (!Objects.equals(collection, view.collection()) || view.stats()) {
+        if (!Objects.equals(collection, view.collection()) || view.stats() || view.settings()) {
             view.open(collection);
             rebuildWidgets();
         }
