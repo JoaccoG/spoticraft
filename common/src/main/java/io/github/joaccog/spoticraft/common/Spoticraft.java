@@ -57,6 +57,7 @@ public final class Spoticraft {
     private final PlayerKeys keys;
     private final SoundEngineOutput output;
     private final GamePause gamePause;
+    private final WorldExit worldExit;
 
     @Inject
     Spoticraft(
@@ -75,7 +76,8 @@ public final class Spoticraft {
             LibraryStore libraryScreen,
             PlayerKeys keys,
             SoundEngineOutput output,
-            GamePause gamePause) {
+            GamePause gamePause,
+            WorldExit worldExit) {
         this.platform = platform;
         this.events = events;
         this.catalog = catalog;
@@ -92,6 +94,7 @@ public final class Spoticraft {
         this.keys = keys;
         this.output = output;
         this.gamePause = gamePause;
+        this.worldExit = worldExit;
     }
 
     public void start() {
@@ -131,6 +134,7 @@ public final class Spoticraft {
         keys.tick();
         Minecraft minecraft = Minecraft.getInstance();
         gamePause.tick(minecraft.isPaused() && minecraft.gui.screen() instanceof PauseScreen);
+        worldExit.tick(minecraft.level != null);
         output.tick();
     }
 
