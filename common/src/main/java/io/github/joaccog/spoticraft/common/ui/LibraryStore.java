@@ -12,6 +12,7 @@ import io.github.joaccog.spoticraft.core.collections.NeverPlayChanged;
 import io.github.joaccog.spoticraft.core.collections.Playlist;
 import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.collections.PlaylistsChanged;
+import io.github.joaccog.spoticraft.core.insights.HistoryEraser;
 import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayedChanged;
@@ -28,9 +29,12 @@ import io.github.joaccog.spoticraft.core.playback.UpNextChanged;
 import io.github.joaccog.spoticraft.core.sources.MusicImporter;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
+import java.io.IOException;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Keeps the library screen's {@link LibraryState} and carries out its {@link LibraryIntent}s (ADR-0005). It follows
@@ -39,6 +43,8 @@ import org.jspecify.annotations.Nullable;
  */
 @Singleton
 public final class LibraryStore {
+    private static final Logger LOGGER = LoggerFactory.getLogger(LibraryStore.class);
+
     private final Catalog catalog;
     private final Player player;
     private final PlayerQueue queue;
@@ -48,6 +54,7 @@ public final class LibraryStore {
     private final RecentlyPlayed recentlyPlayed;
     private final ListeningStatistics statistics;
     private final MusicImporter importer;
+    private final HistoryEraser eraser;
     private final EventBus events;
     private final AtomicReference<LibraryState> state = new AtomicReference<>(LibraryState.EMPTY);
 
@@ -62,6 +69,7 @@ public final class LibraryStore {
             RecentlyPlayed recentlyPlayed,
             ListeningStatistics statistics,
             MusicImporter importer,
+            HistoryEraser eraser,
             EventBus events) {
         this.catalog = catalog;
         this.player = player;
@@ -72,6 +80,7 @@ public final class LibraryStore {
         this.recentlyPlayed = recentlyPlayed;
         this.statistics = statistics;
         this.importer = importer;
+        this.eraser = eraser;
         this.events = events;
     }
 
@@ -182,6 +191,15 @@ public final class LibraryStore {
             }
             case LibraryIntent.ImportMusic music -> importer.importFiles(music.paths());
             case LibraryIntent.DeleteImported delete -> importer.remove(delete.trackId());
+            case LibraryIntent.ClearHistory clear -> clearHistory();
+        }
+    }
+
+    private void clearHistory() {
+        try {
+            eraser.clear();
+        } catch (IOException e) {
+            LOGGER.warn("Could not clear the listening history, so it stays as it was: {}", e.getMessage());
         }
     }
 

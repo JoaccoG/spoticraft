@@ -334,7 +334,24 @@ public final class PlayerScreen extends Screen {
                         Component.translatable("spoticraft.player.settings.location.instance")),
                 () -> places.indexOf(preferences.current().library()),
                 picked -> preferences.update(settings -> settings.withLibrary(places.get(picked)))));
+        rows.add(new SettingRow.Action(
+                Component.translatable("spoticraft.player.settings.history"),
+                () -> Component.translatable("spoticraft.player.settings.history.description"),
+                Component.translatable("spoticraft.player.settings.history.clear"),
+                this::clearHistory));
         return rows;
+    }
+
+    /** Asks before forgetting every listen. */
+    private void clearHistory() {
+        ask(Dialog.confirm(
+                font,
+                new Box(0, 0, width, height),
+                Component.translatable("spoticraft.player.settings.history.confirm.title"),
+                Component.translatable("spoticraft.player.settings.history.confirm.message"),
+                Component.translatable("spoticraft.player.settings.history.confirm"),
+                Component.translatable("spoticraft.player.dialog.cancel"),
+                () -> store.dispatch(new LibraryIntent.ClearHistory())));
     }
 
     /** Shows the library's folder in the system's file manager. */
