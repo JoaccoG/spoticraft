@@ -319,6 +319,13 @@ public final class PlayerScreen extends Screen {
     /** The rows of the settings page, as the settings are now. */
     private List<SettingRow> settingRows() {
         List<SettingRow> rows = new ArrayList<>();
+        rows.add(new SettingRow.Section(Component.translatable("spoticraft.player.settings.playback")));
+        rows.add(new SettingRow.Toggle(
+                Component.translatable("spoticraft.player.settings.pause_with_game"),
+                Component.translatable("spoticraft.player.settings.pause_with_game.description"),
+                () -> preferences.current().playback().pauseWithGame(),
+                () -> preferences.update(settings -> settings.withPlayback(settings.playback()
+                        .withPauseWithGame(!settings.playback().pauseWithGame())))));
         rows.add(new SettingRow.Section(Component.translatable("spoticraft.player.settings.library")));
         rows.add(new SettingRow.Action(
                 Component.translatable("spoticraft.player.settings.folder"),
