@@ -173,6 +173,39 @@ public final class PlayerQueue {
         announce();
     }
 
+    /**
+     * Where the listener is now: the track the player holds and where it stands, with the list and the queue around it.
+     *
+     * @return empty when the player holds no track
+     */
+    public synchronized Optional<Session> session() {
+        Optional<PlaybackProgress> progress = player.progress();
+        if (progress.isEmpty()) {
+            return Optional.empty();
+        }
+        PlaybackProgress at = progress.get();
+        return Optional.of(new Session(at.trackId(), at.positionAt(clock.instant()), order, queued, fromQueue));
+    }
+
+    /**
+     * Takes back where the listener left off. The track waits paused at its place until the listener resumes it, and
+     * the list and the queue go on from it.
+     *
+     * @return false when the player no longer knows the track, in which case nothing changes
+     */
+    public synchronized boolean restore(Session session) {
+        if (!player.cue(session.trackId(), session.position())) {
+            return false;
+        }
+        order = session.order();
+        queued.clear();
+        queued.addAll(session.queued());
+        current = session.trackId();
+        fromQueue = session.fromQueue();
+        announce();
+        return true;
+    }
+
     /** What plays after the current track. */
     public synchronized UpNext upNext() {
         PlayOrder listed = order;
