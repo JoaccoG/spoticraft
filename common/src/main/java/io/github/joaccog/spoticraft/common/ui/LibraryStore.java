@@ -17,6 +17,7 @@ import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayedChanged;
 import io.github.joaccog.spoticraft.core.insights.StatsChanged;
+import io.github.joaccog.spoticraft.core.playback.PlaybackCued;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -244,6 +245,8 @@ public final class LibraryStore {
         return switch (event) {
             case PlaybackStarted started ->
                 current.withNowPlaying(catalog.track(started.trackId()).orElse(null), progress(started.trackId()));
+            case PlaybackCued cued ->
+                current.withNowPlaying(catalog.track(cued.trackId()).orElse(null), progress(cued.trackId()));
             case PlaybackEnded ended -> stopped(current, ended.trackId());
             case PlaybackFailed failed -> stopped(current, failed.trackId());
         };

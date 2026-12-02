@@ -8,7 +8,9 @@ import io.github.joaccog.spoticraft.core.collections.PlaylistStore;
 import io.github.joaccog.spoticraft.core.collections.TrackListStore;
 import io.github.joaccog.spoticraft.core.insights.ListeningHistory;
 import io.github.joaccog.spoticraft.core.playback.PlayModeStore;
+import io.github.joaccog.spoticraft.core.playback.SessionStore;
 import io.github.joaccog.spoticraft.infra.insights.SqliteListeningHistory;
+import io.github.joaccog.spoticraft.infra.playback.SessionFile;
 import io.github.joaccog.spoticraft.infra.storage.DataDirectory;
 import java.time.InstantSource;
 
@@ -26,6 +28,9 @@ public interface StorageModule {
 
     @Binds
     PlayModeStore playModes(SettingsPlayModes modes);
+
+    @Binds
+    SessionStore session(SessionFile file);
 
     @Binds
     PlaylistStore playlists(LibraryPlaylists playlists);

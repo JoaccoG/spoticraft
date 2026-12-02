@@ -11,6 +11,7 @@ import io.github.joaccog.spoticraft.core.collections.Playlists;
 import io.github.joaccog.spoticraft.core.insights.HistoryRecorder;
 import io.github.joaccog.spoticraft.core.insights.ListeningStatistics;
 import io.github.joaccog.spoticraft.core.insights.RecentlyPlayed;
+import io.github.joaccog.spoticraft.core.playback.PlaybackCued;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEnded;
 import io.github.joaccog.spoticraft.core.playback.PlaybackEvent;
 import io.github.joaccog.spoticraft.core.playback.PlaybackFailed;
@@ -58,6 +59,7 @@ public final class Spoticraft {
     private final SoundEngineOutput output;
     private final GamePause gamePause;
     private final WorldExit worldExit;
+    private final SessionKeeper sessions;
 
     @Inject
     Spoticraft(
@@ -77,7 +79,8 @@ public final class Spoticraft {
             PlayerKeys keys,
             SoundEngineOutput output,
             GamePause gamePause,
-            WorldExit worldExit) {
+            WorldExit worldExit,
+            SessionKeeper sessions) {
         this.platform = platform;
         this.events = events;
         this.catalog = catalog;
@@ -95,6 +98,7 @@ public final class Spoticraft {
         this.output = output;
         this.gamePause = gamePause;
         this.worldExit = worldExit;
+        this.sessions = sessions;
     }
 
     public void start() {
@@ -110,6 +114,7 @@ public final class Spoticraft {
         events.subscribe(TransportEvent.class, Spoticraft::log);
         // The catalog listens before the player's music is found, so the tracks it finds reach the library.
         catalog.start();
+        sessions.start();
         imports.start(problem -> LOGGER.warn("Skipped some of the player's music: {}", problem));
         LOGGER.info("The library is in {}", library.path().getParent());
         history.start();
@@ -139,10 +144,11 @@ public final class Spoticraft {
     }
 
     /**
-     * Stops watching the imported music, saves the listen of the track still playing and closes the library when the
-     * game exits, which folds its write-ahead log into the file.
+     * Keeps where the listener left off, stops watching the imported music, saves the listen of the track still
+     * playing and closes the library when the game exits, which folds its write-ahead log into the file.
      */
     private void close() {
+        sessions.save();
         try {
             imports.close();
         } catch (IOException e) {
@@ -163,6 +169,11 @@ public final class Spoticraft {
     private static void log(PlaybackEvent event) {
         switch (event) {
             case PlaybackStarted started -> LOGGER.info("Playing {} ({})", started.title(), started.trackId());
+            case PlaybackCued cued ->
+                LOGGER.info(
+                        "{} waits at {} ms to be resumed",
+                        cued.trackId(),
+                        cued.position().toMillis());
             case PlaybackEnded ended ->
                 LOGGER.info(
                         "Stopped playing {}: {}",

@@ -63,6 +63,54 @@ class PlayerTest {
     }
 
     @Test
+    void cuesATrackPausedWithoutPlayingIt() {
+        assertThat(player.cue(SWEDEN, Duration.ofMillis(3))).isTrue();
+        worker.runAll();
+
+        PlaybackProgress progress = player.progress().orElseThrow();
+        assertThat(progress.paused()).isTrue();
+        assertThat(progress.positionAt(clock.instant())).isEqualTo(Duration.ofMillis(3));
+        assertThat(output.started).isEmpty();
+        assertThat(player.claimsMusic()).isFalse();
+        assertThat(published).containsExactly(new PlaybackCued(SWEDEN, Duration.ofMillis(3)));
+    }
+
+    @Test
+    void playsACuedTrackFromItsPositionOnceResumed() {
+        player.cue(SWEDEN, Duration.ofMillis(3));
+
+        assertThat(player.resume()).isTrue();
+        worker.runAll();
+
+        assertThat(output.started).containsExactly(SWEDEN);
+        assertThat(player.claimsMusic()).isTrue();
+        // The stream starts at the frame where the position falls.
+        assertThat(player.progress().orElseThrow().positionAt(clock.instant()))
+                .isBetween(Duration.ofMillis(2), Duration.ofMillis(3));
+        assertThat(published).endsWith(new PlaybackStarted(SWEDEN, "Sweden"));
+    }
+
+    @Test
+    void tellsACuedTrackStoppedWhenAnotherTakesItsPlace() {
+        player.cue(SWEDEN, Duration.ofMillis(3));
+
+        player.play(CAT);
+        worker.runAll();
+
+        assertThat(published)
+                .containsExactly(
+                        new PlaybackCued(SWEDEN, Duration.ofMillis(3)),
+                        new PlaybackEnded(SWEDEN, PlaybackEnded.Reason.STOPPED),
+                        new PlaybackStarted(CAT, "Cat"));
+    }
+
+    @Test
+    void cuesNoTrackTheCatalogLacks() {
+        assertThat(player.cue("minecraft:records/gone", Duration.ZERO)).isFalse();
+        assertThat(player.progress()).isEmpty();
+    }
+
+    @Test
     void holdsNoProgressWithoutATrack() {
         assertThat(player.progress()).isEmpty();
     }

@@ -27,7 +27,8 @@ class SettingsFileTest {
                           "repeat": "off",
                           "pauseWithGame": true,
                           "keepPlayingAfterWorld": true,
-                          "trackSubtitles": true
+                          "trackSubtitles": true,
+                          "resumeOnStart": true
                         }
                         """);
     }
@@ -85,10 +86,10 @@ class SettingsFileTest {
     @Test
     void readsThePlaybackSettings() throws IOException {
         write(
-                "{\"schemaVersion\": 1, \"pauseWithGame\": false, \"keepPlayingAfterWorld\": false, \"trackSubtitles\": false}");
+                "{\"schemaVersion\": 1, \"pauseWithGame\": false, \"keepPlayingAfterWorld\": false, \"trackSubtitles\": false, \"resumeOnStart\": false}");
 
         assertThat(new SettingsFile(platform()).load().playback())
-                .isEqualTo(new Settings.Playback(false, false, false));
+                .isEqualTo(new Settings.Playback(false, false, false, false));
     }
 
     @Test

@@ -33,6 +33,58 @@ class PlayerQueueTest {
     }
 
     @Test
+    void tellsWhereTheListenerIs() {
+        queue.play(LIST, SWEDEN);
+        queue.add(WARD);
+        rig.worker.runAll();
+        rig.clock.advance(Duration.ofMillis(2));
+
+        Session session = queue.session().orElseThrow();
+
+        assertThat(session.trackId()).isEqualTo(SWEDEN);
+        assertThat(session.position()).isEqualTo(Duration.ofMillis(2));
+        assertThat(session.order()).isEqualTo(PlayOrder.of(LIST, SWEDEN));
+        assertThat(session.queued()).containsExactly(WARD);
+        assertThat(session.fromQueue()).isFalse();
+    }
+
+    @Test
+    void tellsNothingWithoutATrack() {
+        assertThat(queue.session()).isEmpty();
+    }
+
+    @Test
+    void takesBackWhereTheListenerLeftOffWithTheTrackWaiting() {
+        Session left = new Session(SWEDEN, Duration.ofMillis(2), PlayOrder.of(LIST, SWEDEN), List.of(WARD), false);
+
+        assertThat(queue.restore(left)).isTrue();
+
+        assertThat(rig.player.progress().orElseThrow().paused()).isTrue();
+        assertThat(rig.output.started).isEmpty();
+        assertThat(queue.upNext()).isEqualTo(new UpNext(List.of(WARD), List.of(CAT)));
+    }
+
+    @Test
+    void goesOnFromATakenBackTrackOnceItEnds() {
+        queue.restore(new Session(SWEDEN, Duration.ZERO, PlayOrder.of(LIST, SWEDEN), List.of(), false));
+        rig.player.resume();
+        rig.worker.runAll();
+
+        rig.output.drain();
+        rig.worker.runAll();
+
+        assertThat(rig.output.started).containsExactly(SWEDEN, CAT);
+    }
+
+    @Test
+    void takesBackNothingForATrackThePlayerNoLongerKnows() {
+        Session left = new Session("minecraft:records/gone", Duration.ZERO, null, List.of(WARD), false);
+
+        assertThat(queue.restore(left)).isFalse();
+        assertThat(queue.upNext()).isEqualTo(UpNext.EMPTY);
+    }
+
+    @Test
     void goesOnToTheNextTrackOfTheListWhenOneEnds() {
         queue.play(LIST, SWEDEN);
         rig.worker.runAll();

@@ -338,6 +338,12 @@ public final class PlayerScreen extends Screen {
                 () -> preferences.current().playback().subtitles(),
                 () -> preferences.update(settings -> settings.withPlayback(
                         settings.playback().withSubtitles(!settings.playback().subtitles())))));
+        rows.add(new SettingRow.Toggle(
+                Component.translatable("spoticraft.player.settings.resume"),
+                Component.translatable("spoticraft.player.settings.resume.description"),
+                () -> preferences.current().playback().resume(),
+                () -> preferences.update(settings -> settings.withPlayback(
+                        settings.playback().withResume(!settings.playback().resume())))));
         rows.add(new SettingRow.Section(Component.translatable("spoticraft.player.settings.library")));
         rows.add(new SettingRow.Action(
                 Component.translatable("spoticraft.player.settings.folder"),

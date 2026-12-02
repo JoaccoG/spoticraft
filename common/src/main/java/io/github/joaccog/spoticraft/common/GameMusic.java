@@ -28,7 +28,7 @@ public final class GameMusic {
 
     @Inject
     GameMusic(Player player) {
-        this(() -> player.playing().isPresent(), player::stop);
+        this(player::claimsMusic, player::stop);
     }
 
     /**
