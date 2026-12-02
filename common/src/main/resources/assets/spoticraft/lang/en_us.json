@@ -13,6 +13,8 @@
   "spoticraft.player.settings.keep_after_world.description": "The track goes on in the title screen when you leave a world.",
   "spoticraft.player.settings.subtitles": "Track subtitles",
   "spoticraft.player.settings.subtitles.description": "Each track shows its name among the game's subtitles when they are on.",
+  "spoticraft.player.settings.resume": "Resume where you left off",
+  "spoticraft.player.settings.resume.description": "The game starts with your last track and queue waiting for you.",
   "spoticraft.player.settings.folder": "Library folder",
   "spoticraft.player.settings.folder.open": "Open folder",
   "spoticraft.player.settings.location": "Where the library lives",
